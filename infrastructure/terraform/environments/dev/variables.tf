@@ -13,3 +13,9 @@ variable "environment" {
   type    = string
   default = "dev"
 }
+
+variable "ingestion_schedule_enabled" {
+  description = "Run the daily red.cl sweep at 04:00 America/Santiago"
+  type        = bool
+  default     = true
+}

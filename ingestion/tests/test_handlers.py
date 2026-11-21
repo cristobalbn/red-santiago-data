@@ -77,3 +77,11 @@ def test_open_circuit_writes_abort_marker_and_skips_rest(store, route_101):
 def test_malformed_message_is_reported_for_retry(store):
     out = fetch_batch(FakeClient([], {}), store, [{"messageId": "m1", "body": "not json"}])
     assert out == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+
+
+def test_plan_limit_caps_enqueued_routes(store):
+    sqs = FakeSQS()
+    record = plan(FakeClient([str(n) for n in range(30)], {}), store, sqs, "q", DAY, limit=3)
+    assert sum(len(b) for b in sqs.batches) == 3
+    assert record["routes_listed"] == 30
+    assert record["routes_enqueued"] == 3

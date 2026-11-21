@@ -45,7 +45,15 @@ def abort_key(fetched: str, run_id: str) -> str:
     return f"{results_prefix(fetched, run_id)}/_ABORTED"
 
 
-def plan(client: RedClClient, store: ObjectStore, sqs: Any, queue_url: str, fetched: date) -> dict:
+def plan(
+    client: RedClClient,
+    store: ObjectStore,
+    sqs: Any,
+    queue_url: str,
+    fetched: date,
+    limit: int | None = None,
+) -> dict:
+    """`limit` caps how many routes are enqueued (manual test runs only)."""
     run_id = str(uuid.uuid4())
     day = fetched.isoformat()
     codes = validate_route_codes(client.list_route_codes())
@@ -55,7 +63,8 @@ def plan(client: RedClClient, store: ObjectStore, sqs: Any, queue_url: str, fetc
     removed = sorted(set(previous) - set(codes)) if previous is not None else []
     bronze.write_if_changed(store, SERVICES_PREFIX, "servicios", codes, fetched)
 
-    for start in range(0, len(codes), SQS_BATCH):
+    selected = codes[:limit]
+    for start in range(0, len(selected), SQS_BATCH):
         entries = [
             {
                 "Id": str(i),
@@ -63,7 +72,7 @@ def plan(client: RedClClient, store: ObjectStore, sqs: Any, queue_url: str, fetc
                 "MessageGroupId": MESSAGE_GROUP,
                 "MessageDeduplicationId": f"{run_id}-{i}",
             }
-            for i, code in enumerate(codes[start : start + SQS_BATCH], start=start)
+            for i, code in enumerate(selected[start : start + SQS_BATCH], start=start)
         ]
         response = sqs.send_message_batch(QueueUrl=queue_url, Entries=entries)
         if response.get("Failed"):
@@ -76,6 +85,7 @@ def plan(client: RedClClient, store: ObjectStore, sqs: Any, queue_url: str, fetc
         "started_at": datetime.now(SANTIAGO).isoformat(timespec="seconds"),
         "fetched_date": day,
         "routes_listed": len(codes),
+        "routes_enqueued": len(selected),
         "routes_added": added,
         "routes_removed": removed,
     }
@@ -123,7 +133,8 @@ def _aws() -> tuple[S3Store, Any]:
 
 def planner_handler(event: dict, context: Any) -> dict:
     store, sqs = _aws()
-    return plan(_client, store, sqs, os.environ["QUEUE_URL"], santiago_today())
+    limit = event.get("limit") if isinstance(event, dict) else None
+    return plan(_client, store, sqs, os.environ["QUEUE_URL"], santiago_today(), limit)
 
 
 def fetcher_handler(event: dict, context: Any) -> dict:
