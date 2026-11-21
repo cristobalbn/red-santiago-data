@@ -1,0 +1,15 @@
+variable "region" {
+  description = "Only region allowed for this account"
+  type        = string
+  default     = "us-east-2"
+
+  validation {
+    condition     = var.region == "us-east-2"
+    error_message = "This account only allows us-east-2."
+  }
+}
+
+variable "environment" {
+  type    = string
+  default = "dev"
+}

@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -37,3 +37,18 @@ ingest-lint: ## Lint y formato del código de ingesta
 
 ingest-sample: ## Barrido REAL de 3 recorridos hacia data/lake (usar con moderación)
 	cd ingestion && uv run python -m rsd_ingestion sweep --lake ../data/lake --limit 3
+
+TF_DEV := infrastructure/terraform/environments/dev
+
+tf-init: ## Inicializa Terraform del entorno dev
+	terraform -chdir=$(TF_DEV) init -backend-config=backend.hcl
+
+tf-plan: ## Muestra los cambios de infraestructura en dev
+	terraform -chdir=$(TF_DEV) plan
+
+tf-apply: ## Aplica los cambios de infraestructura en dev
+	terraform -chdir=$(TF_DEV) apply
+
+tf-fmt: ## Formatea y valida todo el código Terraform
+	terraform fmt -recursive infrastructure/terraform
+	terraform -chdir=$(TF_DEV) validate
