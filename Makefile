@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -34,3 +34,6 @@ ingest-test: ## Corre los tests de ingesta (usa fixtures, nunca la API en vivo)
 
 ingest-lint: ## Lint y formato del código de ingesta
 	cd ingestion && uv run ruff check . && uv run ruff format --check .
+
+ingest-sample: ## Barrido REAL de 3 recorridos hacia data/lake (usar con moderación)
+	cd ingestion && uv run python -m rsd_ingestion sweep --lake ../data/lake --limit 3
