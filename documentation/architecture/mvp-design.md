@@ -81,7 +81,7 @@
 3. *fetcher* procesa lotes de 10. Por cada recorrido:
    - GET con User-Agent identificable y timeout.
    - JSON canónico (claves ordenadas), luego MD5.
-   - Compara con el ETag de `bronze/.../latest`.
+   - Compara con el hash guardado como metadata (`x-amz-meta-content-hash`) de `bronze/.../latest`, con un HEAD y sin descargar.
    - Si cambió, escribe la versión con fecha.
    - Espera 3 s.
    - Ante 429/5xx: backoff exponencial. Si hay N errores seguidos, se corta el barrido.
@@ -96,7 +96,7 @@
 ```text
 s3://rsd-<account>-datalake/
   bronze/redcl/recorrido/codsint=101/fetched_date=2026-11-22/101_<hash>.json.gz
-  bronze/redcl/recorrido/codsint=101/latest.json          (puntero para comparar el ETag)
+  bronze/redcl/recorrido/codsint=101/latest.json          (última versión; su metadata guarda el hash)
   bronze/redcl/servicios/fetched_date=2026-11-22/servicios.json.gz
   silver/<tabla>/snapshot_date=YYYY-MM-DD/*.parquet
   gold/<modelo>/...

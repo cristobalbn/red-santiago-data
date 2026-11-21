@@ -1,0 +1,7055 @@
+{
+ "negocio": {
+  "id": 4,
+  "nombre": "Express de Santiago Uno S.A.",
+  "color": "#F7941D",
+  "url": "http://www.transantiago.cl/es/empresas/express.html"
+ },
+ "ida": {
+  "id": 810,
+  "horarios": [
+   {
+    "tipoDia": "Domingo y Festivos",
+    "inicio": "05:30",
+    "fin": "23:30"
+   },
+   {
+    "tipoDia": "Sábado",
+    "inicio": "05:30",
+    "fin": "23:33"
+   },
+   {
+    "tipoDia": "Lunes a Viernes",
+    "inicio": "05:30",
+    "fin": "23:47"
+   }
+  ],
+  "paraderos": [
+   {
+    "id": 1878,
+    "cod": "PB1",
+    "num": 0,
+    "pos": [
+     -33.4045599,
+     -70.6230951
+    ],
+    "name": "Venezuela esq. Bolivia",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4045599",
+     "stopCoordenadaY": "-70.6230951",
+     "stopId": 1294968
+    },
+    "eje": "Venezuela",
+    "codSimt": "PB1",
+    "distancia": 0
+   },
+   {
+    "id": 1877,
+    "cod": "PB2",
+    "num": 0,
+    "pos": [
+     -33.4024593,
+     -70.6266392
+    ],
+    "name": "Venezuela esq. H. de La Concepción",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4024593",
+     "stopCoordenadaY": "-70.6266392",
+     "stopId": 1297867
+    },
+    "eje": "Venezuela",
+    "codSimt": "PB2",
+    "distancia": 0
+   },
+   {
+    "id": 1860,
+    "cod": "PB3",
+    "num": 0,
+    "pos": [
+     -33.401225,
+     -70.6297346
+    ],
+    "name": "Reina de Chile esq. Avenida El Salto",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4012250",
+     "stopCoordenadaY": "-70.6297346",
+     "stopId": 1297868
+    },
+    "eje": "Reina de Chile",
+    "codSimt": "PB3",
+    "distancia": 0
+   },
+   {
+    "id": 1838,
+    "cod": "PB4",
+    "num": 0,
+    "pos": [
+     -33.3993604,
+     -70.633047
+    ],
+    "name": "Pedro Donoso esq. Santa Ana",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3993604",
+     "stopCoordenadaY": "-70.6330470",
+     "stopId": 1294513
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB4",
+    "distancia": 0
+   },
+   {
+    "id": 1836,
+    "cod": "PB5",
+    "num": 0,
+    "pos": [
+     -33.3984799,
+     -70.6368478
+    ],
+    "name": "Pedro Donoso esq. María del Pilar",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3984799",
+     "stopCoordenadaY": "-70.6368478",
+     "stopId": 1294514
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB5",
+    "distancia": 0
+   },
+   {
+    "id": 1837,
+    "cod": "PB6",
+    "num": 0,
+    "pos": [
+     -33.3976757,
+     -70.6402553
+    ],
+    "name": "Pedro Donoso esq. Las Orquídeas",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3976757",
+     "stopCoordenadaY": "-70.6402553",
+     "stopId": 1294515
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB6",
+    "distancia": 0
+   },
+   {
+    "id": 1606,
+    "cod": "PB7",
+    "num": 0,
+    "pos": [
+     -33.3967699,
+     -70.643284
+    ],
+    "name": "Parada 4 - Metro Dorsal",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3967699",
+     "stopCoordenadaY": "-70.6432840",
+     "stopId": 1294516
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB7",
+    "distancia": 0
+   },
+   {
+    "id": 1608,
+    "cod": "PB8",
+    "num": 0,
+    "pos": [
+     -33.3960934,
+     -70.6461931
+    ],
+    "name": "Avenida Dorsal esq. Atlántida",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3960934",
+     "stopCoordenadaY": "-70.6461931",
+     "stopId": 1294517
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB8",
+    "distancia": 0
+   },
+   {
+    "id": 1610,
+    "cod": "PB10",
+    "num": 0,
+    "pos": [
+     -33.3957433,
+     -70.6495151
+    ],
+    "name": "Avenida Dorsal esq. José Miguel Carrera",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3957433",
+     "stopCoordenadaY": "-70.6495151",
+     "stopId": 1294518
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB10",
+    "distancia": 0
+   },
+   {
+    "id": 1611,
+    "cod": "PB11",
+    "num": 0,
+    "pos": [
+     -33.3952992,
+     -70.6528923
+    ],
+    "name": "Avenida Dorsal esq. Diag. José M. Caro",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3952992",
+     "stopCoordenadaY": "-70.6528923",
+     "stopId": 1294519
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB11",
+    "distancia": 0
+   },
+   {
+    "id": 1612,
+    "cod": "PB1587",
+    "num": 0,
+    "pos": [
+     -33.395774,
+     -70.6570475
+    ],
+    "name": "Avenida Dorsal esq. El Guanaco",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3957740",
+     "stopCoordenadaY": "-70.6570475",
+     "stopId": 1294520
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB1587",
+    "distancia": 0
+   },
+   {
+    "id": 1032,
+    "cod": "PB14",
+    "num": 0,
+    "pos": [
+     -33.3963556,
+     -70.6615083
+    ],
+    "name": "Avenida Dorsal esq. Araguayas",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3963556",
+     "stopCoordenadaY": "-70.6615083",
+     "stopId": 1294521
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB14",
+    "distancia": 0
+   },
+   {
+    "id": 1033,
+    "cod": "PB15",
+    "num": 0,
+    "pos": [
+     -33.3969042,
+     -70.6650309
+    ],
+    "name": "Avenida Dorsal esq. Cencerro",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3969042",
+     "stopCoordenadaY": "-70.6650309",
+     "stopId": 1294522
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB15",
+    "distancia": 0
+   },
+   {
+    "id": 1034,
+    "cod": "PB16",
+    "num": 0,
+    "pos": [
+     -33.3975621,
+     -70.669069
+    ],
+    "name": "Parada 2 - Metro Conchalí",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3975621",
+     "stopCoordenadaY": "-70.6690690",
+     "stopId": 1294523
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB16",
+    "distancia": 0
+   },
+   {
+    "id": 1306,
+    "cod": "PB18",
+    "num": 0,
+    "pos": [
+     -33.399225,
+     -70.6736891
+    ],
+    "name": "Roma esq. La Primavera",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3992250",
+     "stopCoordenadaY": "-70.6736891",
+     "stopId": 1294524
+    },
+    "eje": "Roma",
+    "codSimt": "PB18",
+    "distancia": 0
+   },
+   {
+    "id": 1307,
+    "cod": "PB1469",
+    "num": 0,
+    "pos": [
+     -33.4002583,
+     -70.6765268
+    ],
+    "name": "Roma esq. B. de Juras Reales",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4002583",
+     "stopCoordenadaY": "-70.6765268",
+     "stopId": 1294525
+    },
+    "eje": "Roma",
+    "codSimt": "PB1469",
+    "distancia": 0
+   },
+   {
+    "id": 1303,
+    "cod": "PB1563",
+    "num": 0,
+    "pos": [
+     -33.4022092,
+     -70.6819456
+    ],
+    "name": "Parada 4 - Norte Sur - Dorsal",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4022092",
+     "stopCoordenadaY": "-70.6819456",
+     "stopId": 1293866
+    },
+    "eje": "Roma",
+    "codSimt": "PB1563",
+    "distancia": 0
+   },
+   {
+    "id": 13632,
+    "cod": "PB2024",
+    "num": 0,
+    "pos": [
+     -33.4027533,
+     -70.6857036
+    ],
+    "name": "Avenida Dorsal esq. Camino Lo Ruiz",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4027533",
+     "stopCoordenadaY": "-70.6857036",
+     "stopId": 1293867
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2024",
+    "distancia": 0
+   },
+   {
+    "id": 13635,
+    "cod": "PB2022",
+    "num": 0,
+    "pos": [
+     -33.4003408,
+     -70.6934758
+    ],
+    "name": "Avenida Dorsal esq. Colón",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4003408",
+     "stopCoordenadaY": "-70.6934758",
+     "stopId": 1293868
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2022",
+    "distancia": 0
+   },
+   {
+    "id": 13634,
+    "cod": "PB2018",
+    "num": 0,
+    "pos": [
+     -33.3999879,
+     -70.6966211
+    ],
+    "name": "Avenida Dorsal esq. Av.Apóstol Santiago",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3999879",
+     "stopCoordenadaY": "-70.6966211",
+     "stopId": 1294526
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2018",
+    "distancia": 0
+   },
+   {
+    "id": 13633,
+    "cod": "PB2015",
+    "num": 0,
+    "pos": [
+     -33.4020202,
+     -70.7013681
+    ],
+    "name": "Avenida Dorsal esq. Caupolicán",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4020202",
+     "stopCoordenadaY": "-70.7013681",
+     "stopId": 1294527
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2015",
+    "distancia": 0
+   },
+   {
+    "id": 13626,
+    "cod": "PB2012",
+    "num": 0,
+    "pos": [
+     -33.4051699,
+     -70.703977
+    ],
+    "name": "Parada 3 - Plaza Renca",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4051699",
+     "stopCoordenadaY": "-70.7039770",
+     "stopId": 1293898
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2012",
+    "distancia": 0
+   },
+   {
+    "id": 11950,
+    "cod": "PJ1",
+    "num": 0,
+    "pos": [
+     -33.4095326,
+     -70.7074308
+    ],
+    "name": "Lo Espinoza esq. Samuel Izquierdo",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4095326",
+     "stopCoordenadaY": "-70.7074308",
+     "stopId": 1294807
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ1",
+    "distancia": 0
+   },
+   {
+    "id": 11947,
+    "cod": "PJ2",
+    "num": 0,
+    "pos": [
+     -33.412133,
+     -70.7062679
+    ],
+    "name": "Lo Espinoza esq. Carmen Lidia",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4121330",
+     "stopCoordenadaY": "-70.7062679",
+     "stopId": 1294808
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ2",
+    "distancia": 0
+   },
+   {
+    "id": 11948,
+    "cod": "PJ3",
+    "num": 0,
+    "pos": [
+     -33.41585,
+     -70.704666
+    ],
+    "name": "Lo Espinoza esq. Calle 7",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4158500",
+     "stopCoordenadaY": "-70.7046660",
+     "stopId": 1294809
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ3",
+    "distancia": 0
+   },
+   {
+    "id": 11949,
+    "cod": "PJ4",
+    "num": 0,
+    "pos": [
+     -33.418302,
+     -70.7035869
+    ],
+    "name": "Lo Espinoza esq. Pasaje Antártica",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4183020",
+     "stopCoordenadaY": "-70.7035869",
+     "stopId": 1294810
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ4",
+    "distancia": 0
+   },
+   {
+    "id": 11805,
+    "cod": "PJ5",
+    "num": 0,
+    "pos": [
+     -33.4207649,
+     -70.7021197
+    ],
+    "name": "Parada 1 - Escuela Lo Franco",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4207649",
+     "stopCoordenadaY": "-70.7021197",
+     "stopId": 1294811
+    },
+    "eje": "Avenida Carrascal",
+    "codSimt": "PJ5",
+    "distancia": 0
+   },
+   {
+    "id": 12009,
+    "cod": "PJ6",
+    "num": 0,
+    "pos": [
+     -33.4216956,
+     -70.7021062
+    ],
+    "name": "Radal esq. Eloy Rosales",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4216956",
+     "stopCoordenadaY": "-70.7021062",
+     "stopId": 1292385
+    },
+    "eje": "Radal",
+    "codSimt": "PJ6",
+    "distancia": 0
+   },
+   {
+    "id": 12010,
+    "cod": "PJ7",
+    "num": 0,
+    "pos": [
+     -33.4244599,
+     -70.7029119
+    ],
+    "name": "Radal esq. Salvador Gutiérrez",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4244599",
+     "stopCoordenadaY": "-70.7029119",
+     "stopId": 1292386
+    },
+    "eje": "Radal",
+    "codSimt": "PJ7",
+    "distancia": 0
+   },
+   {
+    "id": 12007,
+    "cod": "PJ8",
+    "num": 0,
+    "pos": [
+     -33.428208,
+     -70.7039799
+    ],
+    "name": "Radal esq. Avenida Mapocho",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4282080",
+     "stopCoordenadaY": "-70.7039799",
+     "stopId": 1292514
+    },
+    "eje": "Radal",
+    "codSimt": "PJ8",
+    "distancia": 0
+   },
+   {
+    "id": 12058,
+    "cod": "PJ9",
+    "num": 0,
+    "pos": [
+     -33.428979,
+     -70.706618
+    ],
+    "name": "Sergio Valdovinos esq. Cónsul Poinsett",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4289790",
+     "stopCoordenadaY": "-70.7066180",
+     "stopId": 1294812
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ9",
+    "distancia": 0
+   },
+   {
+    "id": 12055,
+    "cod": "PJ10",
+    "num": 0,
+    "pos": [
+     -33.4318801,
+     -70.7071705
+    ],
+    "name": "Parada 1 - Las Rejas - J.J. Pérez",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4318801",
+     "stopCoordenadaY": "-70.7071705",
+     "stopId": 1294813
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ10",
+    "distancia": 0
+   },
+   {
+    "id": 12057,
+    "cod": "PJ11",
+    "num": 0,
+    "pos": [
+     -33.435989,
+     -70.70715
+    ],
+    "name": "Sergio Valdovinos esq. Vicuña Rozas",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4359890",
+     "stopCoordenadaY": "-70.7071500",
+     "stopId": 1294814
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ11",
+    "distancia": 0
+   },
+   {
+    "id": 12302,
+    "cod": "PJ12",
+    "num": 0,
+    "pos": [
+     -33.4385519,
+     -70.7071239
+    ],
+    "name": "Sergio Valdovinos esq. 9 de Julio",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4385519",
+     "stopCoordenadaY": "-70.7071239",
+     "stopId": 1294815
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ12",
+    "distancia": 0
+   },
+   {
+    "id": 12301,
+    "cod": "PJ13",
+    "num": 0,
+    "pos": [
+     -33.4413309,
+     -70.70741
+    ],
+    "name": "Parada 7 - Metro Blanqueado",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4413309",
+     "stopCoordenadaY": "-70.7074100",
+     "stopId": 1292327
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ13",
+    "distancia": 0
+   },
+   {
+    "id": 12136,
+    "cod": "PJ14",
+    "num": 0,
+    "pos": [
+     -33.443829,
+     -70.7073839
+    ],
+    "name": "Avenida Las Rejas esq. Santa Laura",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4438290",
+     "stopCoordenadaY": "-70.7073839",
+     "stopId": 1294816
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ14",
+    "distancia": 0
+   },
+   {
+    "id": 12137,
+    "cod": "PJ15",
+    "num": 0,
+    "pos": [
+     -33.4457792,
+     -70.7073683
+    ],
+    "name": "Avenida Las Rejas esq. Avenida Portales",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4457792",
+     "stopCoordenadaY": "-70.7073683",
+     "stopId": 1294817
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ15",
+    "distancia": 0
+   },
+   {
+    "id": 12138,
+    "cod": "PJ1582",
+    "num": 0,
+    "pos": [
+     -33.4477279,
+     -70.7072949
+    ],
+    "name": "Av. Las Rejas-Norte esq. Ciudadela",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4477279",
+     "stopCoordenadaY": "-70.7072949",
+     "stopId": 1292048
+    },
+    "eje": "Av. Las Rejas-Norte",
+    "codSimt": "PJ1582",
+    "distancia": 0
+   },
+   {
+    "id": 12133,
+    "cod": "PJ16",
+    "num": 0,
+    "pos": [
+     -33.4491768,
+     -70.7071074
+    ],
+    "name": "Avenida Las Rejas esq. Avenida Dorsal",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4491768",
+     "stopCoordenadaY": "-70.7071074",
+     "stopId": 1294818
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ16",
+    "distancia": 0
+   },
+   {
+    "id": 12134,
+    "cod": "PJ17",
+    "num": 0,
+    "pos": [
+     -33.4518009,
+     -70.706496
+    ],
+    "name": "Avenida Las Rejas esq. Perú",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4518009",
+     "stopCoordenadaY": "-70.7064960",
+     "stopId": 1294819
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ17",
+    "distancia": 0
+   },
+   {
+    "id": 12132,
+    "cod": "PJ18",
+    "num": 0,
+    "pos": [
+     -33.4567973,
+     -70.7057084
+    ],
+    "name": "Parada 11 - Metro Las Rejas",
+    "comuna": "LO PRADO",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4567973",
+     "stopCoordenadaY": "-70.7057084",
+     "stopId": 1289856
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ18",
+    "distancia": 0
+   },
+   {
+    "id": 10233,
+    "cod": "PI1",
+    "num": 0,
+    "pos": [
+     -33.4607069,
+     -70.705341
+    ],
+    "name": "Avenida Las Rejas esq. Agustín López",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4607069",
+     "stopCoordenadaY": "-70.7053410",
+     "stopId": 1290220
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PI1",
+    "distancia": 0
+   },
+   {
+    "id": 10244,
+    "cod": "PI1489",
+    "num": 0,
+    "pos": [
+     -33.464354,
+     -70.705212
+    ],
+    "name": "Parada 3 - 5 de Abril - Las Rejas",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4643540",
+     "stopCoordenadaY": "-70.7052120",
+     "stopId": 1290345
+    },
+    "eje": "Avenida Las Rejas Sur",
+    "codSimt": "PI1489",
+    "distancia": 0
+   },
+   {
+    "id": 10155,
+    "cod": "PI3",
+    "num": 0,
+    "pos": [
+     -33.4657384,
+     -70.7085478
+    ],
+    "name": "Avenida 5 de Abril esq. Catalpas Pte.",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4657384",
+     "stopCoordenadaY": "-70.7085478",
+     "stopId": 1290316
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI3",
+    "distancia": 0
+   },
+   {
+    "id": 10156,
+    "cod": "PI4",
+    "num": 0,
+    "pos": [
+     -33.4668299,
+     -70.7105269
+    ],
+    "name": "Avenida 5 de Abril esq. Los Duraznos",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4668299",
+     "stopCoordenadaY": "-70.7105269",
+     "stopId": 1290317
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI4",
+    "distancia": 0
+   },
+   {
+    "id": 10157,
+    "cod": "PI5",
+    "num": 0,
+    "pos": [
+     -33.4682789,
+     -70.71362
+    ],
+    "name": "Avenida 5 de Abril esq. Vista Hermosa",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4682789",
+     "stopCoordenadaY": "-70.7136200",
+     "stopId": 1289452
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI5",
+    "distancia": 0
+   },
+   {
+    "id": 10158,
+    "cod": "PI6",
+    "num": 0,
+    "pos": [
+     -33.469387,
+     -70.7159739
+    ],
+    "name": "Avenida 5 de Abril esq. Vista Hermosa",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4693870",
+     "stopCoordenadaY": "-70.7159739",
+     "stopId": 1289453
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI6",
+    "distancia": 0
+   },
+   {
+    "id": 10160,
+    "cod": "PI7",
+    "num": 0,
+    "pos": [
+     -33.470399,
+     -70.717924
+    ],
+    "name": "Avenida 5 de Abril esq. El Altarcillo",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4703990",
+     "stopCoordenadaY": "-70.7179240",
+     "stopId": 1289454
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI7",
+    "distancia": 0
+   },
+   {
+    "id": 10161,
+    "cod": "PI8",
+    "num": 0,
+    "pos": [
+     -33.472011,
+     -70.7204157
+    ],
+    "name": "Parada 2 - Liceo A70",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4720110",
+     "stopCoordenadaY": "-70.7204157",
+     "stopId": 1289455
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI8",
+    "distancia": 0
+   },
+   {
+    "id": 11104,
+    "cod": "PI9",
+    "num": 0,
+    "pos": [
+     -33.473753,
+     -70.7224229
+    ],
+    "name": "Av. Lo Errázuriz esq. Av. Simón Bolivar",
+    "comuna": "MAIPÚ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4737530",
+     "stopCoordenadaY": "-70.7224229",
+     "stopId": 1289997
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI9",
+    "distancia": 0
+   },
+   {
+    "id": 11105,
+    "cod": "PI10",
+    "num": 0,
+    "pos": [
+     -33.4762179,
+     -70.7228909
+    ],
+    "name": "Av. Lo Errázuriz esq. Bernard Shaw",
+    "comuna": "MAIPÚ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4762179",
+     "stopCoordenadaY": "-70.7228909",
+     "stopId": 1289998
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI10",
+    "distancia": 0
+   },
+   {
+    "id": 11102,
+    "cod": "PI11",
+    "num": 0,
+    "pos": [
+     -33.478965,
+     -70.7234
+    ],
+    "name": "Av. Lo Errázuriz esq. Estrella Polar",
+    "comuna": "MAIPÚ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4789650",
+     "stopCoordenadaY": "-70.7234000",
+     "stopId": 1289999
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI11",
+    "distancia": 0
+   },
+   {
+    "id": 11103,
+    "cod": "PI12",
+    "num": 0,
+    "pos": [
+     -33.481546,
+     -70.724594
+    ],
+    "name": "Av. Lo Errázuriz esq. Isabel Riquelme",
+    "comuna": "MAIPÚ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4815460",
+     "stopCoordenadaY": "-70.7245940",
+     "stopId": 1290000
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI12",
+    "distancia": 0
+   },
+   {
+    "id": 10567,
+    "cod": "PI13",
+    "num": 0,
+    "pos": [
+     -33.4856629,
+     -70.724762
+    ],
+    "name": "Av. Lo Errázuriz esq. Av. 18 de Sept.",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4856629",
+     "stopCoordenadaY": "-70.7247620",
+     "stopId": 1290001
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI13",
+    "distancia": 0
+   },
+   {
+    "id": 10569,
+    "cod": "PI14",
+    "num": 0,
+    "pos": [
+     -33.4875699,
+     -70.7242
+    ],
+    "name": "Av. Lo Errázuriz esq. Los Presidentes",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4875699",
+     "stopCoordenadaY": "-70.7242000",
+     "stopId": 1290002
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI14",
+    "distancia": 0
+   },
+   {
+    "id": 10570,
+    "cod": "PI1440",
+    "num": 0,
+    "pos": [
+     -33.4890076,
+     -70.7238038
+    ],
+    "name": "Av. Lo Errázuriz esq. Rosa E. Rodríguez",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4890076",
+     "stopCoordenadaY": "-70.7238038",
+     "stopId": 1290003
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI1440",
+    "distancia": 0
+   },
+   {
+    "id": 10572,
+    "cod": "PI15",
+    "num": 0,
+    "pos": [
+     -33.4914075,
+     -70.7224638
+    ],
+    "name": "Av. Lo Errázuriz esq. Avenida Cerrillos",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4914075",
+     "stopCoordenadaY": "-70.7224638",
+     "stopId": 1290004
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI15",
+    "distancia": 0
+   },
+   {
+    "id": 10575,
+    "cod": "PI16",
+    "num": 0,
+    "pos": [
+     -33.494406,
+     -70.722419
+    ],
+    "name": "Av. Lo Errázuriz esq. Arrecife",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4944060",
+     "stopCoordenadaY": "-70.7224190",
+     "stopId": 1290005
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI16",
+    "distancia": 0
+   },
+   {
+    "id": 10577,
+    "cod": "PI17",
+    "num": 0,
+    "pos": [
+     -33.496155,
+     -70.720962
+    ],
+    "name": "Av. Lo Errázuriz esq. Bello Horizonte",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4961550",
+     "stopCoordenadaY": "-70.7209620",
+     "stopId": 1290006
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI17",
+    "distancia": 0
+   },
+   {
+    "id": 10580,
+    "cod": "PI18",
+    "num": 0,
+    "pos": [
+     -33.497422,
+     -70.7185668
+    ],
+    "name": "Av. Lo Errázuriz esq. San Juan",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4974220",
+     "stopCoordenadaY": "-70.7185668",
+     "stopId": 1290007
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI18",
+    "distancia": 0
+   },
+   {
+    "id": 10582,
+    "cod": "PI19",
+    "num": 0,
+    "pos": [
+     -33.4985059,
+     -70.716553
+    ],
+    "name": "Av. Lo Errázuriz esq. Don Orione",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4985059",
+     "stopCoordenadaY": "-70.7165530",
+     "stopId": 1290008
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI19",
+    "distancia": 0
+   },
+   {
+    "id": 10583,
+    "cod": "PI20",
+    "num": 0,
+    "pos": [
+     -33.4998667,
+     -70.7139888
+    ],
+    "name": "Av. Lo Errázuriz esq. San Marcos",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4998667",
+     "stopCoordenadaY": "-70.7139888",
+     "stopId": 1290009
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI20",
+    "distancia": 0
+   },
+   {
+    "id": 10584,
+    "cod": "PI21",
+    "num": 0,
+    "pos": [
+     -33.5008369,
+     -70.7103919
+    ],
+    "name": "Av. Lo Errázuriz esq. Av. P. Aguirre Cerda",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5008369",
+     "stopCoordenadaY": "-70.7103919",
+     "stopId": 1290010
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI21",
+    "distancia": 0
+   },
+   {
+    "id": 10632,
+    "cod": "PI1321",
+    "num": 0,
+    "pos": [
+     -33.5035947,
+     -70.7116057
+    ],
+    "name": "Parada 3 - Colegio Don Orione",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5035947",
+     "stopCoordenadaY": "-70.7116057",
+     "stopId": 1290011
+    },
+    "eje": "Camino a Melipilla",
+    "codSimt": "PI1321",
+    "distancia": 0
+   },
+   {
+    "id": 10633,
+    "cod": "PI1323",
+    "num": 0,
+    "pos": [
+     -33.5053553,
+     -70.7134902
+    ],
+    "name": "Parada 3 - El Mirador",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5053553",
+     "stopCoordenadaY": "-70.7134902",
+     "stopId": 1290012
+    },
+    "eje": "Camino a Melipilla",
+    "codSimt": "PI1323",
+    "distancia": 0
+   },
+   {
+    "id": 10692,
+    "cod": "PI24",
+    "num": 0,
+    "pos": [
+     -33.505213,
+     -70.7158521
+    ],
+    "name": "El Mirador esq. Tongoy",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5052130",
+     "stopCoordenadaY": "-70.7158521",
+     "stopId": 1290013
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI24",
+    "distancia": 0
+   },
+   {
+    "id": 10691,
+    "cod": "PI25",
+    "num": 0,
+    "pos": [
+     -33.504887,
+     -70.717835
+    ],
+    "name": "El Mirador esq. Don Orione",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5048870",
+     "stopCoordenadaY": "-70.7178350",
+     "stopId": 1290014
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI25",
+    "distancia": 0
+   },
+   {
+    "id": 10689,
+    "cod": "PI1643",
+    "num": 0,
+    "pos": [
+     -33.5044332,
+     -70.7205499
+    ],
+    "name": "El Mirador esq. Pablo Suárez",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5044332",
+     "stopCoordenadaY": "-70.7205499",
+     "stopId": 1290333
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1643",
+    "distancia": 0
+   },
+   {
+    "id": 10687,
+    "cod": "PI1642",
+    "num": 0,
+    "pos": [
+     -33.5038689,
+     -70.7239828
+    ],
+    "name": "El Mirador esq. Los Fundadores",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5038689",
+     "stopCoordenadaY": "-70.7239828",
+     "stopId": 1290334
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1642",
+    "distancia": 0
+   },
+   {
+    "id": 10685,
+    "cod": "PI1641",
+    "num": 0,
+    "pos": [
+     -33.503211,
+     -70.7259009
+    ],
+    "name": "El Mirador esq. Santa Teresita",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5032110",
+     "stopCoordenadaY": "-70.7259009",
+     "stopId": 1290335
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1641",
+    "distancia": 0
+   },
+   {
+    "id": 10695,
+    "cod": "PI1635",
+    "num": 0,
+    "pos": [
+     -33.502235,
+     -70.729277
+    ],
+    "name": "El Mirador esq. Divino Maestro",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5022350",
+     "stopCoordenadaY": "-70.7292770",
+     "stopId": 1297869
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1635",
+    "distancia": 0
+   },
+   {
+    "id": 10683,
+    "cod": "PI1640",
+    "num": 0,
+    "pos": [
+     -33.5020909,
+     -70.7318489
+    ],
+    "name": "El Mirador esq. Ganímedes",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5020909",
+     "stopCoordenadaY": "-70.7318489",
+     "stopId": 1297870
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1640",
+    "distancia": 0
+   },
+   {
+    "id": 14390,
+    "cod": "PI1953",
+    "num": 0,
+    "pos": [
+     -33.5018765,
+     -70.7335607
+    ],
+    "name": "El Mirador esq. Av.Las Torres-Oriente",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5018765",
+     "stopCoordenadaY": "-70.7335607",
+     "stopId": 1297871
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1953",
+    "distancia": 0
+   },
+   {
+    "id": 10564,
+    "cod": "PI695",
+    "num": 0,
+    "pos": [
+     -33.5037479,
+     -70.735283
+    ],
+    "name": "Avenida Las Torres esq. Av. A. Vespucio",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5037479",
+     "stopCoordenadaY": "-70.7352830",
+     "stopId": 1290427
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI695",
+    "distancia": 0
+   },
+   {
+    "id": 10558,
+    "cod": "PI1242",
+    "num": 0,
+    "pos": [
+     -33.5060491,
+     -70.7356525
+    ],
+    "name": "Avenida Las Torres esq. Acapulco",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5060491",
+     "stopCoordenadaY": "-70.7356525",
+     "stopId": 1290428
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI1242",
+    "distancia": 0
+   },
+   {
+    "id": 10560,
+    "cod": "PI1243",
+    "num": 0,
+    "pos": [
+     -33.5082359,
+     -70.735167
+    ],
+    "name": "Avenida Las Torres esq. La primavera",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5082359",
+     "stopCoordenadaY": "-70.7351670",
+     "stopId": 1290429
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI1243",
+    "distancia": 0
+   }
+  ],
+  "path": [
+   [
+    -33.406046,
+    -70.623429
+   ],
+   [
+    -33.406175,
+    -70.623244
+   ],
+   [
+    -33.405073,
+    -70.622375
+   ],
+   [
+    -33.404523,
+    -70.623311
+   ],
+   [
+    -33.403721,
+    -70.624666
+   ],
+   [
+    -33.403699,
+    -70.624721
+   ],
+   [
+    -33.403679,
+    -70.624765
+   ],
+   [
+    -33.402088,
+    -70.627456
+   ],
+   [
+    -33.401975,
+    -70.627514
+   ],
+   [
+    -33.402203,
+    -70.628327
+   ],
+   [
+    -33.402292,
+    -70.628432
+   ],
+   [
+    -33.401869,
+    -70.629007
+   ],
+   [
+    -33.401304,
+    -70.629761
+   ],
+   [
+    -33.401158,
+    -70.629961
+   ],
+   [
+    -33.400875,
+    -70.629753
+   ],
+   [
+    -33.400669,
+    -70.6296
+   ],
+   [
+    -33.400334,
+    -70.629339
+   ],
+   [
+    -33.40016,
+    -70.629715
+   ],
+   [
+    -33.40002,
+    -70.629947
+   ],
+   [
+    -33.399974,
+    -70.630162
+   ],
+   [
+    -33.399771,
+    -70.631242
+   ],
+   [
+    -33.399635,
+    -70.631756
+   ],
+   [
+    -33.399573,
+    -70.632013
+   ],
+   [
+    -33.399605,
+    -70.632147
+   ],
+   [
+    -33.399603,
+    -70.632309
+   ],
+   [
+    -33.399544,
+    -70.63253
+   ],
+   [
+    -33.399431,
+    -70.632979
+   ],
+   [
+    -33.399081,
+    -70.63449
+   ],
+   [
+    -33.39841,
+    -70.637386
+   ],
+   [
+    -33.397961,
+    -70.639295
+   ],
+   [
+    -33.397876,
+    -70.639855
+   ],
+   [
+    -33.397823,
+    -70.640037
+   ],
+   [
+    -33.397617,
+    -70.640573
+   ],
+   [
+    -33.397497,
+    -70.640806
+   ],
+   [
+    -33.397208,
+    -70.641357
+   ],
+   [
+    -33.397159,
+    -70.641486
+   ],
+   [
+    -33.396999,
+    -70.641922
+   ],
+   [
+    -33.396809,
+    -70.642722
+   ],
+   [
+    -33.396662,
+    -70.643463
+   ],
+   [
+    -33.39646,
+    -70.644623
+   ],
+   [
+    -33.396356,
+    -70.645144
+   ],
+   [
+    -33.396222,
+    -70.645847
+   ],
+   [
+    -33.396121,
+    -70.646544
+   ],
+   [
+    -33.395986,
+    -70.647667
+   ],
+   [
+    -33.395921,
+    -70.648192
+   ],
+   [
+    -33.395847,
+    -70.649105
+   ],
+   [
+    -33.395784,
+    -70.650007
+   ],
+   [
+    -33.395735,
+    -70.650622
+   ],
+   [
+    -33.395614,
+    -70.651188
+   ],
+   [
+    -33.395345,
+    -70.652595
+   ],
+   [
+    -33.395348,
+    -70.65303
+   ],
+   [
+    -33.395382,
+    -70.653312
+   ],
+   [
+    -33.3954,
+    -70.653425
+   ],
+   [
+    -33.395489,
+    -70.654403
+   ],
+   [
+    -33.395695,
+    -70.656095
+   ],
+   [
+    -33.395764,
+    -70.65655
+   ],
+   [
+    -33.395771,
+    -70.656598
+   ],
+   [
+    -33.395817,
+    -70.657402
+   ],
+   [
+    -33.395848,
+    -70.657993
+   ],
+   [
+    -33.395886,
+    -70.658338
+   ],
+   [
+    -33.396177,
+    -70.660262
+   ],
+   [
+    -33.396437,
+    -70.661926
+   ],
+   [
+    -33.397172,
+    -70.666614
+   ],
+   [
+    -33.397213,
+    -70.666882
+   ],
+   [
+    -33.397287,
+    -70.66736
+   ],
+   [
+    -33.397444,
+    -70.66837
+   ],
+   [
+    -33.397483,
+    -70.668609
+   ],
+   [
+    -33.397559,
+    -70.668938
+   ],
+   [
+    -33.397649,
+    -70.669205
+   ],
+   [
+    -33.397756,
+    -70.66947
+   ],
+   [
+    -33.397859,
+    -70.669701
+   ],
+   [
+    -33.39812,
+    -70.670187
+   ],
+   [
+    -33.39828,
+    -70.670483
+   ],
+   [
+    -33.398425,
+    -70.670851
+   ],
+   [
+    -33.398531,
+    -70.671099
+   ],
+   [
+    -33.398702,
+    -70.671646
+   ],
+   [
+    -33.398821,
+    -70.672326
+   ],
+   [
+    -33.398832,
+    -70.67236
+   ],
+   [
+    -33.398873,
+    -70.672505
+   ],
+   [
+    -33.398952,
+    -70.672723
+   ],
+   [
+    -33.399361,
+    -70.673851
+   ],
+   [
+    -33.399908,
+    -70.675373
+   ],
+   [
+    -33.400439,
+    -70.676819
+   ],
+   [
+    -33.400461,
+    -70.676882
+   ],
+   [
+    -33.400489,
+    -70.676964
+   ],
+   [
+    -33.401065,
+    -70.678557
+   ],
+   [
+    -33.40109,
+    -70.678611
+   ],
+   [
+    -33.401124,
+    -70.678678
+   ],
+   [
+    -33.401526,
+    -70.679807
+   ],
+   [
+    -33.401639,
+    -70.680114
+   ],
+   [
+    -33.401734,
+    -70.680399
+   ],
+   [
+    -33.401809,
+    -70.680681
+   ],
+   [
+    -33.4019,
+    -70.680985
+   ],
+   [
+    -33.402024,
+    -70.68137
+   ],
+   [
+    -33.402279,
+    -70.682063
+   ],
+   [
+    -33.402461,
+    -70.682502
+   ],
+   [
+    -33.402732,
+    -70.683204
+   ],
+   [
+    -33.40274,
+    -70.683217
+   ],
+   [
+    -33.40286,
+    -70.683475
+   ],
+   [
+    -33.402952,
+    -70.683754
+   ],
+   [
+    -33.403013,
+    -70.684019
+   ],
+   [
+    -33.403034,
+    -70.684184
+   ],
+   [
+    -33.403039,
+    -70.684354
+   ],
+   [
+    -33.403031,
+    -70.684573
+   ],
+   [
+    -33.40301,
+    -70.68472
+   ],
+   [
+    -33.402617,
+    -70.686434
+   ],
+   [
+    -33.402325,
+    -70.687725
+   ],
+   [
+    -33.402209,
+    -70.68821
+   ],
+   [
+    -33.40201,
+    -70.689031
+   ],
+   [
+    -33.40161,
+    -70.690252
+   ],
+   [
+    -33.401366,
+    -70.690852
+   ],
+   [
+    -33.401184,
+    -70.691299
+   ],
+   [
+    -33.400594,
+    -70.692727
+   ],
+   [
+    -33.400482,
+    -70.693067
+   ],
+   [
+    -33.40042,
+    -70.693269
+   ],
+   [
+    -33.400259,
+    -70.693855
+   ],
+   [
+    -33.400218,
+    -70.694049
+   ],
+   [
+    -33.400111,
+    -70.694663
+   ],
+   [
+    -33.400061,
+    -70.695008
+   ],
+   [
+    -33.400009,
+    -70.695448
+   ],
+   [
+    -33.399974,
+    -70.696014
+   ],
+   [
+    -33.39998,
+    -70.69622
+   ],
+   [
+    -33.400006,
+    -70.696623
+   ],
+   [
+    -33.400064,
+    -70.697142
+   ],
+   [
+    -33.400153,
+    -70.697571
+   ],
+   [
+    -33.400272,
+    -70.697945
+   ],
+   [
+    -33.400481,
+    -70.69831
+   ],
+   [
+    -33.400607,
+    -70.698545
+   ],
+   [
+    -33.400909,
+    -70.699142
+   ],
+   [
+    -33.401133,
+    -70.699553
+   ],
+   [
+    -33.4012,
+    -70.699676
+   ],
+   [
+    -33.401499,
+    -70.700263
+   ],
+   [
+    -33.402126,
+    -70.701536
+   ],
+   [
+    -33.402369,
+    -70.701903
+   ],
+   [
+    -33.40262,
+    -70.70221
+   ],
+   [
+    -33.402775,
+    -70.702371
+   ],
+   [
+    -33.403074,
+    -70.70263
+   ],
+   [
+    -33.403343,
+    -70.702839
+   ],
+   [
+    -33.405362,
+    -70.704081
+   ],
+   [
+    -33.405459,
+    -70.704134
+   ],
+   [
+    -33.40567,
+    -70.704256
+   ],
+   [
+    -33.406196,
+    -70.704602
+   ],
+   [
+    -33.406372,
+    -70.704703
+   ],
+   [
+    -33.4064,
+    -70.704724
+   ],
+   [
+    -33.406541,
+    -70.704807
+   ],
+   [
+    -33.406631,
+    -70.704914
+   ],
+   [
+    -33.406788,
+    -70.705101
+   ],
+   [
+    -33.407005,
+    -70.705246
+   ],
+   [
+    -33.407397,
+    -70.705474
+   ],
+   [
+    -33.408565,
+    -70.705897
+   ],
+   [
+    -33.408547,
+    -70.70611
+   ],
+   [
+    -33.408539,
+    -70.707567
+   ],
+   [
+    -33.408527,
+    -70.707742
+   ],
+   [
+    -33.408507,
+    -70.707833
+   ],
+   [
+    -33.408839,
+    -70.707676
+   ],
+   [
+    -33.409234,
+    -70.707511
+   ],
+   [
+    -33.409663,
+    -70.707322
+   ],
+   [
+    -33.409845,
+    -70.70724
+   ],
+   [
+    -33.41097,
+    -70.706733
+   ],
+   [
+    -33.411086,
+    -70.706684
+   ],
+   [
+    -33.411718,
+    -70.706405
+   ],
+   [
+    -33.412258,
+    -70.70616
+   ],
+   [
+    -33.412767,
+    -70.705924
+   ],
+   [
+    -33.412984,
+    -70.705838
+   ],
+   [
+    -33.413728,
+    -70.705523
+   ],
+   [
+    -33.413765,
+    -70.705442
+   ],
+   [
+    -33.413937,
+    -70.70541
+   ],
+   [
+    -33.414073,
+    -70.705373
+   ],
+   [
+    -33.4143,
+    -70.705275
+   ],
+   [
+    -33.41439,
+    -70.705224
+   ],
+   [
+    -33.414485,
+    -70.705196
+   ],
+   [
+    -33.414969,
+    -70.704984
+   ],
+   [
+    -33.415043,
+    -70.704956
+   ],
+   [
+    -33.415435,
+    -70.704784
+   ],
+   [
+    -33.41606,
+    -70.704508
+   ],
+   [
+    -33.416132,
+    -70.704482
+   ],
+   [
+    -33.416803,
+    -70.704191
+   ],
+   [
+    -33.417448,
+    -70.703912
+   ],
+   [
+    -33.417655,
+    -70.703902
+   ],
+   [
+    -33.417729,
+    -70.703786
+   ],
+   [
+    -33.418808,
+    -70.703331
+   ],
+   [
+    -33.418899,
+    -70.703331
+   ],
+   [
+    -33.418988,
+    -70.70336
+   ],
+   [
+    -33.419267,
+    -70.703447
+   ],
+   [
+    -33.420172,
+    -70.703979
+   ],
+   [
+    -33.420228,
+    -70.704103
+   ],
+   [
+    -33.420292,
+    -70.703897
+   ],
+   [
+    -33.420401,
+    -70.703542
+   ],
+   [
+    -33.420434,
+    -70.703368
+   ],
+   [
+    -33.420791,
+    -70.701808
+   ],
+   [
+    -33.421844,
+    -70.702119
+   ],
+   [
+    -33.421894,
+    -70.702131
+   ],
+   [
+    -33.422708,
+    -70.702364
+   ],
+   [
+    -33.423589,
+    -70.702615
+   ],
+   [
+    -33.424681,
+    -70.70293
+   ],
+   [
+    -33.424774,
+    -70.70295
+   ],
+   [
+    -33.425452,
+    -70.703141
+   ],
+   [
+    -33.425491,
+    -70.703169
+   ],
+   [
+    -33.426205,
+    -70.703374
+   ],
+   [
+    -33.427353,
+    -70.703701
+   ],
+   [
+    -33.427413,
+    -70.703723
+   ],
+   [
+    -33.427466,
+    -70.703739
+   ],
+   [
+    -33.428413,
+    -70.703998
+   ],
+   [
+    -33.428473,
+    -70.703992
+   ],
+   [
+    -33.428354,
+    -70.704715
+   ],
+   [
+    -33.42824,
+    -70.705402
+   ],
+   [
+    -33.428205,
+    -70.705554
+   ],
+   [
+    -33.428046,
+    -70.706406
+   ],
+   [
+    -33.429236,
+    -70.706628
+   ],
+   [
+    -33.430813,
+    -70.706922
+   ],
+   [
+    -33.432364,
+    -70.707198
+   ],
+   [
+    -33.432391,
+    -70.707197
+   ],
+   [
+    -33.432463,
+    -70.707195
+   ],
+   [
+    -33.432535,
+    -70.70717
+   ],
+   [
+    -33.433852,
+    -70.70715
+   ],
+   [
+    -33.435124,
+    -70.707131
+   ],
+   [
+    -33.436207,
+    -70.707111
+   ],
+   [
+    -33.436261,
+    -70.707114
+   ],
+   [
+    -33.437289,
+    -70.707095
+   ],
+   [
+    -33.438075,
+    -70.707085
+   ],
+   [
+    -33.438164,
+    -70.707069
+   ],
+   [
+    -33.438642,
+    -70.707089
+   ],
+   [
+    -33.439182,
+    -70.707136
+   ],
+   [
+    -33.439687,
+    -70.707167
+   ],
+   [
+    -33.440344,
+    -70.707214
+   ],
+   [
+    -33.440759,
+    -70.707248
+   ],
+   [
+    -33.44092,
+    -70.707263
+   ],
+   [
+    -33.440966,
+    -70.707297
+   ],
+   [
+    -33.441096,
+    -70.707346
+   ],
+   [
+    -33.441303,
+    -70.707375
+   ],
+   [
+    -33.441522,
+    -70.707378
+   ],
+   [
+    -33.441696,
+    -70.707372
+   ],
+   [
+    -33.441715,
+    -70.70733
+   ],
+   [
+    -33.441953,
+    -70.70733
+   ],
+   [
+    -33.441993,
+    -70.707352
+   ],
+   [
+    -33.44275,
+    -70.707358
+   ],
+   [
+    -33.443183,
+    -70.707351
+   ],
+   [
+    -33.443999,
+    -70.707344
+   ],
+   [
+    -33.444865,
+    -70.707337
+   ],
+   [
+    -33.445916,
+    -70.707332
+   ],
+   [
+    -33.445997,
+    -70.707326
+   ],
+   [
+    -33.446891,
+    -70.707288
+   ],
+   [
+    -33.447441,
+    -70.707268
+   ],
+   [
+    -33.447811,
+    -70.70725
+   ],
+   [
+    -33.448182,
+    -70.707195
+   ],
+   [
+    -33.44833,
+    -70.707175
+   ],
+   [
+    -33.448812,
+    -70.707101
+   ],
+   [
+    -33.449063,
+    -70.707064
+   ],
+   [
+    -33.449455,
+    -70.70701
+   ],
+   [
+    -33.450356,
+    -70.706875
+   ],
+   [
+    -33.450496,
+    -70.706857
+   ],
+   [
+    -33.450609,
+    -70.706843
+   ],
+   [
+    -33.450793,
+    -70.706821
+   ],
+   [
+    -33.451119,
+    -70.70671
+   ],
+   [
+    -33.451509,
+    -70.706554
+   ],
+   [
+    -33.452006,
+    -70.706352
+   ],
+   [
+    -33.45213,
+    -70.706306
+   ],
+   [
+    -33.452171,
+    -70.706293
+   ],
+   [
+    -33.452252,
+    -70.706266
+   ],
+   [
+    -33.452361,
+    -70.70624
+   ],
+   [
+    -33.453167,
+    -70.706112
+   ],
+   [
+    -33.45371,
+    -70.706026
+   ],
+   [
+    -33.454955,
+    -70.705837
+   ],
+   [
+    -33.455488,
+    -70.705759
+   ],
+   [
+    -33.456019,
+    -70.70571
+   ],
+   [
+    -33.456072,
+    -70.705704
+   ],
+   [
+    -33.456426,
+    -70.705671
+   ],
+   [
+    -33.457466,
+    -70.705559
+   ],
+   [
+    -33.457949,
+    -70.705523
+   ],
+   [
+    -33.459132,
+    -70.705433
+   ],
+   [
+    -33.463058,
+    -70.705184
+   ],
+   [
+    -33.463443,
+    -70.705238
+   ],
+   [
+    -33.464039,
+    -70.705202
+   ],
+   [
+    -33.464538,
+    -70.705158
+   ],
+   [
+    -33.465049,
+    -70.70665
+   ],
+   [
+    -33.4652,
+    -70.707062
+   ],
+   [
+    -33.465322,
+    -70.707417
+   ],
+   [
+    -33.465487,
+    -70.707884
+   ],
+   [
+    -33.465574,
+    -70.708135
+   ],
+   [
+    -33.465626,
+    -70.708239
+   ],
+   [
+    -33.465824,
+    -70.708599
+   ],
+   [
+    -33.465956,
+    -70.708837
+   ],
+   [
+    -33.466137,
+    -70.709181
+   ],
+   [
+    -33.466365,
+    -70.709575
+   ],
+   [
+    -33.466541,
+    -70.70991
+   ],
+   [
+    -33.466739,
+    -70.710252
+   ],
+   [
+    -33.466911,
+    -70.710579
+   ],
+   [
+    -33.467156,
+    -70.711068
+   ],
+   [
+    -33.468072,
+    -70.713062
+   ],
+   [
+    -33.468844,
+    -70.714706
+   ],
+   [
+    -33.469523,
+    -70.716157
+   ],
+   [
+    -33.469684,
+    -70.71651
+   ],
+   [
+    -33.469964,
+    -70.717128
+   ],
+   [
+    -33.470022,
+    -70.717252
+   ],
+   [
+    -33.470087,
+    -70.717376
+   ],
+   [
+    -33.470295,
+    -70.717709
+   ],
+   [
+    -33.470619,
+    -70.718194
+   ],
+   [
+    -33.471034,
+    -70.71884
+   ],
+   [
+    -33.471298,
+    -70.719251
+   ],
+   [
+    -33.471745,
+    -70.719946
+   ],
+   [
+    -33.471942,
+    -70.720251
+   ],
+   [
+    -33.472468,
+    -70.721066
+   ],
+   [
+    -33.472507,
+    -70.721134
+   ],
+   [
+    -33.472571,
+    -70.721218
+   ],
+   [
+    -33.472837,
+    -70.721636
+   ],
+   [
+    -33.47295,
+    -70.721781
+   ],
+   [
+    -33.473025,
+    -70.72187
+   ],
+   [
+    -33.473167,
+    -70.722021
+   ],
+   [
+    -33.473331,
+    -70.722172
+   ],
+   [
+    -33.47334,
+    -70.722257
+   ],
+   [
+    -33.473427,
+    -70.722232
+   ],
+   [
+    -33.473594,
+    -70.722317
+   ],
+   [
+    -33.473766,
+    -70.722376
+   ],
+   [
+    -33.473943,
+    -70.722419
+   ],
+   [
+    -33.474069,
+    -70.722443
+   ],
+   [
+    -33.474263,
+    -70.722481
+   ],
+   [
+    -33.474336,
+    -70.722501
+   ],
+   [
+    -33.475445,
+    -70.722709
+   ],
+   [
+    -33.476812,
+    -70.722966
+   ],
+   [
+    -33.477262,
+    -70.723056
+   ],
+   [
+    -33.47783,
+    -70.723174
+   ],
+   [
+    -33.479167,
+    -70.723401
+   ],
+   [
+    -33.479632,
+    -70.723487
+   ],
+   [
+    -33.479941,
+    -70.723546
+   ],
+   [
+    -33.480131,
+    -70.72359
+   ],
+   [
+    -33.480256,
+    -70.723627
+   ],
+   [
+    -33.480403,
+    -70.723702
+   ],
+   [
+    -33.480458,
+    -70.72374
+   ],
+   [
+    -33.480544,
+    -70.7238
+   ],
+   [
+    -33.48073,
+    -70.72398
+   ],
+   [
+    -33.480747,
+    -70.723994
+   ],
+   [
+    -33.480957,
+    -70.72417
+   ],
+   [
+    -33.481215,
+    -70.724365
+   ],
+   [
+    -33.481353,
+    -70.724465
+   ],
+   [
+    -33.481485,
+    -70.724528
+   ],
+   [
+    -33.481778,
+    -70.724629
+   ],
+   [
+    -33.481993,
+    -70.724653
+   ],
+   [
+    -33.482116,
+    -70.724659
+   ],
+   [
+    -33.482494,
+    -70.724675
+   ],
+   [
+    -33.482602,
+    -70.724681
+   ],
+   [
+    -33.482775,
+    -70.724668
+   ],
+   [
+    -33.482943,
+    -70.724627
+   ],
+   [
+    -33.483079,
+    -70.724586
+   ],
+   [
+    -33.483156,
+    -70.724542
+   ],
+   [
+    -33.483296,
+    -70.724542
+   ],
+   [
+    -33.483746,
+    -70.724582
+   ],
+   [
+    -33.483875,
+    -70.724596
+   ],
+   [
+    -33.484317,
+    -70.724651
+   ],
+   [
+    -33.484546,
+    -70.72468
+   ],
+   [
+    -33.484887,
+    -70.724723
+   ],
+   [
+    -33.485074,
+    -70.724733
+   ],
+   [
+    -33.485278,
+    -70.724725
+   ],
+   [
+    -33.485454,
+    -70.724712
+   ],
+   [
+    -33.485712,
+    -70.724673
+   ],
+   [
+    -33.485845,
+    -70.724638
+   ],
+   [
+    -33.485896,
+    -70.724625
+   ],
+   [
+    -33.486352,
+    -70.724499
+   ],
+   [
+    -33.486492,
+    -70.724442
+   ],
+   [
+    -33.486595,
+    -70.72444
+   ],
+   [
+    -33.487784,
+    -70.724082
+   ],
+   [
+    -33.488269,
+    -70.723952
+   ],
+   [
+    -33.488687,
+    -70.723838
+   ],
+   [
+    -33.489107,
+    -70.723708
+   ],
+   [
+    -33.489537,
+    -70.723499
+   ],
+   [
+    -33.489726,
+    -70.723377
+   ],
+   [
+    -33.490321,
+    -70.72299
+   ],
+   [
+    -33.490672,
+    -70.722772
+   ],
+   [
+    -33.491149,
+    -70.722493
+   ],
+   [
+    -33.491629,
+    -70.722357
+   ],
+   [
+    -33.492725,
+    -70.722374
+   ],
+   [
+    -33.493414,
+    -70.722361
+   ],
+   [
+    -33.494063,
+    -70.722374
+   ],
+   [
+    -33.494487,
+    -70.722366
+   ],
+   [
+    -33.494856,
+    -70.722364
+   ],
+   [
+    -33.495029,
+    -70.722307
+   ],
+   [
+    -33.495138,
+    -70.722255
+   ],
+   [
+    -33.495311,
+    -70.722145
+   ],
+   [
+    -33.495378,
+    -70.722105
+   ],
+   [
+    -33.495612,
+    -70.72184
+   ],
+   [
+    -33.495937,
+    -70.721283
+   ],
+   [
+    -33.496806,
+    -70.719655
+   ],
+   [
+    -33.497479,
+    -70.718399
+   ],
+   [
+    -33.497867,
+    -70.717679
+   ],
+   [
+    -33.497921,
+    -70.717578
+   ],
+   [
+    -33.498602,
+    -70.716293
+   ],
+   [
+    -33.498703,
+    -70.716105
+   ],
+   [
+    -33.498843,
+    -70.715855
+   ],
+   [
+    -33.499014,
+    -70.715529
+   ],
+   [
+    -33.499204,
+    -70.71519
+   ],
+   [
+    -33.499391,
+    -70.714839
+   ],
+   [
+    -33.499557,
+    -70.714521
+   ],
+   [
+    -33.499706,
+    -70.714234
+   ],
+   [
+    -33.499894,
+    -70.713894
+   ],
+   [
+    -33.499935,
+    -70.713814
+   ],
+   [
+    -33.499972,
+    -70.713743
+   ],
+   [
+    -33.50006,
+    -70.713582
+   ],
+   [
+    -33.500115,
+    -70.713453
+   ],
+   [
+    -33.500195,
+    -70.713281
+   ],
+   [
+    -33.500258,
+    -70.713117
+   ],
+   [
+    -33.500325,
+    -70.712929
+   ],
+   [
+    -33.500377,
+    -70.712692
+   ],
+   [
+    -33.50046,
+    -70.712244
+   ],
+   [
+    -33.500586,
+    -70.711541
+   ],
+   [
+    -33.500615,
+    -70.711375
+   ],
+   [
+    -33.500731,
+    -70.710684
+   ],
+   [
+    -33.500847,
+    -70.710136
+   ],
+   [
+    -33.500871,
+    -70.710074
+   ],
+   [
+    -33.501413,
+    -70.71039
+   ],
+   [
+    -33.501938,
+    -70.710677
+   ],
+   [
+    -33.502581,
+    -70.711009
+   ],
+   [
+    -33.503105,
+    -70.711284
+   ],
+   [
+    -33.503454,
+    -70.711466
+   ],
+   [
+    -33.50379,
+    -70.711646
+   ],
+   [
+    -33.503854,
+    -70.711682
+   ],
+   [
+    -33.504146,
+    -70.711851
+   ],
+   [
+    -33.504198,
+    -70.711903
+   ],
+   [
+    -33.504373,
+    -70.712096
+   ],
+   [
+    -33.504498,
+    -70.712251
+   ],
+   [
+    -33.504858,
+    -70.712747
+   ],
+   [
+    -33.50516,
+    -70.713192
+   ],
+   [
+    -33.505596,
+    -70.713849
+   ],
+   [
+    -33.505373,
+    -70.715092
+   ],
+   [
+    -33.505306,
+    -70.715543
+   ],
+   [
+    -33.505233,
+    -70.715963
+   ],
+   [
+    -33.505147,
+    -70.716487
+   ],
+   [
+    -33.505058,
+    -70.717013
+   ],
+   [
+    -33.504959,
+    -70.71766
+   ],
+   [
+    -33.50493,
+    -70.717819
+   ],
+   [
+    -33.504891,
+    -70.718035
+   ],
+   [
+    -33.504841,
+    -70.718363
+   ],
+   [
+    -33.504763,
+    -70.718824
+   ],
+   [
+    -33.504689,
+    -70.719281
+   ],
+   [
+    -33.504649,
+    -70.719525
+   ],
+   [
+    -33.504603,
+    -70.719857
+   ],
+   [
+    -33.504555,
+    -70.72013
+   ],
+   [
+    -33.504447,
+    -70.720776
+   ],
+   [
+    -33.5043,
+    -70.721643
+   ],
+   [
+    -33.504251,
+    -70.721938
+   ],
+   [
+    -33.504161,
+    -70.72252
+   ],
+   [
+    -33.504103,
+    -70.72283
+   ],
+   [
+    -33.503895,
+    -70.72416
+   ],
+   [
+    -33.503828,
+    -70.724457
+   ],
+   [
+    -33.503817,
+    -70.724536
+   ],
+   [
+    -33.503769,
+    -70.724748
+   ],
+   [
+    -33.503723,
+    -70.724868
+   ],
+   [
+    -33.503676,
+    -70.725014
+   ],
+   [
+    -33.503629,
+    -70.725098
+   ],
+   [
+    -33.503453,
+    -70.725454
+   ],
+   [
+    -33.503174,
+    -70.726039
+   ],
+   [
+    -33.503146,
+    -70.726118
+   ],
+   [
+    -33.503041,
+    -70.726516
+   ],
+   [
+    -33.502757,
+    -70.727503
+   ],
+   [
+    -33.502692,
+    -70.727722
+   ],
+   [
+    -33.50253,
+    -70.728286
+   ],
+   [
+    -33.502448,
+    -70.728576
+   ],
+   [
+    -33.502397,
+    -70.728721
+   ],
+   [
+    -33.502375,
+    -70.72875
+   ],
+   [
+    -33.502349,
+    -70.728782
+   ],
+   [
+    -33.50232,
+    -70.728831
+   ],
+   [
+    -33.502294,
+    -70.728952
+   ],
+   [
+    -33.502303,
+    -70.729008
+   ],
+   [
+    -33.502293,
+    -70.729125
+   ],
+   [
+    -33.502259,
+    -70.729616
+   ],
+   [
+    -33.502243,
+    -70.73009
+   ],
+   [
+    -33.502218,
+    -70.730581
+   ],
+   [
+    -33.502194,
+    -70.731018
+   ],
+   [
+    -33.502159,
+    -70.731579
+   ],
+   [
+    -33.502137,
+    -70.731874
+   ],
+   [
+    -33.502115,
+    -70.732186
+   ],
+   [
+    -33.502063,
+    -70.732619
+   ],
+   [
+    -33.502012,
+    -70.733041
+   ],
+   [
+    -33.501943,
+    -70.733493
+   ],
+   [
+    -33.501892,
+    -70.733916
+   ],
+   [
+    -33.501825,
+    -70.734397
+   ],
+   [
+    -33.502494,
+    -70.734686
+   ],
+   [
+    -33.50279,
+    -70.734817
+   ],
+   [
+    -33.503158,
+    -70.734976
+   ],
+   [
+    -33.503573,
+    -70.735161
+   ],
+   [
+    -33.503659,
+    -70.735199
+   ],
+   [
+    -33.503866,
+    -70.735291
+   ],
+   [
+    -33.504082,
+    -70.735387
+   ],
+   [
+    -33.504116,
+    -70.735428
+   ],
+   [
+    -33.504726,
+    -70.735683
+   ],
+   [
+    -33.505022,
+    -70.735813
+   ],
+   [
+    -33.505058,
+    -70.735826
+   ],
+   [
+    -33.505094,
+    -70.73583
+   ],
+   [
+    -33.505157,
+    -70.735822
+   ],
+   [
+    -33.506424,
+    -70.735521
+   ],
+   [
+    -33.506896,
+    -70.735402
+   ],
+   [
+    -33.507889,
+    -70.735173
+   ],
+   [
+    -33.508445,
+    -70.735054
+   ],
+   [
+    -33.508434,
+    -70.734582
+   ]
+  ],
+  "destino": "Cerrillos",
+  "itinerario": false
+ },
+ "regreso": {
+  "id": 811,
+  "horarios": [
+   {
+    "tipoDia": "Domingo y Festivos",
+    "inicio": "05:30",
+    "fin": "23:33"
+   },
+   {
+    "tipoDia": "Sábado",
+    "inicio": "05:30",
+    "fin": "23:33"
+   },
+   {
+    "tipoDia": "Lunes a Viernes",
+    "inicio": "05:00",
+    "fin": "23:40"
+   }
+  ],
+  "paraderos": [
+   {
+    "id": 10561,
+    "cod": "PI883",
+    "num": 0,
+    "pos": [
+     -33.506962,
+     -70.7348659
+    ],
+    "name": "Avenida Las Torres esq. Acapulco",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5069620",
+     "stopCoordenadaY": "-70.7348659",
+     "stopId": 1289941
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI883",
+    "distancia": 0
+   },
+   {
+    "id": 10559,
+    "cod": "PI884",
+    "num": 0,
+    "pos": [
+     -33.5044649,
+     -70.7349989
+    ],
+    "name": "Avenida Las Torres esq. Av. A. Vespucio",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5044649",
+     "stopCoordenadaY": "-70.7349989",
+     "stopId": 1289942
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI884",
+    "distancia": 0
+   },
+   {
+    "id": 10562,
+    "cod": "PI1646",
+    "num": 0,
+    "pos": [
+     -33.50215,
+     -70.7339909
+    ],
+    "name": "Avenida Las Torres esq. El Mirador",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5021500",
+     "stopCoordenadaY": "-70.7339909",
+     "stopId": 1297872
+    },
+    "eje": "Avenida Las Torres",
+    "codSimt": "PI1646",
+    "distancia": 0
+   },
+   {
+    "id": 10694,
+    "cod": "PI1644",
+    "num": 0,
+    "pos": [
+     -33.502168,
+     -70.7319889
+    ],
+    "name": "El Mirador esq. Comas Sola",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5021680",
+     "stopCoordenadaY": "-70.7319889",
+     "stopId": 1297873
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1644",
+    "distancia": 0
+   },
+   {
+    "id": 10696,
+    "cod": "PI1636",
+    "num": 0,
+    "pos": [
+     -33.5023239,
+     -70.729291
+    ],
+    "name": "El Mirador esq. Divino Maestro",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5023239",
+     "stopCoordenadaY": "-70.7292910",
+     "stopId": 1297874
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI1636",
+    "distancia": 0
+   },
+   {
+    "id": 10684,
+    "cod": "PI889",
+    "num": 0,
+    "pos": [
+     -33.5031779,
+     -70.7261659
+    ],
+    "name": "El Mirador esq. Santa Teresita",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5031779",
+     "stopCoordenadaY": "-70.7261659",
+     "stopId": 1289947
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI889",
+    "distancia": 0
+   },
+   {
+    "id": 10686,
+    "cod": "PI890",
+    "num": 0,
+    "pos": [
+     -33.5041239,
+     -70.7229879
+    ],
+    "name": "El Mirador esq. Los Telares",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5041239",
+     "stopCoordenadaY": "-70.7229879",
+     "stopId": 1289948
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI890",
+    "distancia": 0
+   },
+   {
+    "id": 10688,
+    "cod": "PI891",
+    "num": 0,
+    "pos": [
+     -33.5044509,
+     -70.7209839
+    ],
+    "name": "El Mirador esq. Pablo Suárez",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5044509",
+     "stopCoordenadaY": "-70.7209839",
+     "stopId": 1289949
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI891",
+    "distancia": 0
+   },
+   {
+    "id": 10690,
+    "cod": "PI892",
+    "num": 0,
+    "pos": [
+     -33.5049109,
+     -70.7181659
+    ],
+    "name": "El Mirador esq. Don Orione",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5049109",
+     "stopCoordenadaY": "-70.7181659",
+     "stopId": 1289950
+    },
+    "eje": "El Mirador",
+    "codSimt": "PI892",
+    "distancia": 0
+   },
+   {
+    "id": 10681,
+    "cod": "PI26",
+    "num": 0,
+    "pos": [
+     -33.5033498,
+     -70.7175805
+    ],
+    "name": "Don Orione esq. Alcazar",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5033498",
+     "stopCoordenadaY": "-70.7175805",
+     "stopId": 1289951
+    },
+    "eje": "Don Orione",
+    "codSimt": "PI26",
+    "distancia": 0
+   },
+   {
+    "id": 10680,
+    "cod": "PI27",
+    "num": 0,
+    "pos": [
+     -33.5016023,
+     -70.717117
+    ],
+    "name": "Don Orione esq. Ongolmo",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.5016023",
+     "stopCoordenadaY": "-70.7171170",
+     "stopId": 1289952
+    },
+    "eje": "Don Orione",
+    "codSimt": "PI27",
+    "distancia": 0
+   },
+   {
+    "id": 10682,
+    "cod": "PI28",
+    "num": 0,
+    "pos": [
+     -33.4988386,
+     -70.7163589
+    ],
+    "name": "Don Orione esq. Av. Lo Errázuriz",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4988386",
+     "stopCoordenadaY": "-70.7163589",
+     "stopId": 1289953
+    },
+    "eje": "Don Orione",
+    "codSimt": "PI28",
+    "distancia": 0
+   },
+   {
+    "id": 10579,
+    "cod": "PI29",
+    "num": 0,
+    "pos": [
+     -33.497635,
+     -70.7180279
+    ],
+    "name": "Av. Lo Errázuriz esq. San Juan",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4976350",
+     "stopCoordenadaY": "-70.7180279",
+     "stopId": 1289954
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI29",
+    "distancia": 0
+   },
+   {
+    "id": 10576,
+    "cod": "PI30",
+    "num": 0,
+    "pos": [
+     -33.495977,
+     -70.721105
+    ],
+    "name": "Av. Lo Errázuriz esq. Arturo Prat",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4959770",
+     "stopCoordenadaY": "-70.7211050",
+     "stopId": 1289955
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI30",
+    "distancia": 0
+   },
+   {
+    "id": 10574,
+    "cod": "PI31",
+    "num": 0,
+    "pos": [
+     -33.494109,
+     -70.722326
+    ],
+    "name": "Av. Lo Errázuriz esq. Divina Comedia",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4941090",
+     "stopCoordenadaY": "-70.7223260",
+     "stopId": 1289956
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI31",
+    "distancia": 0
+   },
+   {
+    "id": 10573,
+    "cod": "PI32",
+    "num": 0,
+    "pos": [
+     -33.4918619,
+     -70.7223119
+    ],
+    "name": "Av. Lo Errázuriz esq. Avenida Cerrillos",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4918619",
+     "stopCoordenadaY": "-70.7223119",
+     "stopId": 1289957
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI32",
+    "distancia": 0
+   },
+   {
+    "id": 10571,
+    "cod": "PI33",
+    "num": 0,
+    "pos": [
+     -33.489234,
+     -70.7234019
+    ],
+    "name": "Av. Lo Errázuriz esq. Rosa E. Rodríguez",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4892340",
+     "stopCoordenadaY": "-70.7234019",
+     "stopId": 1289958
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI33",
+    "distancia": 0
+   },
+   {
+    "id": 10568,
+    "cod": "PI1441",
+    "num": 0,
+    "pos": [
+     -33.487514,
+     -70.7240549
+    ],
+    "name": "Av. Lo Errázuriz esq. América Indígena",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4875140",
+     "stopCoordenadaY": "-70.7240549",
+     "stopId": 1289959
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI1441",
+    "distancia": 0
+   },
+   {
+    "id": 10566,
+    "cod": "PI34",
+    "num": 0,
+    "pos": [
+     -33.4856659,
+     -70.7245529
+    ],
+    "name": "Av. Lo Errázuriz esq. Av. 18 de Sept.",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4856659",
+     "stopCoordenadaY": "-70.7245529",
+     "stopId": 1289960
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI34",
+    "distancia": 0
+   },
+   {
+    "id": 10585,
+    "cod": "PI1419",
+    "num": 0,
+    "pos": [
+     -33.4811119,
+     -70.724049
+    ],
+    "name": "Av. Lo Errázuriz esq. Arz. Errázuriz",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4811119",
+     "stopCoordenadaY": "-70.7240490",
+     "stopId": 1289961
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI1419",
+    "distancia": 0
+   },
+   {
+    "id": 10586,
+    "cod": "PI35",
+    "num": 0,
+    "pos": [
+     -33.478348,
+     -70.7230516
+    ],
+    "name": "Av. Lo Errázuriz esq. Raúl Silva H.",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4783480",
+     "stopCoordenadaY": "-70.7230516",
+     "stopId": 1289962
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI35",
+    "distancia": 0
+   },
+   {
+    "id": 10565,
+    "cod": "PI36",
+    "num": 0,
+    "pos": [
+     -33.477122,
+     -70.7228055
+    ],
+    "name": "Av. Lo Errázuriz esq. Los Metales",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4771220",
+     "stopCoordenadaY": "-70.7228055",
+     "stopId": 1289963
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI36",
+    "distancia": 0
+   },
+   {
+    "id": 10578,
+    "cod": "PI37",
+    "num": 0,
+    "pos": [
+     -33.473659,
+     -70.722098
+    ],
+    "name": "Av. Lo Errázuriz esq. Santa Corina",
+    "comuna": "CERRILLOS",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4736590",
+     "stopCoordenadaY": "-70.7220980",
+     "stopId": 1289964
+    },
+    "eje": "Av. Lo Errázuriz",
+    "codSimt": "PI37",
+    "distancia": 0
+   },
+   {
+    "id": 10171,
+    "cod": "PI38",
+    "num": 0,
+    "pos": [
+     -33.4722519,
+     -70.7201509
+    ],
+    "name": "Parada 1 - Liceo A70",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4722519",
+     "stopCoordenadaY": "-70.7201509",
+     "stopId": 1289312
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI38",
+    "distancia": 0
+   },
+   {
+    "id": 10162,
+    "cod": "PI39",
+    "num": 0,
+    "pos": [
+     -33.4711069,
+     -70.7183629
+    ],
+    "name": "Avenida 5 de Abril esq. Quemchi",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4711069",
+     "stopCoordenadaY": "-70.7183629",
+     "stopId": 1290207
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI39",
+    "distancia": 0
+   },
+   {
+    "id": 10163,
+    "cod": "PI40",
+    "num": 0,
+    "pos": [
+     -33.470024,
+     -70.71653
+    ],
+    "name": "Avenida 5 de Abril esq. Yelcho",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4700240",
+     "stopCoordenadaY": "-70.7165300",
+     "stopId": 1290208
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI40",
+    "distancia": 0
+   },
+   {
+    "id": 10164,
+    "cod": "PI41",
+    "num": 0,
+    "pos": [
+     -33.4685389,
+     -70.7133369
+    ],
+    "name": "Avenida 5 de Abril esq. Av. Aeropuerto",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4685389",
+     "stopCoordenadaY": "-70.7133369",
+     "stopId": 1290308
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI41",
+    "distancia": 0
+   },
+   {
+    "id": 10165,
+    "cod": "PI42",
+    "num": 0,
+    "pos": [
+     -33.46754,
+     -70.711202
+    ],
+    "name": "Avenida 5 de Abril esq. Av. Aeropuerto",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4675400",
+     "stopCoordenadaY": "-70.7112020",
+     "stopId": 1290309
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI42",
+    "distancia": 0
+   },
+   {
+    "id": 10166,
+    "cod": "PI43",
+    "num": 0,
+    "pos": [
+     -33.4663379,
+     -70.708885
+    ],
+    "name": "Avenida 5 de Abril esq. Pasaje Sevilla",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4663379",
+     "stopCoordenadaY": "-70.7088850",
+     "stopId": 1290310
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI43",
+    "distancia": 0
+   },
+   {
+    "id": 10167,
+    "cod": "PI44",
+    "num": 0,
+    "pos": [
+     -33.4651841,
+     -70.7061288
+    ],
+    "name": "Parada 5 - 5 de Abril - Las Rejas",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4651841",
+     "stopCoordenadaY": "-70.7061288",
+     "stopId": 1290311
+    },
+    "eje": "Avenida 5 de Abril",
+    "codSimt": "PI44",
+    "distancia": 0
+   },
+   {
+    "id": 10237,
+    "cod": "PI45",
+    "num": 0,
+    "pos": [
+     -33.4619679,
+     -70.705217
+    ],
+    "name": "Avenida Las Rejas esq. Psje. Las.Rejas-Sur",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4619679",
+     "stopCoordenadaY": "-70.7052170",
+     "stopId": 1290213
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PI45",
+    "distancia": 0
+   },
+   {
+    "id": 10228,
+    "cod": "PI46",
+    "num": 0,
+    "pos": [
+     -33.457719,
+     -70.705483
+    ],
+    "name": "Parada 1 - Metro Las Rejas",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4577190",
+     "stopCoordenadaY": "-70.7054830",
+     "stopId": 1290214
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PI46",
+    "distancia": 0
+   },
+   {
+    "id": 10238,
+    "cod": "PI47",
+    "num": 0,
+    "pos": [
+     -33.4522851,
+     -70.7062328
+    ],
+    "name": "Avenida Las Rejas esq. Embajador Quintana",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4522851",
+     "stopCoordenadaY": "-70.7062328",
+     "stopId": 1294875
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PI47",
+    "distancia": 0
+   },
+   {
+    "id": 10239,
+    "cod": "PI48",
+    "num": 0,
+    "pos": [
+     -33.4497115,
+     -70.7069363
+    ],
+    "name": "Avenida Las Rejas esq. Avenida Dorsal",
+    "comuna": "ESTACIÓN CENTRAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4497115",
+     "stopCoordenadaY": "-70.7069363",
+     "stopId": 1294876
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PI48",
+    "distancia": 0
+   },
+   {
+    "id": 11854,
+    "cod": "PJ19",
+    "num": 0,
+    "pos": [
+     -33.446727,
+     -70.7072569
+    ],
+    "name": "Avenida Las Rejas esq. Nueva Imperial",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4467270",
+     "stopCoordenadaY": "-70.7072569",
+     "stopId": 1291847
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ19",
+    "distancia": 0
+   },
+   {
+    "id": 11852,
+    "cod": "PJ20",
+    "num": 0,
+    "pos": [
+     -33.4441593,
+     -70.7072979
+    ],
+    "name": "Avenida Las Rejas esq. Catedral",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4441593",
+     "stopCoordenadaY": "-70.7072979",
+     "stopId": 1292346
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ20",
+    "distancia": 0
+   },
+   {
+    "id": 11853,
+    "cod": "PJ21",
+    "num": 0,
+    "pos": [
+     -33.4416819,
+     -70.7072509
+    ],
+    "name": "Parada 4 - Metro Blanqueado",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4416819",
+     "stopCoordenadaY": "-70.7072509",
+     "stopId": 1292347
+    },
+    "eje": "Avenida Las Rejas",
+    "codSimt": "PJ21",
+    "distancia": 0
+   },
+   {
+    "id": 12062,
+    "cod": "PJ22",
+    "num": 0,
+    "pos": [
+     -33.438721,
+     -70.7070537
+    ],
+    "name": "Sergio Valdovinos esq. Manso de Velasco",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4387210",
+     "stopCoordenadaY": "-70.7070537",
+     "stopId": 1294877
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ22",
+    "distancia": 0
+   },
+   {
+    "id": 12060,
+    "cod": "PJ23",
+    "num": 0,
+    "pos": [
+     -33.4364069,
+     -70.7070599
+    ],
+    "name": "Sergio Valdovinos esq. Vicuña Rozas",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4364069",
+     "stopCoordenadaY": "-70.7070599",
+     "stopId": 1294878
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ23",
+    "distancia": 0
+   },
+   {
+    "id": 12056,
+    "cod": "PJ24",
+    "num": 0,
+    "pos": [
+     -33.433397,
+     -70.707107
+    ],
+    "name": "Parada 3 - Las Rejas - J.J. Pérez",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4333970",
+     "stopCoordenadaY": "-70.7071070",
+     "stopId": 1294879
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ24",
+    "distancia": 0
+   },
+   {
+    "id": 12061,
+    "cod": "PJ25",
+    "num": 0,
+    "pos": [
+     -33.4294319,
+     -70.7066289
+    ],
+    "name": "Sergio Valdovinos esq. Cónsul Poinsett",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4294319",
+     "stopCoordenadaY": "-70.7066289",
+     "stopId": 1294880
+    },
+    "eje": "Sergio Valdovinos",
+    "codSimt": "PJ25",
+    "distancia": 0
+   },
+   {
+    "id": 12012,
+    "cod": "PJ26",
+    "num": 0,
+    "pos": [
+     -33.4276499,
+     -70.7037519
+    ],
+    "name": "Radal esq. Padre Tadeo",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4276499",
+     "stopCoordenadaY": "-70.7037519",
+     "stopId": 1292530
+    },
+    "eje": "Radal",
+    "codSimt": "PJ26",
+    "distancia": 0
+   },
+   {
+    "id": 12013,
+    "cod": "PJ27",
+    "num": 0,
+    "pos": [
+     -33.4249387,
+     -70.7029499
+    ],
+    "name": "Radal esq. Salvador Gutiérrez",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4249387",
+     "stopCoordenadaY": "-70.7029499",
+     "stopId": 1292531
+    },
+    "eje": "Radal",
+    "codSimt": "PJ27",
+    "distancia": 0
+   },
+   {
+    "id": 12014,
+    "cod": "PJ28",
+    "num": 0,
+    "pos": [
+     -33.421002,
+     -70.701822
+    ],
+    "name": "Parada 4 - Escuela Lo Franco",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4210020",
+     "stopCoordenadaY": "-70.7018220",
+     "stopId": 1294881
+    },
+    "eje": "Radal",
+    "codSimt": "PJ28",
+    "distancia": 0
+   },
+   {
+    "id": 11954,
+    "cod": "PJ29",
+    "num": 0,
+    "pos": [
+     -33.4179169,
+     -70.703661
+    ],
+    "name": "Lo Espinoza esq. Oscar Chanks",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4179169",
+     "stopCoordenadaY": "-70.7036610",
+     "stopId": 1294882
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ29",
+    "distancia": 0
+   },
+   {
+    "id": 11951,
+    "cod": "PJ30",
+    "num": 0,
+    "pos": [
+     -33.415117,
+     -70.7048719
+    ],
+    "name": "Lo Espinoza esq. Los Sauces",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4151170",
+     "stopCoordenadaY": "-70.7048719",
+     "stopId": 1294883
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ30",
+    "distancia": 0
+   },
+   {
+    "id": 11952,
+    "cod": "PJ31",
+    "num": 0,
+    "pos": [
+     -33.4115679,
+     -70.7064209
+    ],
+    "name": "Lo Espinoza esq. Platón",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4115679",
+     "stopCoordenadaY": "-70.7064209",
+     "stopId": 1294884
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ31",
+    "distancia": 0
+   },
+   {
+    "id": 11953,
+    "cod": "PJ32",
+    "num": 0,
+    "pos": [
+     -33.4097719,
+     -70.707218
+    ],
+    "name": "Lo Espinoza esq. Samuel Izquierdo",
+    "comuna": "QUINTA NORMAL",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4097719",
+     "stopCoordenadaY": "-70.7072180",
+     "stopId": 1294885
+    },
+    "eje": "Lo Espinoza",
+    "codSimt": "PJ32",
+    "distancia": 0
+   },
+   {
+    "id": 13627,
+    "cod": "PB2013",
+    "num": 0,
+    "pos": [
+     -33.404872,
+     -70.703617
+    ],
+    "name": "Parada 2 - Plaza Renca",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4048720",
+     "stopCoordenadaY": "-70.7036170",
+     "stopId": 1293900
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2013",
+    "distancia": 0
+   },
+   {
+    "id": 13637,
+    "cod": "PB2014",
+    "num": 0,
+    "pos": [
+     -33.402817,
+     -70.7022954
+    ],
+    "name": "Avenida Dorsal esq. Caupolicán",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4028170",
+     "stopCoordenadaY": "-70.7022954",
+     "stopId": 1293901
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2014",
+    "distancia": 0
+   },
+   {
+    "id": 13638,
+    "cod": "PB2016",
+    "num": 0,
+    "pos": [
+     -33.4007266,
+     -70.6986142
+    ],
+    "name": "Avenida Dorsal esq. Av.Apóstol Santiago",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4007266",
+     "stopCoordenadaY": "-70.6986142",
+     "stopId": 1293912
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2016",
+    "distancia": 0
+   },
+   {
+    "id": 13639,
+    "cod": "PB2020",
+    "num": 0,
+    "pos": [
+     -33.4002033,
+     -70.6946174
+    ],
+    "name": "Avenida Dorsal esq. Colón",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4002033",
+     "stopCoordenadaY": "-70.6946174",
+     "stopId": 1293913
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2020",
+    "distancia": 0
+   },
+   {
+    "id": 13636,
+    "cod": "PB2023",
+    "num": 0,
+    "pos": [
+     -33.4025683,
+     -70.6869724
+    ],
+    "name": "Avenida Dorsal esq. Camino Lo Ruiz",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4025683",
+     "stopCoordenadaY": "-70.6869724",
+     "stopId": 1293820
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2023",
+    "distancia": 0
+   },
+   {
+    "id": 13628,
+    "cod": "PB2025",
+    "num": 0,
+    "pos": [
+     -33.4031545,
+     -70.6823532
+    ],
+    "name": "Parada 3 - Norte Sur - Dorsal",
+    "comuna": "RENCA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4031545",
+     "stopCoordenadaY": "-70.6823532",
+     "stopId": 1293821
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB2025",
+    "distancia": 0
+   },
+   {
+    "id": 778,
+    "cod": "PB32",
+    "num": 0,
+    "pos": [
+     -33.4014806,
+     -70.6769274
+    ],
+    "name": "14 de La Fama esq. B. de Juras Reales",
+    "comuna": "INDEPENDENCIA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4014806",
+     "stopCoordenadaY": "-70.6769274",
+     "stopId": 1294528
+    },
+    "eje": "14 de La Fama",
+    "codSimt": "PB32",
+    "distancia": 0
+   },
+   {
+    "id": 777,
+    "cod": "PB1586",
+    "num": 0,
+    "pos": [
+     -33.3998932,
+     -70.6725887
+    ],
+    "name": "14 de La Fama esq. Av. Fermín Vivaceta",
+    "comuna": "INDEPENDENCIA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3998932",
+     "stopCoordenadaY": "-70.6725887",
+     "stopId": 1294529
+    },
+    "eje": "14 de La Fama",
+    "codSimt": "PB1586",
+    "distancia": 0
+   },
+   {
+    "id": 1037,
+    "cod": "PB35",
+    "num": 0,
+    "pos": [
+     -33.3982916,
+     -70.6701731
+    ],
+    "name": "Parada 6 - Metro Conchalí",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3982916",
+     "stopCoordenadaY": "-70.6701731",
+     "stopId": 1294530
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB35",
+    "distancia": 0
+   },
+   {
+    "id": 1038,
+    "cod": "PB36",
+    "num": 0,
+    "pos": [
+     -33.3971352,
+     -70.6658017
+    ],
+    "name": "Avenida Dorsal esq. Pasaje Barnechea",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3971352",
+     "stopCoordenadaY": "-70.6658017",
+     "stopId": 1294531
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB36",
+    "distancia": 0
+   },
+   {
+    "id": 1039,
+    "cod": "PB37",
+    "num": 0,
+    "pos": [
+     -33.3965923,
+     -70.662335
+    ],
+    "name": "Avenida Dorsal esq. Francisco Hinojosa",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3965923",
+     "stopCoordenadaY": "-70.6623350",
+     "stopId": 1294532
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB37",
+    "distancia": 0
+   },
+   {
+    "id": 1040,
+    "cod": "PB38",
+    "num": 0,
+    "pos": [
+     -33.3959641,
+     -70.6583149
+    ],
+    "name": "Avenida Dorsal esq. Av. El Guanaco",
+    "comuna": "CONCHALÍ",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3959641",
+     "stopCoordenadaY": "-70.6583149",
+     "stopId": 1294533
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB38",
+    "distancia": 0
+   },
+   {
+    "id": 1614,
+    "cod": "PB40",
+    "num": 0,
+    "pos": [
+     -33.3955235,
+     -70.6539466
+    ],
+    "name": "Avenida Dorsal esq. Unión 21 de Mayo",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3955235",
+     "stopCoordenadaY": "-70.6539466",
+     "stopId": 1294534
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB40",
+    "distancia": 0
+   },
+   {
+    "id": 1615,
+    "cod": "PB41",
+    "num": 0,
+    "pos": [
+     -33.3957871,
+     -70.6505007
+    ],
+    "name": "Avenida Dorsal esq. Evaristo Lillo",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3957871",
+     "stopCoordenadaY": "-70.6505007",
+     "stopId": 1294535
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB41",
+    "distancia": 0
+   },
+   {
+    "id": 1617,
+    "cod": "PB43",
+    "num": 0,
+    "pos": [
+     -33.3961283,
+     -70.6468322
+    ],
+    "name": "Avenida Dorsal esq. Santa Alicia",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3961283",
+     "stopCoordenadaY": "-70.6468322",
+     "stopId": 1294536
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB43",
+    "distancia": 0
+   },
+   {
+    "id": 1607,
+    "cod": "PB44",
+    "num": 0,
+    "pos": [
+     -33.3968874,
+     -70.6434579
+    ],
+    "name": "Parada 3 - Metro Dorsal",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3968874",
+     "stopCoordenadaY": "-70.6434579",
+     "stopId": 1294537
+    },
+    "eje": "Avenida Dorsal",
+    "codSimt": "PB44",
+    "distancia": 0
+   },
+   {
+    "id": 1841,
+    "cod": "PB45",
+    "num": 0,
+    "pos": [
+     -33.3973067,
+     -70.6412211
+    ],
+    "name": "Pedro Donoso esq. América",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3973067",
+     "stopCoordenadaY": "-70.6412211",
+     "stopId": 1294538
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB45",
+    "distancia": 0
+   },
+   {
+    "id": 1839,
+    "cod": "PB46",
+    "num": 0,
+    "pos": [
+     -33.3983547,
+     -70.637898
+    ],
+    "name": "Pedro Donoso esq. María del Pilar",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3983547",
+     "stopCoordenadaY": "-70.6378980",
+     "stopId": 1294539
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB46",
+    "distancia": 0
+   },
+   {
+    "id": 1840,
+    "cod": "PB47",
+    "num": 0,
+    "pos": [
+     -33.3990076,
+     -70.6350397
+    ],
+    "name": "Pedro Donoso esq. Las Violetas",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.3990076",
+     "stopCoordenadaY": "-70.6350397",
+     "stopId": 1294540
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB47",
+    "distancia": 0
+   },
+   {
+    "id": 13276,
+    "cod": "PB1878",
+    "num": 0,
+    "pos": [
+     -33.4004668,
+     -70.6306737
+    ],
+    "name": "Pedro Donoso esq. Sofía",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4004668",
+     "stopCoordenadaY": "-70.6306737",
+     "stopId": 1294541
+    },
+    "eje": "Pedro Donoso",
+    "codSimt": "PB1878",
+    "distancia": 0
+   },
+   {
+    "id": 1863,
+    "cod": "PB48",
+    "num": 0,
+    "pos": [
+     -33.4022229,
+     -70.628626
+    ],
+    "name": "Reina de Chile esq. Pasaje Progreso",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4022229",
+     "stopCoordenadaY": "-70.6286260",
+     "stopId": 1295304
+    },
+    "eje": "Reina de Chile",
+    "codSimt": "PB48",
+    "distancia": 0
+   },
+   {
+    "id": 1861,
+    "cod": "PB49",
+    "num": 0,
+    "pos": [
+     -33.4038056,
+     -70.6265701
+    ],
+    "name": "Reina de Chile esq. Marqués de Montepío",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4038056",
+     "stopCoordenadaY": "-70.6265701",
+     "stopId": 1295305
+    },
+    "eje": "Reina de Chile",
+    "codSimt": "PB49",
+    "distancia": 0
+   },
+   {
+    "id": 1862,
+    "cod": "PB50",
+    "num": 0,
+    "pos": [
+     -33.406018,
+     -70.6235471
+    ],
+    "name": "Reina de Chile esq. Las Canteras",
+    "comuna": "RECOLETA",
+    "type": 0,
+    "servicios": [],
+    "stop": {
+     "stopCoordenadaX": "-33.4060180",
+     "stopCoordenadaY": "-70.6235471",
+     "stopId": 1294967
+    },
+    "eje": "Reina de Chile",
+    "codSimt": "PB50",
+    "distancia": 0
+   }
+  ],
+  "path": [
+   [
+    -33.508434,
+    -70.734582
+   ],
+   [
+    -33.506403,
+    -70.735076
+   ],
+   [
+    -33.506321,
+    -70.735088
+   ],
+   [
+    -33.505227,
+    -70.735348
+   ],
+   [
+    -33.505145,
+    -70.735355
+   ],
+   [
+    -33.505046,
+    -70.735336
+   ],
+   [
+    -33.504249,
+    -70.734954
+   ],
+   [
+    -33.504091,
+    -70.734892
+   ],
+   [
+    -33.503985,
+    -70.734847
+   ],
+   [
+    -33.503779,
+    -70.734761
+   ],
+   [
+    -33.503681,
+    -70.73472
+   ],
+   [
+    -33.50332,
+    -70.734569
+   ],
+   [
+    -33.503272,
+    -70.73452
+   ],
+   [
+    -33.502887,
+    -70.734362
+   ],
+   [
+    -33.502552,
+    -70.734213
+   ],
+   [
+    -33.501892,
+    -70.733916
+   ],
+   [
+    -33.501943,
+    -70.733493
+   ],
+   [
+    -33.502012,
+    -70.733041
+   ],
+   [
+    -33.502063,
+    -70.732619
+   ],
+   [
+    -33.502115,
+    -70.732186
+   ],
+   [
+    -33.502137,
+    -70.731874
+   ],
+   [
+    -33.502159,
+    -70.731579
+   ],
+   [
+    -33.502194,
+    -70.731018
+   ],
+   [
+    -33.502218,
+    -70.730581
+   ],
+   [
+    -33.502243,
+    -70.73009
+   ],
+   [
+    -33.502259,
+    -70.729616
+   ],
+   [
+    -33.502293,
+    -70.729125
+   ],
+   [
+    -33.502303,
+    -70.729008
+   ],
+   [
+    -33.502294,
+    -70.728952
+   ],
+   [
+    -33.50232,
+    -70.728831
+   ],
+   [
+    -33.502349,
+    -70.728782
+   ],
+   [
+    -33.502375,
+    -70.72875
+   ],
+   [
+    -33.502397,
+    -70.728721
+   ],
+   [
+    -33.502448,
+    -70.728576
+   ],
+   [
+    -33.50253,
+    -70.728286
+   ],
+   [
+    -33.502692,
+    -70.727722
+   ],
+   [
+    -33.502757,
+    -70.727503
+   ],
+   [
+    -33.503041,
+    -70.726516
+   ],
+   [
+    -33.503146,
+    -70.726118
+   ],
+   [
+    -33.503174,
+    -70.726039
+   ],
+   [
+    -33.503453,
+    -70.725454
+   ],
+   [
+    -33.503629,
+    -70.725098
+   ],
+   [
+    -33.503676,
+    -70.725014
+   ],
+   [
+    -33.503723,
+    -70.724868
+   ],
+   [
+    -33.503769,
+    -70.724748
+   ],
+   [
+    -33.503817,
+    -70.724536
+   ],
+   [
+    -33.503828,
+    -70.724457
+   ],
+   [
+    -33.503895,
+    -70.72416
+   ],
+   [
+    -33.504103,
+    -70.72283
+   ],
+   [
+    -33.504161,
+    -70.72252
+   ],
+   [
+    -33.504251,
+    -70.721938
+   ],
+   [
+    -33.5043,
+    -70.721643
+   ],
+   [
+    -33.504447,
+    -70.720776
+   ],
+   [
+    -33.504555,
+    -70.72013
+   ],
+   [
+    -33.504603,
+    -70.719857
+   ],
+   [
+    -33.504649,
+    -70.719525
+   ],
+   [
+    -33.504689,
+    -70.719281
+   ],
+   [
+    -33.504763,
+    -70.718824
+   ],
+   [
+    -33.504841,
+    -70.718363
+   ],
+   [
+    -33.504891,
+    -70.718035
+   ],
+   [
+    -33.504397,
+    -70.717911
+   ],
+   [
+    -33.503974,
+    -70.7178
+   ],
+   [
+    -33.503947,
+    -70.717793
+   ],
+   [
+    -33.503471,
+    -70.717683
+   ],
+   [
+    -33.502995,
+    -70.71755
+   ],
+   [
+    -33.502447,
+    -70.717409
+   ],
+   [
+    -33.501629,
+    -70.717183
+   ],
+   [
+    -33.500677,
+    -70.716907
+   ],
+   [
+    -33.500452,
+    -70.716855
+   ],
+   [
+    -33.50021,
+    -70.716796
+   ],
+   [
+    -33.499895,
+    -70.716708
+   ],
+   [
+    -33.499572,
+    -70.716617
+   ],
+   [
+    -33.498979,
+    -70.716449
+   ],
+   [
+    -33.498664,
+    -70.716365
+   ],
+   [
+    -33.498602,
+    -70.716293
+   ],
+   [
+    -33.497921,
+    -70.717578
+   ],
+   [
+    -33.497867,
+    -70.717679
+   ],
+   [
+    -33.497479,
+    -70.718399
+   ],
+   [
+    -33.496806,
+    -70.719655
+   ],
+   [
+    -33.495937,
+    -70.721283
+   ],
+   [
+    -33.495612,
+    -70.72184
+   ],
+   [
+    -33.495378,
+    -70.722105
+   ],
+   [
+    -33.495311,
+    -70.722145
+   ],
+   [
+    -33.495138,
+    -70.722255
+   ],
+   [
+    -33.495029,
+    -70.722307
+   ],
+   [
+    -33.494856,
+    -70.722364
+   ],
+   [
+    -33.494487,
+    -70.722366
+   ],
+   [
+    -33.494063,
+    -70.722374
+   ],
+   [
+    -33.493414,
+    -70.722361
+   ],
+   [
+    -33.492725,
+    -70.722374
+   ],
+   [
+    -33.491629,
+    -70.722357
+   ],
+   [
+    -33.491149,
+    -70.722493
+   ],
+   [
+    -33.490672,
+    -70.722772
+   ],
+   [
+    -33.490321,
+    -70.72299
+   ],
+   [
+    -33.489667,
+    -70.723197
+   ],
+   [
+    -33.4892,
+    -70.723474
+   ],
+   [
+    -33.489018,
+    -70.723525
+   ],
+   [
+    -33.487748,
+    -70.723959
+   ],
+   [
+    -33.487228,
+    -70.724136
+   ],
+   [
+    -33.486611,
+    -70.724339
+   ],
+   [
+    -33.486492,
+    -70.724442
+   ],
+   [
+    -33.486352,
+    -70.724499
+   ],
+   [
+    -33.485896,
+    -70.724625
+   ],
+   [
+    -33.485845,
+    -70.724638
+   ],
+   [
+    -33.485712,
+    -70.724673
+   ],
+   [
+    -33.485454,
+    -70.724712
+   ],
+   [
+    -33.485278,
+    -70.724725
+   ],
+   [
+    -33.485074,
+    -70.724733
+   ],
+   [
+    -33.484887,
+    -70.724723
+   ],
+   [
+    -33.484546,
+    -70.72468
+   ],
+   [
+    -33.484317,
+    -70.724651
+   ],
+   [
+    -33.483875,
+    -70.724596
+   ],
+   [
+    -33.483746,
+    -70.724582
+   ],
+   [
+    -33.483296,
+    -70.724542
+   ],
+   [
+    -33.483156,
+    -70.724542
+   ],
+   [
+    -33.483076,
+    -70.724526
+   ],
+   [
+    -33.482428,
+    -70.724437
+   ],
+   [
+    -33.482117,
+    -70.72441
+   ],
+   [
+    -33.481888,
+    -70.724388
+   ],
+   [
+    -33.481817,
+    -70.724376
+   ],
+   [
+    -33.481716,
+    -70.724364
+   ],
+   [
+    -33.481649,
+    -70.724348
+   ],
+   [
+    -33.481414,
+    -70.724268
+   ],
+   [
+    -33.481316,
+    -70.724229
+   ],
+   [
+    -33.481156,
+    -70.724137
+   ],
+   [
+    -33.481006,
+    -70.72403
+   ],
+   [
+    -33.480733,
+    -70.723811
+   ],
+   [
+    -33.480568,
+    -70.723693
+   ],
+   [
+    -33.48031,
+    -70.723543
+   ],
+   [
+    -33.480139,
+    -70.723486
+   ],
+   [
+    -33.479868,
+    -70.723429
+   ],
+   [
+    -33.479807,
+    -70.723416
+   ],
+   [
+    -33.479191,
+    -70.723305
+   ],
+   [
+    -33.478649,
+    -70.723209
+   ],
+   [
+    -33.478595,
+    -70.723189
+   ],
+   [
+    -33.47835,
+    -70.723087
+   ],
+   [
+    -33.478218,
+    -70.723061
+   ],
+   [
+    -33.478128,
+    -70.72304
+   ],
+   [
+    -33.478074,
+    -70.723027
+   ],
+   [
+    -33.477264,
+    -70.722872
+   ],
+   [
+    -33.47681,
+    -70.722785
+   ],
+   [
+    -33.476398,
+    -70.722706
+   ],
+   [
+    -33.476208,
+    -70.722669
+   ],
+   [
+    -33.475338,
+    -70.722498
+   ],
+   [
+    -33.475257,
+    -70.722482
+   ],
+   [
+    -33.474581,
+    -70.722351
+   ],
+   [
+    -33.473956,
+    -70.722229
+   ],
+   [
+    -33.473844,
+    -70.722203
+   ],
+   [
+    -33.473683,
+    -70.722155
+   ],
+   [
+    -33.473522,
+    -70.722083
+   ],
+   [
+    -33.47344,
+    -70.722011
+   ],
+   [
+    -33.473403,
+    -70.721992
+   ],
+   [
+    -33.473353,
+    -70.721962
+   ],
+   [
+    -33.473238,
+    -70.721849
+   ],
+   [
+    -33.473131,
+    -70.721721
+   ],
+   [
+    -33.472981,
+    -70.721499
+   ],
+   [
+    -33.472877,
+    -70.721333
+   ],
+   [
+    -33.472828,
+    -70.721223
+   ],
+   [
+    -33.472788,
+    -70.721119
+   ],
+   [
+    -33.472759,
+    -70.720998
+   ],
+   [
+    -33.472688,
+    -70.720881
+   ],
+   [
+    -33.472166,
+    -70.720079
+   ],
+   [
+    -33.472148,
+    -70.720057
+   ],
+   [
+    -33.472117,
+    -70.720015
+   ],
+   [
+    -33.471397,
+    -70.718909
+   ],
+   [
+    -33.471036,
+    -70.718338
+   ],
+   [
+    -33.470999,
+    -70.71828
+   ],
+   [
+    -33.470963,
+    -70.718227
+   ],
+   [
+    -33.470387,
+    -70.717344
+   ],
+   [
+    -33.470298,
+    -70.717203
+   ],
+   [
+    -33.470262,
+    -70.717134
+   ],
+   [
+    -33.470195,
+    -70.717004
+   ],
+   [
+    -33.469971,
+    -70.71653
+   ],
+   [
+    -33.469914,
+    -70.716396
+   ],
+   [
+    -33.469904,
+    -70.716368
+   ],
+   [
+    -33.469885,
+    -70.716318
+   ],
+   [
+    -33.469823,
+    -70.716207
+   ],
+   [
+    -33.469081,
+    -70.714614
+   ],
+   [
+    -33.467917,
+    -70.712117
+   ],
+   [
+    -33.467768,
+    -70.711785
+   ],
+   [
+    -33.46742,
+    -70.711035
+   ],
+   [
+    -33.467376,
+    -70.71095
+   ],
+   [
+    -33.467093,
+    -70.710353
+   ],
+   [
+    -33.466883,
+    -70.709984
+   ],
+   [
+    -33.46661,
+    -70.709503
+   ],
+   [
+    -33.466399,
+    -70.709092
+   ],
+   [
+    -33.46617,
+    -70.708671
+   ],
+   [
+    -33.465818,
+    -70.708042
+   ],
+   [
+    -33.465774,
+    -70.707952
+   ],
+   [
+    -33.465722,
+    -70.7078
+   ],
+   [
+    -33.46554,
+    -70.707318
+   ],
+   [
+    -33.465275,
+    -70.706517
+   ],
+   [
+    -33.464966,
+    -70.705606
+   ],
+   [
+    -33.464897,
+    -70.705401
+   ],
+   [
+    -33.464803,
+    -70.70513
+   ],
+   [
+    -33.464778,
+    -70.705055
+   ],
+   [
+    -33.464739,
+    -70.704953
+   ],
+   [
+    -33.464669,
+    -70.704782
+   ],
+   [
+    -33.464611,
+    -70.704619
+   ],
+   [
+    -33.46455,
+    -70.704463
+   ],
+   [
+    -33.464507,
+    -70.704416
+   ],
+   [
+    -33.464453,
+    -70.704402
+   ],
+   [
+    -33.464412,
+    -70.704404
+   ],
+   [
+    -33.464367,
+    -70.704414
+   ],
+   [
+    -33.464335,
+    -70.704445
+   ],
+   [
+    -33.46432,
+    -70.704499
+   ],
+   [
+    -33.464369,
+    -70.704706
+   ],
+   [
+    -33.464465,
+    -70.704976
+   ],
+   [
+    -33.464502,
+    -70.705072
+   ],
+   [
+    -33.463058,
+    -70.705184
+   ],
+   [
+    -33.459132,
+    -70.705433
+   ],
+   [
+    -33.457949,
+    -70.705523
+   ],
+   [
+    -33.457466,
+    -70.705559
+   ],
+   [
+    -33.456426,
+    -70.705671
+   ],
+   [
+    -33.456072,
+    -70.705704
+   ],
+   [
+    -33.456019,
+    -70.70571
+   ],
+   [
+    -33.455488,
+    -70.705759
+   ],
+   [
+    -33.454955,
+    -70.705837
+   ],
+   [
+    -33.45371,
+    -70.706026
+   ],
+   [
+    -33.453167,
+    -70.706112
+   ],
+   [
+    -33.452361,
+    -70.70624
+   ],
+   [
+    -33.452252,
+    -70.706266
+   ],
+   [
+    -33.452171,
+    -70.706293
+   ],
+   [
+    -33.45213,
+    -70.706306
+   ],
+   [
+    -33.452006,
+    -70.706352
+   ],
+   [
+    -33.451509,
+    -70.706554
+   ],
+   [
+    -33.451119,
+    -70.70671
+   ],
+   [
+    -33.450793,
+    -70.706821
+   ],
+   [
+    -33.450609,
+    -70.706843
+   ],
+   [
+    -33.450496,
+    -70.706857
+   ],
+   [
+    -33.450356,
+    -70.706875
+   ],
+   [
+    -33.449455,
+    -70.70701
+   ],
+   [
+    -33.449063,
+    -70.707064
+   ],
+   [
+    -33.448812,
+    -70.707101
+   ],
+   [
+    -33.44833,
+    -70.707175
+   ],
+   [
+    -33.448182,
+    -70.707195
+   ],
+   [
+    -33.447811,
+    -70.70725
+   ],
+   [
+    -33.447441,
+    -70.707268
+   ],
+   [
+    -33.446891,
+    -70.707288
+   ],
+   [
+    -33.445997,
+    -70.707326
+   ],
+   [
+    -33.445916,
+    -70.707332
+   ],
+   [
+    -33.444865,
+    -70.707337
+   ],
+   [
+    -33.443999,
+    -70.707344
+   ],
+   [
+    -33.443183,
+    -70.707351
+   ],
+   [
+    -33.44275,
+    -70.707358
+   ],
+   [
+    -33.441993,
+    -70.707352
+   ],
+   [
+    -33.441953,
+    -70.70733
+   ],
+   [
+    -33.441715,
+    -70.70733
+   ],
+   [
+    -33.441689,
+    -70.707282
+   ],
+   [
+    -33.441491,
+    -70.707258
+   ],
+   [
+    -33.441323,
+    -70.707267
+   ],
+   [
+    -33.44123,
+    -70.707272
+   ],
+   [
+    -33.440973,
+    -70.70725
+   ],
+   [
+    -33.440929,
+    -70.707264
+   ],
+   [
+    -33.44092,
+    -70.707263
+   ],
+   [
+    -33.440759,
+    -70.707248
+   ],
+   [
+    -33.440344,
+    -70.707214
+   ],
+   [
+    -33.439687,
+    -70.707167
+   ],
+   [
+    -33.439182,
+    -70.707136
+   ],
+   [
+    -33.438642,
+    -70.707089
+   ],
+   [
+    -33.438164,
+    -70.707069
+   ],
+   [
+    -33.438075,
+    -70.707085
+   ],
+   [
+    -33.437289,
+    -70.707095
+   ],
+   [
+    -33.436261,
+    -70.707114
+   ],
+   [
+    -33.436207,
+    -70.707111
+   ],
+   [
+    -33.435124,
+    -70.707131
+   ],
+   [
+    -33.433852,
+    -70.70715
+   ],
+   [
+    -33.432535,
+    -70.70717
+   ],
+   [
+    -33.432463,
+    -70.707195
+   ],
+   [
+    -33.432391,
+    -70.707197
+   ],
+   [
+    -33.432364,
+    -70.707198
+   ],
+   [
+    -33.430813,
+    -70.706922
+   ],
+   [
+    -33.429236,
+    -70.706628
+   ],
+   [
+    -33.428046,
+    -70.706406
+   ],
+   [
+    -33.428205,
+    -70.705554
+   ],
+   [
+    -33.42824,
+    -70.705402
+   ],
+   [
+    -33.428354,
+    -70.704715
+   ],
+   [
+    -33.428473,
+    -70.703992
+   ],
+   [
+    -33.428413,
+    -70.703998
+   ],
+   [
+    -33.427466,
+    -70.703739
+   ],
+   [
+    -33.427413,
+    -70.703723
+   ],
+   [
+    -33.427353,
+    -70.703701
+   ],
+   [
+    -33.426205,
+    -70.703374
+   ],
+   [
+    -33.425491,
+    -70.703169
+   ],
+   [
+    -33.425452,
+    -70.703141
+   ],
+   [
+    -33.424774,
+    -70.70295
+   ],
+   [
+    -33.424681,
+    -70.70293
+   ],
+   [
+    -33.423589,
+    -70.702615
+   ],
+   [
+    -33.422708,
+    -70.702364
+   ],
+   [
+    -33.421894,
+    -70.702131
+   ],
+   [
+    -33.421844,
+    -70.702119
+   ],
+   [
+    -33.420791,
+    -70.701808
+   ],
+   [
+    -33.420713,
+    -70.70175
+   ],
+   [
+    -33.420681,
+    -70.701852
+   ],
+   [
+    -33.420552,
+    -70.702437
+   ],
+   [
+    -33.419943,
+    -70.702757
+   ],
+   [
+    -33.419359,
+    -70.703049
+   ],
+   [
+    -33.418972,
+    -70.703258
+   ],
+   [
+    -33.418899,
+    -70.703331
+   ],
+   [
+    -33.418808,
+    -70.703331
+   ],
+   [
+    -33.417729,
+    -70.703786
+   ],
+   [
+    -33.417655,
+    -70.703902
+   ],
+   [
+    -33.417448,
+    -70.703912
+   ],
+   [
+    -33.416803,
+    -70.704191
+   ],
+   [
+    -33.416132,
+    -70.704482
+   ],
+   [
+    -33.41606,
+    -70.704508
+   ],
+   [
+    -33.415435,
+    -70.704784
+   ],
+   [
+    -33.415043,
+    -70.704956
+   ],
+   [
+    -33.414969,
+    -70.704984
+   ],
+   [
+    -33.414485,
+    -70.705196
+   ],
+   [
+    -33.41439,
+    -70.705224
+   ],
+   [
+    -33.4143,
+    -70.705275
+   ],
+   [
+    -33.414073,
+    -70.705373
+   ],
+   [
+    -33.413937,
+    -70.70541
+   ],
+   [
+    -33.413765,
+    -70.705442
+   ],
+   [
+    -33.413728,
+    -70.705523
+   ],
+   [
+    -33.412984,
+    -70.705838
+   ],
+   [
+    -33.412767,
+    -70.705924
+   ],
+   [
+    -33.412258,
+    -70.70616
+   ],
+   [
+    -33.411718,
+    -70.706405
+   ],
+   [
+    -33.411086,
+    -70.706684
+   ],
+   [
+    -33.41097,
+    -70.706733
+   ],
+   [
+    -33.409845,
+    -70.70724
+   ],
+   [
+    -33.409663,
+    -70.707322
+   ],
+   [
+    -33.409234,
+    -70.707511
+   ],
+   [
+    -33.408839,
+    -70.707676
+   ],
+   [
+    -33.408507,
+    -70.707833
+   ],
+   [
+    -33.408527,
+    -70.707742
+   ],
+   [
+    -33.408539,
+    -70.707567
+   ],
+   [
+    -33.408547,
+    -70.70611
+   ],
+   [
+    -33.408565,
+    -70.705897
+   ],
+   [
+    -33.408584,
+    -70.705747
+   ],
+   [
+    -33.408606,
+    -70.705576
+   ],
+   [
+    -33.408625,
+    -70.705464
+   ],
+   [
+    -33.408481,
+    -70.70541
+   ],
+   [
+    -33.407509,
+    -70.705058
+   ],
+   [
+    -33.407412,
+    -70.704987
+   ],
+   [
+    -33.407145,
+    -70.704766
+   ],
+   [
+    -33.406955,
+    -70.704604
+   ],
+   [
+    -33.406773,
+    -70.704509
+   ],
+   [
+    -33.406321,
+    -70.704361
+   ],
+   [
+    -33.406024,
+    -70.704327
+   ],
+   [
+    -33.405624,
+    -70.704114
+   ],
+   [
+    -33.405495,
+    -70.704034
+   ],
+   [
+    -33.405409,
+    -70.703963
+   ],
+   [
+    -33.405344,
+    -70.70392
+   ],
+   [
+    -33.403334,
+    -70.702742
+   ],
+   [
+    -33.403114,
+    -70.702561
+   ],
+   [
+    -33.402849,
+    -70.70234
+   ],
+   [
+    -33.402632,
+    -70.7021
+   ],
+   [
+    -33.402447,
+    -70.701867
+   ],
+   [
+    -33.402366,
+    -70.701758
+   ],
+   [
+    -33.402167,
+    -70.70144
+   ],
+   [
+    -33.401875,
+    -70.700859
+   ],
+   [
+    -33.401755,
+    -70.70062
+   ],
+   [
+    -33.401328,
+    -70.699809
+   ],
+   [
+    -33.401029,
+    -70.699256
+   ],
+   [
+    -33.400855,
+    -70.69893
+   ],
+   [
+    -33.400646,
+    -70.698481
+   ],
+   [
+    -33.400602,
+    -70.69837
+   ],
+   [
+    -33.400553,
+    -70.698246
+   ],
+   [
+    -33.400429,
+    -70.697872
+   ],
+   [
+    -33.400305,
+    -70.697493
+   ],
+   [
+    -33.400121,
+    -70.696547
+   ],
+   [
+    -33.400058,
+    -70.696051
+   ],
+   [
+    -33.400057,
+    -70.695876
+   ],
+   [
+    -33.400084,
+    -70.695446
+   ],
+   [
+    -33.40013,
+    -70.695045
+   ],
+   [
+    -33.400186,
+    -70.694658
+   ],
+   [
+    -33.400292,
+    -70.694083
+   ],
+   [
+    -33.400346,
+    -70.693861
+   ],
+   [
+    -33.400442,
+    -70.693486
+   ],
+   [
+    -33.400536,
+    -70.693143
+   ],
+   [
+    -33.400673,
+    -70.692763
+   ],
+   [
+    -33.400853,
+    -70.692306
+   ],
+   [
+    -33.401236,
+    -70.691321
+   ],
+   [
+    -33.401701,
+    -70.690119
+   ],
+   [
+    -33.401876,
+    -70.689654
+   ],
+   [
+    -33.40201,
+    -70.689216
+   ],
+   [
+    -33.402334,
+    -70.687935
+   ],
+   [
+    -33.402671,
+    -70.686402
+   ],
+   [
+    -33.402851,
+    -70.685707
+   ],
+   [
+    -33.402967,
+    -70.685402
+   ],
+   [
+    -33.403092,
+    -70.684844
+   ],
+   [
+    -33.403177,
+    -70.684375
+   ],
+   [
+    -33.403178,
+    -70.684315
+   ],
+   [
+    -33.403207,
+    -70.684148
+   ],
+   [
+    -33.403238,
+    -70.683914
+   ],
+   [
+    -33.403268,
+    -70.683668
+   ],
+   [
+    -33.403275,
+    -70.683631
+   ],
+   [
+    -33.403254,
+    -70.683266
+   ],
+   [
+    -33.403238,
+    -70.682984
+   ],
+   [
+    -33.403077,
+    -70.682139
+   ],
+   [
+    -33.402942,
+    -70.681687
+   ],
+   [
+    -33.402757,
+    -70.680993
+   ],
+   [
+    -33.402729,
+    -70.68087
+   ],
+   [
+    -33.402488,
+    -70.679964
+   ],
+   [
+    -33.402329,
+    -70.679448
+   ],
+   [
+    -33.402177,
+    -70.678989
+   ],
+   [
+    -33.401894,
+    -70.6782
+   ],
+   [
+    -33.401838,
+    -70.678051
+   ],
+   [
+    -33.401291,
+    -70.676567
+   ],
+   [
+    -33.401262,
+    -70.676477
+   ],
+   [
+    -33.401082,
+    -70.675956
+   ],
+   [
+    -33.40089,
+    -70.675455
+   ],
+   [
+    -33.400716,
+    -70.674956
+   ],
+   [
+    -33.400525,
+    -70.674433
+   ],
+   [
+    -33.400351,
+    -70.673938
+   ],
+   [
+    -33.400151,
+    -70.673422
+   ],
+   [
+    -33.399908,
+    -70.672742
+   ],
+   [
+    -33.399696,
+    -70.672182
+   ],
+   [
+    -33.399524,
+    -70.671872
+   ],
+   [
+    -33.399294,
+    -70.671603
+   ],
+   [
+    -33.399006,
+    -70.671349
+   ],
+   [
+    -33.398878,
+    -70.671206
+   ],
+   [
+    -33.398509,
+    -70.670669
+   ],
+   [
+    -33.397832,
+    -70.669387
+   ],
+   [
+    -33.39769,
+    -70.669033
+   ],
+   [
+    -33.397611,
+    -70.668805
+   ],
+   [
+    -33.397553,
+    -70.668561
+   ],
+   [
+    -33.397283,
+    -70.666867
+   ],
+   [
+    -33.396238,
+    -70.660244
+   ],
+   [
+    -33.395945,
+    -70.658287
+   ],
+   [
+    -33.395913,
+    -70.65795
+   ],
+   [
+    -33.395865,
+    -70.657057
+   ],
+   [
+    -33.39583,
+    -70.656808
+   ],
+   [
+    -33.395771,
+    -70.656598
+   ],
+   [
+    -33.395764,
+    -70.65655
+   ],
+   [
+    -33.395695,
+    -70.656095
+   ],
+   [
+    -33.395489,
+    -70.654403
+   ],
+   [
+    -33.3954,
+    -70.653425
+   ],
+   [
+    -33.395382,
+    -70.653312
+   ],
+   [
+    -33.395348,
+    -70.65303
+   ],
+   [
+    -33.395345,
+    -70.652595
+   ],
+   [
+    -33.395614,
+    -70.651188
+   ],
+   [
+    -33.395735,
+    -70.650622
+   ],
+   [
+    -33.395784,
+    -70.650007
+   ],
+   [
+    -33.395847,
+    -70.649105
+   ],
+   [
+    -33.395921,
+    -70.648192
+   ],
+   [
+    -33.395986,
+    -70.647667
+   ],
+   [
+    -33.396121,
+    -70.646544
+   ],
+   [
+    -33.396222,
+    -70.645847
+   ],
+   [
+    -33.396356,
+    -70.645144
+   ],
+   [
+    -33.39646,
+    -70.644623
+   ],
+   [
+    -33.396662,
+    -70.643463
+   ],
+   [
+    -33.396809,
+    -70.642722
+   ],
+   [
+    -33.396999,
+    -70.641922
+   ],
+   [
+    -33.397159,
+    -70.641486
+   ],
+   [
+    -33.397208,
+    -70.641357
+   ],
+   [
+    -33.397497,
+    -70.640806
+   ],
+   [
+    -33.397617,
+    -70.640573
+   ],
+   [
+    -33.397823,
+    -70.640037
+   ],
+   [
+    -33.397876,
+    -70.639855
+   ],
+   [
+    -33.397985,
+    -70.639521
+   ],
+   [
+    -33.398032,
+    -70.639324
+   ],
+   [
+    -33.398478,
+    -70.637406
+   ],
+   [
+    -33.399145,
+    -70.634513
+   ],
+   [
+    -33.399262,
+    -70.633989
+   ],
+   [
+    -33.399345,
+    -70.633615
+   ],
+   [
+    -33.39947,
+    -70.633121
+   ],
+   [
+    -33.399596,
+    -70.632754
+   ],
+   [
+    -33.399629,
+    -70.632628
+   ],
+   [
+    -33.399743,
+    -70.632141
+   ],
+   [
+    -33.399814,
+    -70.631957
+   ],
+   [
+    -33.399934,
+    -70.631704
+   ],
+   [
+    -33.400105,
+    -70.631419
+   ],
+   [
+    -33.400245,
+    -70.631222
+   ],
+   [
+    -33.40036,
+    -70.631053
+   ],
+   [
+    -33.400407,
+    -70.630986
+   ],
+   [
+    -33.400506,
+    -70.630857
+   ],
+   [
+    -33.400696,
+    -70.630561
+   ],
+   [
+    -33.400829,
+    -70.63039
+   ],
+   [
+    -33.401067,
+    -70.63008
+   ],
+   [
+    -33.401158,
+    -70.629961
+   ],
+   [
+    -33.401304,
+    -70.629761
+   ],
+   [
+    -33.401869,
+    -70.629007
+   ],
+   [
+    -33.402292,
+    -70.628432
+   ],
+   [
+    -33.40264,
+    -70.627982
+   ],
+   [
+    -33.403434,
+    -70.626924
+   ],
+   [
+    -33.404524,
+    -70.625452
+   ],
+   [
+    -33.404632,
+    -70.625309
+   ],
+   [
+    -33.405137,
+    -70.624626
+   ],
+   [
+    -33.405284,
+    -70.624441
+   ],
+   [
+    -33.405743,
+    -70.623832
+   ],
+   [
+    -33.406046,
+    -70.623429
+   ]
+  ],
+  "destino": "Recoleta",
+  "itinerario": false
+ }
+}

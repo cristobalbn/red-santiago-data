@@ -1,0 +1,28 @@
+[project]
+name = "rsd-ingestion"
+version = "0.1.0"
+description = "Polite ingestion of red.cl bus network data into the Red Santiago Data lake"
+requires-python = ">=3.13"
+# Runtime uses only the standard library (boto3 is provided by the Lambda runtime).
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rsd_ingestion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
