@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 METADATA_SUFFIX = ".metadata.json"
 
@@ -24,6 +24,47 @@ class ObjectStore(Protocol):
 
     def put(self, key: str, body: bytes, metadata: dict[str, str] | None = None) -> None:
         """Create or overwrite an object."""
+
+
+class S3Store:
+    """S3-backed store. `client` is a boto3 S3 client (provided by Lambda)."""
+
+    def __init__(self, bucket: str, client: Any) -> None:
+        self.bucket = bucket
+        self.client = client
+
+    @staticmethod
+    def _is_missing(error: Exception) -> bool:
+        code = getattr(error, "response", {}).get("Error", {}).get("Code")
+        return code in {"404", "NoSuchKey", "NotFound"}
+
+    def get_metadata(self, key: str) -> dict[str, str] | None:
+        try:
+            return self.client.head_object(Bucket=self.bucket, Key=key).get("Metadata", {})
+        except Exception as error:
+            if self._is_missing(error):
+                return None
+            raise
+
+    def get(self, key: str) -> bytes | None:
+        try:
+            return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+        except Exception as error:
+            if self._is_missing(error):
+                return None
+            raise
+
+    def put(self, key: str, body: bytes, metadata: dict[str, str] | None = None) -> None:
+        content_type = "application/json"
+        extra = {"ContentEncoding": "gzip"} if key.endswith(".gz") else {}
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=key,
+            Body=body,
+            Metadata=metadata or {},
+            ContentType=content_type,
+            **extra,
+        )
 
 
 class LocalStore:

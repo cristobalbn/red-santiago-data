@@ -3,8 +3,10 @@ name = "rsd-ingestion"
 version = "0.1.0"
 description = "Polite ingestion of red.cl bus network data into the Red Santiago Data lake"
 requires-python = ">=3.13"
-# Runtime uses only the standard library (boto3 is provided by the Lambda runtime).
-dependencies = []
+# boto3 is provided by the Lambda runtime; tzdata guarantees IANA zones everywhere.
+dependencies = [
+    "tzdata>=2026.6",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
