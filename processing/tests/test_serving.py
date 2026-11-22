@@ -6,6 +6,7 @@ from rsd_processing.serving import (
     parse_path,
     path_length_m,
     queries,
+    simplify,
 )
 
 
@@ -18,6 +19,12 @@ def test_helpers():
     assert parse_path("-70.6 -33.4;bad;-70.5 -33.5") == [[-70.6, -33.4], [-70.5, -33.5]]
     # One degree of latitude is ~111.2 km.
     assert abs(path_length_m([[-70, -33], [-70, -34]]) - 111_195) < 50
+
+
+def test_simplify_drops_collinear_points_and_keeps_ends():
+    line = [[0, 0], [0.0001, 0], [0.0002, 0], [0.01, 0], [0.01, 0.01]]
+    assert simplify(line) == [[0, 0], [0.01, 0], [0.01, 0.01]]
+    assert simplify([[0, 0], [1, 1]]) == [[0, 0], [1, 1]]
 
 
 def test_queries_use_given_databases():
@@ -183,3 +190,12 @@ def test_build_assembles_documents():
 
     meta = docs["serving/network/meta.json"]
     assert meta["routes"] == 1 and meta["stops"] == 2
+    assert meta["retired"] == []
+    assert routes[0]["listed"] is True
+    assert docs["serving/network/lines.json"]["lines"][0]["code"] == "101"
+
+
+def test_routes_missing_from_the_listing_are_retired():
+    docs = build(sample(), "2026-11-22T08:00:00+00:00", listed={"999"})
+    assert docs["serving/network/routes.json"]["routes"][0]["listed"] is False
+    assert docs["serving/network/meta.json"]["retired"] == ["101"]

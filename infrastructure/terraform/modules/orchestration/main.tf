@@ -153,9 +153,13 @@ data "aws_iam_policy_document" "publisher" {
     ]
   }
   statement {
-    sid       = "ReadLake"
-    actions   = ["s3:GetObject"]
-    resources = ["${var.data_lake_bucket_arn}/silver/*", "${var.data_lake_bucket_arn}/gold/*"]
+    sid     = "ReadLake"
+    actions = ["s3:GetObject"]
+    resources = [
+      "${var.data_lake_bucket_arn}/silver/*",
+      "${var.data_lake_bucket_arn}/gold/*",
+      "${var.data_lake_bucket_arn}/bronze/redcl/servicios/latest.json.gz",
+    ]
   }
   statement {
     sid       = "QueryResults"
@@ -428,8 +432,22 @@ locals {
         Parameters = { FunctionName = aws_lambda_function.publisher.arn }
         ResultPath = null
         Retry      = local.lambda_retry
-        End        = true
+        Next       = "WasSweepHealthy"
       }
+      # A sweep that ended failed or aborted makes the execution fail, so the alarm fires.
+      WasSweepHealthy = {
+        Type = "Choice"
+        Choices = [{
+          Or = [
+            { Variable = "$.run.status", StringEquals = "failed" },
+            { Variable = "$.run.status", StringEquals = "aborted" },
+          ]
+          Next = "SweepFailed"
+        }]
+        Default = "Done"
+      }
+      SweepFailed = { Type = "Fail", Error = "SweepFailed", Cause = "The red.cl sweep ended failed or aborted; see serving/runs.json." }
+      Done        = { Type = "Succeed" }
       # Keep the web consistent with whatever was built, then report the failure.
       PublishAfterFailure = {
         Type       = "Task"

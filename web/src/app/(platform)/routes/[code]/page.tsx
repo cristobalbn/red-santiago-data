@@ -143,6 +143,11 @@ async function RouteView({ params }: { params: PageProps<"/routes/[code]">["para
           </div>
         </div>
       </header>
+      {route.listed ? null : (
+        <p role="note" className="rounded-2xl border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          red.cl ya no publica este recorrido: se muestra su última versión conocida.
+        </p>
+      )}
       <RouteExplorer route={route} />
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Schedules route={route} />

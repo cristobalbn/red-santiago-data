@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { Segmented } from "@/components/dashboard/segmented";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -156,7 +157,10 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
                 className="group/route flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 shadow-surface outline-none transition-[border-color,box-shadow,transform] duration-(--duration-base) ease-(--ease-out-soft) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <RouteSign code={route.code} color={route.color} />
+                  <span className="flex items-center gap-2">
+                    <RouteSign code={route.code} color={route.color} />
+                    {route.listed ? null : <StatusPill tone="neutral">Dado de baja</StatusPill>}
+                  </span>
                   <ArrowRight
                     aria-hidden
                     className="mt-1 size-4 text-muted-foreground transition-transform duration-(--duration-base) group-hover/route:translate-x-0.5 group-hover/route:text-foreground motion-reduce:transition-none"

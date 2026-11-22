@@ -8,11 +8,12 @@ import { formatNumber } from "@/lib/format";
 
 import { stopPopup } from "./stop-popup";
 
-type Mode = "heat" | "stops";
+type Mode = "heat" | "stops" | "lines";
 
 const MODES: { id: Mode; label: string }[] = [
   { id: "heat", label: "Intensidad" },
   { id: "stops", label: "Paraderos" },
+  { id: "lines", label: "Trazados" },
 ];
 
 const THRESHOLDS = [1, 5, 10, 20];
@@ -29,6 +30,8 @@ export function NetworkMap({ points }: { points: [number, number, number, string
     map.setFilter("stops-heat", filter);
     map.setFilter("stops-dots", filter);
     map.setLayoutProperty("stops-heat", "visibility", nextMode === "heat" ? "visible" : "none");
+    map.setLayoutProperty("stops-dots", "visibility", nextMode === "lines" ? "none" : "visible");
+    if (map.getLayer("lines")) map.setLayoutProperty("lines", "visibility", nextMode === "lines" ? "visible" : "none");
     map.setPaintProperty("stops-dots", "circle-opacity", nextMode === "heat"
       ? ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.9]
       : 0.85);
@@ -105,10 +108,54 @@ export function NetworkMap({ points }: { points: [number, number, number, string
     [applyView, points],
   );
 
-  const change = (nextMode: Mode, nextMin: number) => {
+  const [linesState, setLinesState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+
+  /** The shapes (~1 MB) are only downloaded the first time "Trazados" is chosen. */
+  const ensureLines = async (map: MapLibreMap) => {
+    if (map.getSource("lines") || linesState === "loading") return;
+    setLinesState("loading");
+    try {
+      const response = await fetch("/api/network/lines");
+      if (!response.ok) throw new Error(String(response.status));
+      const lines = (await response.json()) as { code: string; color: string | null; path: [number, number][] }[];
+      map.addSource("lines", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: lines.map((line) => ({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: line.path },
+            properties: { code: line.code, color: line.color ?? "#8f8f8f" },
+          })),
+        },
+      });
+      map.addLayer(
+        {
+          id: "lines",
+          type: "line",
+          source: "lines",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": ["get", "color"],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 14, 2.4],
+            "line-opacity": 0.5,
+          },
+        },
+        "stops-heat",
+      );
+      setLinesState("ready");
+    } catch {
+      setLinesState("error");
+    }
+  };
+
+  const change = async (nextMode: Mode, nextMin: number) => {
     setMode(nextMode);
     setMinRoutes(nextMin);
-    if (mapRef.current?.getLayer("stops-heat")) applyView(mapRef.current, nextMode, nextMin);
+    const map = mapRef.current;
+    if (!map?.getLayer("stops-heat")) return;
+    if (nextMode === "lines") await ensureLines(map);
+    applyView(map, nextMode, nextMin);
   };
 
   return (
@@ -144,13 +191,23 @@ export function NetworkMap({ points }: { points: [number, number, number, string
         </div>
       </div>
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-board-line bg-board/85 px-3 py-2 text-xs text-board-muted backdrop-blur-md sm:bottom-4 sm:left-4">
+{mode === "lines" ? null : (
+          <>
         <div className="mb-1.5 flex items-center justify-between gap-6">
           <span>Pocos recorridos</span>
           <span>Muchos</span>
         </div>
         <div className="h-1.5 w-44 rounded-full bg-[linear-gradient(90deg,#781424,#c41f3a,#ff5265,#ffb3bc,#fff)]" aria-hidden />
+                  </>
+        )}
         <p className="mt-1.5 text-board-foreground tabular-nums" aria-live="polite">
-          {formatNumber(visible)} paraderos visibles
+          {mode === "lines"
+            ? linesState === "loading"
+              ? "Cargando trazados…"
+              : linesState === "error"
+                ? "No se pudieron cargar los trazados"
+                : "Trazados de todos los recorridos, en el color de su empresa"
+            : `${formatNumber(visible)} paraderos visibles`}
         </p>
       </div>
     </div>

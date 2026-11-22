@@ -32,7 +32,7 @@ export async function NetworkOverview() {
   return (
     <>
       <dl aria-label="La red en cifras" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <StatTile surface="board" icon={Route} label="Recorridos vigentes" value={formatNumber(totals.routes)} hint={`${formatNumber(totals.operators)} empresas operadoras`} />
+        <StatTile surface="board" icon={Route} label="Recorridos vigentes" value={formatNumber(totals.routes)} hint={totals.retired ? `${formatNumber(totals.retired)} dados de baja por red.cl` : `${formatNumber(totals.operators)} empresas operadoras`} />
         <StatTile icon={MapPin} label="Paraderos" value={formatNumber(totals.stops)} hint="Únicos en la red vigente" />
         <StatTile icon={Ruler} label="Trazado total" value={formatKm(totals.meters)} hint="Suma de ida y regreso" />
         <StatTile icon={Building2} label="Comunas" value={formatNumber(totals.comunas)} hint="Con al menos un paradero" />

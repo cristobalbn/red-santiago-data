@@ -22,7 +22,7 @@ import { DAY_TYPES, histogram, type LonLat, routesInServiceByHour } from "../dom
 
 export type NetworkOverview = {
   syncedAt: Date | null;
-  totals: { routes: number; stops: number; comunas: number; operators: number; meters: number; avgStops: number };
+  totals: { routes: number; retired: number; stops: number; comunas: number; operators: number; meters: number; avgStops: number };
   operators: { name: string; color: string | null; routes: number; meters: number }[];
   comunas: { comuna: string; stops: number; routes: number }[];
   /** Compact stop list for the map: [lon, lat, routes, code]. */
@@ -79,7 +79,8 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
   return {
     syncedAt: meta ? new Date(meta.builtAt) : null,
     totals: {
-      routes: routes.length,
+      routes: routes.filter((r) => r.listed !== false).length,
+      retired: routes.filter((r) => r.listed === false).length,
       stops: stops.length,
       comunas: comunas.length,
       operators: operators.length,
@@ -116,11 +117,12 @@ export type RouteListItem = {
   meters: number;
   stops: number;
   comunas: string[];
+  listed: boolean;
 };
 
 export async function listNetworkRoutes(): Promise<RouteListItem[]> {
   await requireUser();
-  return (await readNetworkRoutes()).map(({ code, operator, color, destinations, meters, stops, comunas }) => ({
+  return (await readNetworkRoutes()).map(({ code, operator, color, destinations, meters, stops, comunas, listed }) => ({
     code,
     operator,
     color,
@@ -128,6 +130,7 @@ export async function listNetworkRoutes(): Promise<RouteListItem[]> {
     meters,
     stops,
     comunas,
+    listed: listed !== false,
   }));
 }
 
@@ -159,6 +162,7 @@ export type RouteDetail = {
   validFrom: string | null;
   firstSeen: string | null;
   versionCount: number;
+  listed: boolean;
   directions: RouteDirection[];
   schedules: { direction: string; dayType: string; dayTypeRaw: string | null; start: string | null; end: string | null }[];
   changes: { date: string; type: string; stops: boolean; shape: boolean; schedule: boolean; operator: boolean }[];
@@ -177,6 +181,7 @@ export async function getRouteDetail(code: string): Promise<RouteDetail | null> 
     validFrom: route.validFrom,
     firstSeen: route.firstSeen,
     versionCount: route.versionCount,
+    listed: route.listed !== false,
     directions: route.directions.map((d) => ({
       direction: d.direction,
       destination: d.destination,
@@ -254,4 +259,36 @@ export async function listScheduleWindows() {
     startTime: s.start,
     endTime: s.end,
   }));
+}
+
+// ------------------------------------------------------------------ stop page
+
+export type StopPage = {
+  code: string;
+  name: string | null;
+  comuna: string | null;
+  axis: string | null;
+  lon: number;
+  lat: number;
+  routes: { code: string; color: string | null; operator: string | null; destinations: { direction: string; destination: string | null }[] }[];
+};
+
+export async function getStopPage(code: string): Promise<StopPage | null> {
+  await requireUser();
+  const [stops, routes] = await Promise.all([readNetworkStops(), readNetworkRoutes()]);
+  const stop = stops.find((s) => s.code === code);
+  if (!stop) return null;
+  const byCode = new Map(routes.map((r) => [r.code, r]));
+  return {
+    ...stop,
+    routes: stop.routes.map((routeCode) => {
+      const route = byCode.get(routeCode);
+      return {
+        code: routeCode,
+        color: route?.color ?? null,
+        operator: route?.operator ?? null,
+        destinations: (route?.destinations ?? []).map(({ direction, destination }) => ({ direction, destination })),
+      };
+    }),
+  };
 }

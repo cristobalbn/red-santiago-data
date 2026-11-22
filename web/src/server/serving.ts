@@ -45,6 +45,8 @@ export type ServingRoute = {
   validFrom: string | null;
   firstSeen: string | null;
   versionCount: number;
+  /** False when red.cl no longer lists the route (retired). */
+  listed?: boolean;
 };
 
 export type ServingStop = {
@@ -87,7 +89,7 @@ export type ServingRouteDetail = ServingRoute & {
   changes: { date: string; type: string; stops: boolean; shape: boolean; schedule: boolean; operator: boolean }[];
 };
 
-export type NetworkMeta = { builtAt: string; routes: number; stops: number; meters: number };
+export type NetworkMeta = { builtAt: string; routes: number; stops: number; meters: number; retired?: string[] };
 
 const NETWORK = "serving/network";
 
@@ -103,6 +105,13 @@ export async function readNetworkStops(): Promise<ServingStop[]> {
 
 export async function readNetworkSchedules(): Promise<ServingSchedule[]> {
   return (await getCachedJson<{ schedules: ServingSchedule[] }>(`${NETWORK}/schedules.json`))?.schedules ?? [];
+}
+
+export type ServingLine = { code: string; direction: string; color: string | null; path: [number, number][] };
+
+/** Every shape, simplified (~20 m), for the network map's "Trazados" view. */
+export async function readNetworkLines(): Promise<ServingLine[]> {
+  return (await getCachedJson<{ lines: ServingLine[] }>(`${NETWORK}/lines.json`))?.lines ?? [];
 }
 
 /** Route codes are short alphanumerics (101, B08, 210v); anything else is rejected. */

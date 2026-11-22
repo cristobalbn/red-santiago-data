@@ -27,6 +27,8 @@ class RouteStatus(StrEnum):
     CHANGED = "changed"
     UNCHANGED = "unchanged"
     CONTRACT_ERROR = "contract_error"
+    # Listed by red.cl but published empty (e.g. F25): not an error, nothing to store.
+    NO_DATA = "no_data"
     FETCH_ERROR = "fetch_error"
 
 
@@ -73,6 +75,11 @@ def process_route(client: RedClClient, store: ObjectStore, code: str, fetched: d
         raise
     except RedClError as error:
         return RouteResult(code, RouteStatus.FETCH_ERROR, str(error))
+
+    if payload == {}:
+        return RouteResult(
+            code, RouteStatus.NO_DATA, "red.cl lista el recorrido pero lo publica vacío"
+        )
 
     try:
         validate_route(payload)

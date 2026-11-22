@@ -23,6 +23,8 @@ SERVING_RUNS_KEY = "serving/runs.json"
 STALE_AFTER = timedelta(hours=2)
 TERMINAL = {"succeeded", "failed", "aborted"}
 ERROR_STATUSES = ("contract_error", "fetch_error")
+# Routes that could not be stored, shown with the reason (no_data is not an error).
+UNSTORED_STATUSES = (*ERROR_STATUSES, "no_data")
 SERVING_LIMIT = 90
 
 
@@ -41,7 +43,7 @@ def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) 
         (
             {"code": r["code"], "status": r["status"], "detail": r.get("detail")}
             for r in results
-            if r.get("status") in ERROR_STATUSES
+            if r.get("status") in UNSTORED_STATUSES
         ),
         key=lambda r: r["code"],
     )
@@ -54,6 +56,7 @@ def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) 
         "unchanged": counts["unchanged"],
         "contractErrors": counts["contract_error"],
         "fetchErrors": counts["fetch_error"],
+        "noData": counts["no_data"],
         "routesAdded": record.get("routes_added", []),
         "routesRemoved": record.get("routes_removed", []),
         "failedRoutes": failed,
@@ -61,7 +64,7 @@ def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) 
     if aborted:
         return Derived("aborted", stats, "Barrido detenido por fallos consecutivos de la API")
     if len(results) >= enqueued:
-        errors = len(failed)
+        errors = counts["contract_error"] + counts["fetch_error"]
         status = "failed" if errors and errors == len(results) else "succeeded"
         return Derived(status, stats, f"{errors} recorrido(s) con error" if errors else None)
     started = datetime.fromisoformat(record["started_at"])

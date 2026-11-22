@@ -38,6 +38,12 @@ export async function stopPopup(code: string, currentRoute?: string): Promise<HT
   const routes = [...new Map(stop.routes.map((r) => [r.code, r])).values()];
   add("p", "text-xs opacity-70", routes.length === 1 ? "1 recorrido pasa por aquí" : `${routes.length} recorridos pasan por aquí`);
 
+  const page = document.createElement("a");
+  page.href = `/stops/${encodeURIComponent(stop.code)}`;
+  page.textContent = "Ver paradero →";
+  page.className = "w-fit text-xs font-medium underline underline-offset-2 hover:opacity-80";
+  root.append(page);
+
   const list = document.createElement("div");
   list.className = "flex max-h-36 flex-wrap gap-1 overflow-auto";
   root.append(list);
