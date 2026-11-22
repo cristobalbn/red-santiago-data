@@ -85,3 +85,11 @@ def test_plan_limit_caps_enqueued_routes(store):
     assert sum(len(b) for b in sqs.batches) == 3
     assert record["routes_listed"] == 30
     assert record["routes_enqueued"] == 3
+
+
+def test_plan_only_enqueues_requested_codes(store):
+    sqs = FakeSQS()
+    record = plan(FakeClient(["101", "102", "103"], {}), store, sqs, "q", DAY, only=["103", "999"])
+    bodies = [json.loads(e["MessageBody"])["code"] for b in sqs.batches for e in b]
+    assert bodies == ["103"]
+    assert record["routes_enqueued"] == 1

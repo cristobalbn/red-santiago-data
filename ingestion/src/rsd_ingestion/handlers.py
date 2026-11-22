@@ -52,8 +52,10 @@ def plan(
     queue_url: str,
     fetched: date,
     limit: int | None = None,
+    only: list[str] | None = None,
 ) -> dict:
-    """`limit` caps how many routes are enqueued (manual test runs only)."""
+    """`limit` caps how many routes are enqueued and `only` restricts them to the
+    given codes (manual test runs and targeted reprocessing)."""
     run_id = str(uuid.uuid4())
     day = fetched.isoformat()
     codes = validate_route_codes(client.list_route_codes())
@@ -63,7 +65,8 @@ def plan(
     removed = sorted(set(previous) - set(codes)) if previous is not None else []
     bronze.write_if_changed(store, SERVICES_PREFIX, "servicios", codes, fetched)
 
-    selected = codes[:limit]
+    wanted = set(only) if only else None
+    selected = [c for c in codes if wanted is None or c in wanted][:limit]
     for start in range(0, len(selected), SQS_BATCH):
         entries = [
             {
@@ -133,8 +136,16 @@ def _aws() -> tuple[S3Store, Any]:
 
 def planner_handler(event: dict, context: Any) -> dict:
     store, sqs = _aws()
-    limit = event.get("limit") if isinstance(event, dict) else None
-    return plan(_client, store, sqs, os.environ["QUEUE_URL"], santiago_today(), limit)
+    event = event if isinstance(event, dict) else {}
+    return plan(
+        _client,
+        store,
+        sqs,
+        os.environ["QUEUE_URL"],
+        santiago_today(),
+        limit=event.get("limit"),
+        only=event.get("codes"),
+    )
 
 
 def fetcher_handler(event: dict, context: Any) -> dict:

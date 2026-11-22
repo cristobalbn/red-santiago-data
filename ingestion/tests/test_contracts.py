@@ -43,6 +43,16 @@ def test_single_direction_route_is_valid(route_101):
     validate_route(route_101)
 
 
+def test_one_way_route_without_direction_key_is_valid(route_101):
+    del route_101["ida"]
+    validate_route(route_101)
+
+
+def test_empty_payload_is_rejected():
+    with pytest.raises(ContractError, match="empty payload"):
+        validate_route({})
+
+
 def test_stop_missing_key(route_101):
     broken = copy.deepcopy(route_101)
     del broken["ida"]["paraderos"][3]["cod"]

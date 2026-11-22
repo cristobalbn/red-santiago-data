@@ -29,7 +29,10 @@ def validate_route_codes(payload: Any) -> list[str]:
 def validate_route(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ContractError("route payload must be a JSON object")
-    _require(payload, ("negocio", *DIRECTIONS), "route")
+    if not payload:
+        raise ContractError("empty payload: the route is listed but has no data")
+    # One-way routes omit the missing direction entirely (observed in production).
+    _require(payload, ("negocio",), "route")
     present = [d for d in DIRECTIONS if payload.get(d)]
     if not present:
         raise ContractError("route has neither 'ida' nor 'regreso'")

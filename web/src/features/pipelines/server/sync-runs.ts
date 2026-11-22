@@ -4,7 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import { db } from "@/server/db/client";
 import { dataSources, pipelineRuns, pipelines } from "@/server/db/schema";
-import { getJson, listKeys, mapLimit } from "@/server/integrations/s3";
+import { getJson, listObjects, mapLimit } from "@/server/integrations/s3";
 
 import { deriveRun, isTerminal, routeResultSchema, runRecordSchema } from "../domain";
 
@@ -48,7 +48,7 @@ export type SyncSummary = { imported: number; updated: number; skipped: number }
  */
 export async function syncRuns(): Promise<SyncSummary> {
   const pipelineId = await ensurePipeline();
-  const recordKeys = (await listKeys(RUNS_PREFIX)).filter((key) => key.endsWith(".json"));
+  const recordKeys = (await listObjects(RUNS_PREFIX)).map((o) => o.key).filter((key) => key.endsWith(".json"));
   const records = (await mapLimit(recordKeys, 8, getJson)).map((raw) => runRecordSchema.parse(raw));
 
   const known = records.length
@@ -68,9 +68,14 @@ export async function syncRuns(): Promise<SyncSummary> {
     }
     const day = record.fetched_date ?? record.started_at.slice(0, 10);
     const prefix = `${RESULTS_PREFIX}/run_date=${day}/run_id=${record.run_id}/`;
-    const keys = await listKeys(prefix);
-    const aborted = keys.some((key) => key.endsWith("/_ABORTED"));
-    const resultKeys = keys.filter((key) => key.endsWith(".json"));
+    const objects = await listObjects(prefix);
+    const aborted = objects.some((o) => o.key.endsWith("/_ABORTED"));
+    const resultKeys = objects.map((o) => o.key).filter((key) => key.endsWith(".json"));
+    // The run ends when its last route result was written, not when we sync it.
+    const lastWrite = objects.reduce<Date | null>(
+      (latest, o) => (o.lastModified && (!latest || o.lastModified > latest) ? o.lastModified : latest),
+      null,
+    );
     const results = (await mapLimit(resultKeys, 16, getJson)).map((raw) => routeResultSchema.parse(raw));
     const run = deriveRun(record, results, aborted);
 
@@ -78,7 +83,7 @@ export async function syncRuns(): Promise<SyncSummary> {
       status: run.status,
       stats: run.stats,
       error: run.error,
-      finishedAt: run.status === "running" ? null : new Date(),
+      finishedAt: run.status === "running" ? null : (lastWrite ?? new Date()),
     };
     if (previous) {
       await db().update(pipelineRuns).set(values).where(eq(pipelineRuns.id, record.run_id));

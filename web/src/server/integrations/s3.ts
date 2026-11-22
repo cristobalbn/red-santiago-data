@@ -11,18 +11,22 @@ function s3(): S3Client {
   return client;
 }
 
-/** Lists every key under a prefix of the data lake bucket (paginated). */
-export async function listKeys(prefix: string): Promise<string[]> {
-  const keys: string[] = [];
+export type ObjectInfo = { key: string; lastModified: Date | undefined };
+
+/** Lists every object under a prefix of the data lake bucket (paginated). */
+export async function listObjects(prefix: string): Promise<ObjectInfo[]> {
+  const objects: ObjectInfo[] = [];
   let token: string | undefined;
   do {
     const page = await s3().send(
       new ListObjectsV2Command({ Bucket: env().DATA_LAKE_BUCKET, Prefix: prefix, ContinuationToken: token }),
     );
-    for (const item of page.Contents ?? []) if (item.Key) keys.push(item.Key);
+    for (const item of page.Contents ?? []) {
+      if (item.Key) objects.push({ key: item.Key, lastModified: item.LastModified });
+    }
     token = page.IsTruncated ? page.NextContinuationToken : undefined;
   } while (token);
-  return keys;
+  return objects;
 }
 
 export async function getJson(key: string): Promise<unknown> {
