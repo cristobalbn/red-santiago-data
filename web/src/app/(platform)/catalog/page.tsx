@@ -14,7 +14,7 @@ export default function CatalogPage() {
         title="Catálogo"
         description="Datasets del data lake registrados en el AWS Glue Data Catalog."
       />
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <DatasetList />
       </Suspense>
     </>

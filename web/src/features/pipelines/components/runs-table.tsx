@@ -1,5 +1,6 @@
 import { Workflow } from "lucide-react";
 
+import { Panel } from "@/components/dashboard/panel";
 import { EmptyState } from "@/components/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
@@ -14,14 +15,19 @@ export async function RunsTable() {
     return (
       <EmptyState
         icon={Workflow}
-        title="Aún no hay ejecuciones importadas"
-        description="Usa «Sincronizar datos» para traer el historial desde el data lake."
+        title="Aún no hay ejecuciones"
+        description="El barrido corre todos los días a las 04:00; su resultado aparecerá aquí."
       />
     );
   }
 
   return (
-    <div className="rounded-xl border">
+    <Panel
+      id="runs-history"
+      flush
+      title="Historial de ejecuciones"
+      description={`${formatNumber(runs.length)} ejecuciones, de la más reciente a la más antigua.`}
+    >
       <Table>
         <TableHeader>
           <TableRow>
@@ -44,10 +50,10 @@ export async function RunsTable() {
                 <TableCell className="whitespace-nowrap">
                   {formatDateTime(run.startedAt)}
                   {run.trigger === "manual" ? (
-                    <span className="ml-2 text-xs text-muted-foreground">(manual)</span>
+                    <span className="ml-2 rounded-md border px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">manual</span>
                   ) : null}
                 </TableCell>
-                <TableCell>{run.pipelineName}</TableCell>
+                <TableCell className="font-medium">{run.pipelineName}</TableCell>
                 <TableCell>
                   <RunStatusBadge status={run.status} />
                 </TableCell>
@@ -57,7 +63,7 @@ export async function RunsTable() {
                 <TableCell className="text-right tabular-nums">{formatNumber(s.new ?? 0)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatNumber(s.changed ?? 0)}</TableCell>
                 <TableCell
-                  className={errors > 0 ? "text-right tabular-nums text-destructive" : "text-right tabular-nums"}
+                  className={errors > 0 ? "text-right font-medium text-destructive tabular-nums" : "text-right text-muted-foreground tabular-nums"}
                   title={run.error ?? undefined}
                 >
                   {formatNumber(errors)}
@@ -70,6 +76,6 @@ export async function RunsTable() {
           })}
         </TableBody>
       </Table>
-    </div>
+    </Panel>
   );
 }

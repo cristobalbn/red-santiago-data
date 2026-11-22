@@ -1,14 +1,15 @@
 """Object storage abstraction for the data lake.
 
-The pipeline only needs three operations, mirrored on S3 semantics:
-`get_metadata` (HEAD), `put` and `get`. `LocalStore` writes to a folder with the
-same key layout the S3 bucket will use, so the whole flow can be exercised
-offline; an S3 implementation will plug in behind the same protocol.
+The pipeline needs four operations, mirrored on S3 semantics:
+`get_metadata` (HEAD), `put`, `get` and `list` (keys with their last write).
+`LocalStore` writes to a folder with the same key layout the S3 bucket uses,
+so the whole flow can be exercised offline.
 """
 
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -24,6 +25,9 @@ class ObjectStore(Protocol):
 
     def put(self, key: str, body: bytes, metadata: dict[str, str] | None = None) -> None:
         """Create or overwrite an object."""
+
+    def list(self, prefix: str) -> list[tuple[str, datetime]]:
+        """Keys under a prefix with their last-modified time (UTC)."""
 
 
 class S3Store:
@@ -66,6 +70,13 @@ class S3Store:
             **extra,
         )
 
+    def list(self, prefix: str) -> list[tuple[str, datetime]]:
+        keys: list[tuple[str, datetime]] = []
+        paginator = self.client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
+            keys += [(item["Key"], item["LastModified"]) for item in page.get("Contents", [])]
+        return keys
+
 
 class LocalStore:
     """Filesystem-backed store; metadata lives in a sidecar JSON file."""
@@ -96,3 +107,12 @@ class LocalStore:
         path.write_bytes(body)
         sidecar = path.with_name(path.name + METADATA_SUFFIX)
         sidecar.write_text(json.dumps(metadata or {}, sort_keys=True), encoding="utf-8")
+
+    def list(self, prefix: str) -> list[tuple[str, datetime]]:
+        root = self.root.resolve()
+        found = []
+        for path in root.rglob("*"):
+            key = path.relative_to(root).as_posix()
+            if path.is_file() and key.startswith(prefix) and not key.endswith(METADATA_SUFFIX):
+                found.append((key, datetime.fromtimestamp(path.stat().st_mtime, UTC)))
+        return sorted(found)

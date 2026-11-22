@@ -4,6 +4,8 @@ import {
   Database,
   LayoutDashboard,
   type LucideIcon,
+  Map as MapIcon,
+  Route,
   Settings,
   ShieldCheck,
   Table2,
@@ -49,6 +51,23 @@ export const navigation: NavGroup[] = [
         href: "/monitoring",
         icon: Activity,
         description: "Duraciones, errores y actividad reciente.",
+      },
+    ],
+  },
+  {
+    label: "Red",
+    items: [
+      {
+        title: "Análisis de la red",
+        href: "/network",
+        icon: MapIcon,
+        description: "Intensidad de servicio, operadores, comunas y horarios de la red vigente.",
+      },
+      {
+        title: "Recorridos",
+        href: "/routes",
+        icon: Route,
+        description: "Trazado, paraderos, horarios y combinaciones de cada recorrido.",
       },
     ],
   },

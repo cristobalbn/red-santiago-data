@@ -73,6 +73,8 @@ else
 fi
 
 url=$(terraform -chdir="$TF_DIR" output -json web | python -c "import json,sys;sys.stdout.write(json.load(sys.stdin)['app_url'] or '')")
+# A cold deploy makes the first page wait for its JS (see the script); warm it up.
+bash "$ROOT/scripts/warm-web.sh" "$url" "$repo:$tag" || echo "    (warm-up failed; the first page load may be slow)"
 echo
-echo "Ready: $url   (CloudFront may take a few minutes to propagate)"
+echo "Ready: $url"
 echo "When you finish: make dev-down"

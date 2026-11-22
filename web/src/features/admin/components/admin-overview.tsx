@@ -1,5 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 
@@ -22,24 +22,20 @@ export async function AdminOverview() {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Invitar usuario</CardTitle>
-          <CardDescription>
-            El registro es solo por invitación: Cognito envía una contraseña temporal al correo indicado.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InviteUserForm />
-        </CardContent>
-      </Card>
+      <Panel
+        id="invite-user"
+        title="Invitar usuario"
+        description="El registro es solo por invitación: Cognito envía una contraseña temporal al correo indicado."
+      >
+        <InviteUserForm />
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Usuarios</CardTitle>
-          <CardDescription>Roles: admin (todo), analyst (consultas y sincronización), viewer (solo lectura).</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel
+        id="users"
+        flush
+        title="Usuarios"
+        description="Roles: admin (todo), analyst (consultas SQL), viewer (solo lectura)."
+      >
           <Table>
             <TableHeader>
               <TableRow>
@@ -53,13 +49,23 @@ export async function AdminOverview() {
               {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <div className="font-medium">{user.displayName ?? user.email}</div>
-                    {user.displayName ? <div className="text-xs text-muted-foreground">{user.email}</div> : null}
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[0.6875rem] font-semibold text-foreground"
+                      >
+                        {(user.displayName ?? user.email).slice(0, 2).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-medium">{user.displayName ?? user.email}</div>
+                        {user.displayName ? <div className="text-xs text-muted-foreground">{user.email}</div> : null}
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={user.isActive ? "default" : "outline"}>{user.isActive ? "Activo" : "Inactivo"}</Badge>
+                    <StatusPill tone={user.isActive ? "positive" : "neutral"}>{user.isActive ? "Activo" : "Inactivo"}</StatusPill>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
                     {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : "Nunca (invitado)"}
                   </TableCell>
                   <TableCell>
@@ -75,15 +81,9 @@ export async function AdminOverview() {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Auditoría</CardTitle>
-          <CardDescription>Últimas 100 acciones registradas.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel id="audit" flush title="Auditoría" description="Últimas 100 acciones registradas.">
           <Table>
             <TableHeader>
               <TableRow>
@@ -96,10 +96,10 @@ export async function AdminOverview() {
             <TableBody>
               {audit.map((entry) => (
                 <TableRow key={entry.id}>
-                  <TableCell className="whitespace-nowrap">{formatDateTime(entry.occurredAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(entry.occurredAt)}</TableCell>
                   <TableCell>{entry.actor ?? "—"}</TableCell>
-                  <TableCell>{ACTION_LABEL[entry.action] ?? entry.action}</TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="font-medium">{ACTION_LABEL[entry.action] ?? entry.action}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
                     {entry.entity}
                     {entry.entityId ? ` · ${entry.entityId.slice(0, 8)}` : ""}
                   </TableCell>
@@ -107,8 +107,7 @@ export async function AdminOverview() {
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </Panel>
     </>
   );
 }

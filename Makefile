@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check web-sync db-migrate dev-up dev-down tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build dbt-image pipeline-run pipeline-publish web-install web-dev web-check db-migrate dev-up dev-down tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -47,6 +47,17 @@ silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 gold-build: ## Construye y testea Gold con dbt sobre Athena y publica los resultados de calidad (requiere aws login)
 	cd processing/dbt && (uv run dbt build --profiles-dir . ; status=$$? ; uv run python scripts/export_dq.py ; exit $$status)
 
+dbt-image: ingest-build ## Construye y publica la imagen de dbt (Gold) y aplica la orquestación diaria
+	bash scripts/dbt-image.sh
+
+pipeline-run: ## Lanza la orquestación diaria ahora (FORCE=1 reconstruye Silver/Gold aunque no haya cambios)
+	aws stepfunctions start-execution --region us-east-2 \
+	  --state-machine-arn $$(terraform -chdir=$(TF_DEV) output -json orchestration | python -c "import json,sys;print(json.load(sys.stdin)['state_machine'])") \
+	  --input '{"force": $(if $(FORCE),true,false)}' --query executionArn --output text
+
+pipeline-publish: ## Publica solo la capa de servicio (serving/network) con los datos actuales de Gold
+	aws lambda invoke --region us-east-2 --function-name rsd-dev-serving-publisher /dev/stdout
+
 web-install: ## Instala dependencias de la app web
 	cd web && npm ci
 
@@ -55,9 +66,6 @@ web-dev: db-up ## Levanta la app web en modo desarrollo (http://localhost:3000)
 
 web-check: ## Lint, tipos y tests de la app web
 	cd web && npm run lint && npm run typecheck && npm test
-
-web-sync: ## Importa ejecuciones y resultados de calidad desde S3 a PostgreSQL (requiere aws login)
-	cd web && npm run sync
 
 db-migrate: db-up ## Aplica las migraciones de Drizzle a la base local
 	cd web && npx drizzle-kit migrate

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BusFront } from "lucide-react";
+import { BusFront, ChevronRight } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 
 import {
@@ -17,22 +17,34 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, navigation } from "@/config/navigation";
+import { isActive, navItems, navigation } from "@/config/navigation";
 
 /** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
 function NavGroups({ pathname }: { pathname: string | null }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
   return navigation.map((group) => (
-    <SidebarGroup key={group.label}>
-      <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+    <SidebarGroup key={group.label} className="py-2.5">
+      <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground/80">{group.label}</SidebarGroupLabel>
       <SidebarGroupContent>
-        <SidebarMenu>
+        <SidebarMenu className="gap-1">
           {group.items.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 tooltip={item.title}
                 isActive={pathname !== null && isActive(pathname, item.href)}
-                render={<Link href={item.href} />}
+                className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
+                render={
+                  <Link
+                    href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    onNavigate={() => {
+                      if (isMobile) setOpenMobile(false);
+                    }}
+                  />
+                }
               >
                 <item.icon aria-hidden />
                 <span>{item.title}</span>
@@ -49,20 +61,44 @@ function ActiveNavGroups() {
   return <NavGroups pathname={usePathname()} />;
 }
 
+export function CurrentSection() {
+  const pathname = usePathname();
+  const section = navItems.find(({ href }) => isActive(pathname, href));
+
+  return (
+    <div className="flex min-w-0 items-center gap-2 text-sm">
+      <Link href="/" className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
+        Red Santiago Data
+      </Link>
+      {section ? (
+        <>
+          <ChevronRight className="size-3.5 shrink-0 text-muted-foreground md:hidden" aria-hidden />
+          <span className="truncate font-medium text-muted-foreground">{section.title}</span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function AppSidebar({ footer }: { footer?: ReactNode }) {
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
+    <Sidebar collapsible="icon" expandOnHover>
+      <SidebarHeader className="py-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" />}>
-              <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                <BusFront className="size-4" aria-hidden />
+            <SidebarMenuButton
+              size="lg"
+              className="group-data-[collapsible=icon]:h-12!"
+              tooltip="Red Santiago Data"
+              render={<Link href="/" aria-label="Red Santiago Data" />}
+            >
+              <div className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <BusFront className="size-[1.125rem]" aria-hidden />
+                <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-identity-accent ring-2 ring-sidebar" />
               </div>
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate font-semibold">Red Santiago Data</span>
-                <span className="truncate text-xs text-muted-foreground">Plataforma de datos</span>
-              </div>
+              <span className="truncate text-[0.9375rem] leading-none font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
+                Red Santiago Data
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -75,7 +111,7 @@ export function AppSidebar({ footer }: { footer?: ReactNode }) {
         </Suspense>
       </SidebarContent>
 
-      <SidebarFooter>{footer}</SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border">{footer}</SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

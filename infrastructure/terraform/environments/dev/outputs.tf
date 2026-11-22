@@ -20,6 +20,15 @@ output "processing" {
   }
 }
 
+output "orchestration" {
+  value = {
+    state_machine       = module.orchestration.state_machine_arn
+    publisher           = module.orchestration.publisher_function_name
+    dbt_repository      = module.orchestration.dbt_repository_url
+    dbt_image_parameter = module.orchestration.dbt_image_tag_parameter
+  }
+}
+
 output "auth" {
   value = {
     user_pool_id = module.auth.user_pool_id

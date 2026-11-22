@@ -14,7 +14,7 @@ export default function MonitoringPage() {
         title="Monitoreo"
         description="Señales en vivo de AWS (SQS y Glue) y comportamiento histórico de las ingestas."
       />
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <MonitoringOverview />
       </Suspense>
     </>

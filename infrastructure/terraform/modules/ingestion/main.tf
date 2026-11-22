@@ -135,6 +135,42 @@ data "aws_iam_policy_document" "fetcher" {
   }
 }
 
+data "aws_iam_policy_document" "finalizer" {
+  statement {
+    sid       = "Logs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.finalizer.arn}:*"]
+  }
+  statement {
+    sid     = "CloseRuns"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "${var.data_lake_bucket_arn}/ops/pipeline_runs/*",
+      "${var.data_lake_bucket_arn}/serving/runs.json",
+    ]
+  }
+  statement {
+    sid       = "ReadResults"
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/ops/route_results/*"]
+  }
+  statement {
+    sid       = "LakeList"
+    actions   = ["s3:ListBucket"]
+    resources = [var.data_lake_bucket_arn]
+  }
+}
+
+resource "aws_iam_role" "finalizer" {
+  name               = "${var.name_prefix}-redcl-finalizer"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+}
+
+resource "aws_iam_role_policy" "finalizer" {
+  role   = aws_iam_role.finalizer.id
+  policy = data.aws_iam_policy_document.finalizer.json
+}
+
 resource "aws_iam_role" "planner" {
   name               = "${var.name_prefix}-redcl-planner"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
@@ -159,6 +195,11 @@ resource "aws_iam_role_policy" "fetcher" {
 
 resource "aws_cloudwatch_log_group" "planner" {
   name              = "/aws/lambda/${var.name_prefix}-redcl-planner"
+  retention_in_days = var.log_retention_days
+}
+
+resource "aws_cloudwatch_log_group" "finalizer" {
+  name              = "/aws/lambda/${var.name_prefix}-redcl-finalizer"
   retention_in_days = var.log_retention_days
 }
 
@@ -212,6 +253,28 @@ resource "aws_lambda_function" "fetcher" {
 
 # Single FIFO message group => batches are processed strictly one at a time,
 # so the API never receives parallel requests.
+# Closes finished sweep runs and publishes serving/runs.json (called by the orchestration).
+resource "aws_lambda_function" "finalizer" {
+  function_name    = "${var.name_prefix}-redcl-finalizer"
+  role             = aws_iam_role.finalizer.arn
+  runtime          = local.runtime
+  architectures    = ["arm64"]
+  handler          = "rsd_ingestion.handlers.finalizer_handler"
+  filename         = var.lambda_zip
+  source_code_hash = filebase64sha256(var.lambda_zip)
+  memory_size      = 256
+  timeout          = 120
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.finalizer.name
+  }
+  environment {
+    variables = {
+      DATA_LAKE_BUCKET = var.data_lake_bucket
+    }
+  }
+}
+
 resource "aws_lambda_event_source_mapping" "fetcher" {
   event_source_arn        = aws_sqs_queue.routes.arn
   function_name           = aws_lambda_function.fetcher.arn
@@ -276,6 +339,10 @@ output "planner_function_name" {
 
 output "fetcher_function_name" {
   value = aws_lambda_function.fetcher.function_name
+}
+
+output "finalizer_function_arn" {
+  value = aws_lambda_function.finalizer.arn
 }
 
 output "routes_queue_url" {

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { Panel } from "@/components/dashboard/panel";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getDataset } from "@/features/catalog/server/queries";
@@ -20,21 +21,34 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
       <PageHeader
         title={dataset.name}
         description={dataset.description ?? "Sin descripción"}
-        actions={<Badge variant="outline">{dataset.layer.toUpperCase()}</Badge>}
+        actions={<StatusPill tone="positive">Capa {dataset.layer}</StatusPill>}
       />
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-muted-foreground">Base de datos</dt>
-        <dd className="font-mono">{dataset.database}</dd>
-        <dt className="text-muted-foreground">Ubicación</dt>
-        <dd className="font-mono break-all">{dataset.location ?? "—"}</dd>
-        <dt className="text-muted-foreground">Formato</dt>
-        <dd>{dataset.format}</dd>
-        <dt className="text-muted-foreground">Particiones</dt>
-        <dd>{dataset.partitionKeys.length ? dataset.partitionKeys.join(", ") : "Sin particiones"}</dd>
-        <dt className="text-muted-foreground">Actualizada</dt>
-        <dd>{dataset.updatedAt ? formatDateTime(dataset.updatedAt) : "—"}</dd>
+      <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-surface sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { term: "Base de datos", detail: <span className="font-mono">{dataset.database}</span> },
+          { term: "Formato", detail: dataset.format },
+          {
+            term: "Particiones",
+            detail: dataset.partitionKeys.length ? dataset.partitionKeys.join(", ") : "Sin particiones",
+          },
+          { term: "Actualizada", detail: dataset.updatedAt ? formatDateTime(dataset.updatedAt) : "—" },
+        ].map(({ term, detail }) => (
+          <div key={term} className="flex min-w-0 flex-col gap-1.5 bg-card p-4">
+            <dt className="text-xs text-muted-foreground">{term}</dt>
+            <dd className="text-sm font-medium">{detail}</dd>
+          </div>
+        ))}
+        <div className="flex min-w-0 flex-col gap-1.5 bg-card p-4 sm:col-span-2 lg:col-span-4">
+          <dt className="text-xs text-muted-foreground">Ubicación</dt>
+          <dd className="font-mono text-sm break-all">{dataset.location ?? "—"}</dd>
+        </div>
       </dl>
-      <div className="rounded-xl border">
+      <Panel
+        id="dataset-columns"
+        flush
+        title="Esquema"
+        description={`${dataset.columns.length} columnas registradas en el Glue Data Catalog.`}
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -46,8 +60,10 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
           <TableBody>
             {dataset.columns.map((column) => (
               <TableRow key={column.name}>
-                <TableCell className="font-mono">{column.name}</TableCell>
-                <TableCell className="font-mono text-muted-foreground">{column.type}</TableCell>
+                <TableCell className="font-mono font-medium">{column.name}</TableCell>
+                <TableCell>
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{column.type}</span>
+                </TableCell>
                 <TableCell className="whitespace-normal text-muted-foreground">
                   {column.description ?? "—"}
                 </TableCell>
@@ -55,7 +71,7 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Panel>
     </>
   );
 }
@@ -63,10 +79,10 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
 export default function DatasetPage(props: PageProps<"/catalog/[database]/[table]">) {
   return (
     <>
-      <Link href="/catalog" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> Catálogo
+      <Link href="/catalog" className="group/back -mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground shadow-surface transition-colors hover:text-foreground">
+        <ArrowLeft className="size-4 transition-transform group-hover/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden /> Catálogo
       </Link>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <DatasetDetail params={props.params} />
       </Suspense>
     </>
