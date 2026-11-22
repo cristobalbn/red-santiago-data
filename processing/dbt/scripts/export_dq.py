@@ -18,7 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-TARGET = Path(__file__).resolve().parents[1] / "target"
+# dbt writes here; the Lambda image points DBT_TARGET_PATH at /tmp (read-only code dir).
+TARGET = Path(os.environ.get("DBT_TARGET_PATH") or Path(__file__).resolve().parents[1] / "target")
 DEFAULT_BUCKET = "rsd-dev-datalake-000000000000"
 
 
