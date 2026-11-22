@@ -4,4 +4,8 @@ npm-debug.log
 .env*
 scripts
 coverage
+e2e
+playwright.config.ts
+playwright-report
+test-results
 **/*.test.ts

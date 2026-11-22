@@ -48,6 +48,20 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rsd_e2e
+          POSTGRES_PASSWORD: rsd_e2e
+          POSTGRES_DB: rsd_e2e
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U rsd_e2e -d rsd_e2e"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +79,14 @@ jobs:
       - name: Build the application
         working-directory: web
         run: npm run build
+
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercise the application in Chromium
+        working-directory: web
+        run: npm run test:e2e
 
   terraform:
     name: Terraform
