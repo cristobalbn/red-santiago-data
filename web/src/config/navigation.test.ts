@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+
+import { findNavItem, isActive, navItems } from "./navigation";
+
+describe("navigation", () => {
+  it("has unique hrefs", () => {
+    const hrefs = navItems.map((item) => item.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("marks the root only on an exact match", () => {
+    expect(isActive("/", "/")).toBe(true);
+    expect(isActive("/pipelines", "/")).toBe(false);
+  });
+
+  it("marks nested routes of a section as active", () => {
+    expect(isActive("/pipelines/abc", "/pipelines")).toBe(true);
+    expect(isActive("/pipelines-old", "/pipelines")).toBe(false);
+  });
+
+  it("fails loudly for unknown items", () => {
+    expect(() => findNavItem("/nope")).toThrow();
+    expect(findNavItem("/catalog").title).toBe("Catálogo");
+  });
+});

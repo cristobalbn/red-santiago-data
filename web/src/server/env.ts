@@ -1,0 +1,28 @@
+import "server-only";
+
+import { z } from "zod";
+
+const schema = z.object({
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  AWS_REGION: z.literal("us-east-2").default("us-east-2"),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(2),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+
+export function parseEnv(source: Record<string, string | undefined>): ServerEnv {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new Error(`Invalid server environment:\n${issues.join("\n")}`);
+  }
+  return result.data;
+}
+
+let cached: ServerEnv | undefined;
+
+/** Validated server-side environment (lazy so builds don't require secrets). */
+export function env(): ServerEnv {
+  cached ??= parseEnv(process.env);
+  return cached;
+}

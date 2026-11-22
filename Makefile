@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check db-migrate tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -46,6 +46,18 @@ silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 
 gold-build: ## Construye y testea Gold con dbt sobre Athena (requiere aws login)
 	cd processing/dbt && uv run dbt build --profiles-dir .
+
+web-install: ## Instala dependencias de la app web
+	cd web && npm ci
+
+web-dev: db-up ## Levanta la app web en modo desarrollo (http://localhost:3000)
+	cd web && npm run dev
+
+web-check: ## Lint, tipos y tests de la app web
+	cd web && npm run lint && npm run typecheck && npm test
+
+db-migrate: db-up ## Aplica las migraciones de Drizzle a la base local
+	cd web && npx drizzle-kit migrate
 
 TF_DEV := infrastructure/terraform/environments/dev
 
