@@ -44,8 +44,8 @@ processing-test: ## Tests y lint de las transformaciones (sin Spark)
 silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 	aws glue start-job-run --job-name rsd-dev-bronze-to-silver --query JobRunId --output text
 
-gold-build: ## Construye y testea Gold con dbt sobre Athena (requiere aws login)
-	cd processing/dbt && uv run dbt build --profiles-dir .
+gold-build: ## Construye y testea Gold con dbt sobre Athena y publica los resultados de calidad (requiere aws login)
+	cd processing/dbt && (uv run dbt build --profiles-dir . ; status=$$? ; uv run python scripts/export_dq.py ; exit $$status)
 
 web-install: ## Instala dependencias de la app web
 	cd web && npm ci
@@ -56,8 +56,8 @@ web-dev: db-up ## Levanta la app web en modo desarrollo (http://localhost:3000)
 web-check: ## Lint, tipos y tests de la app web
 	cd web && npm run lint && npm run typecheck && npm test
 
-web-sync: ## Importa las ejecuciones de pipelines desde S3 a PostgreSQL (requiere aws login)
-	cd web && npm run sync:runs
+web-sync: ## Importa ejecuciones y resultados de calidad desde S3 a PostgreSQL (requiere aws login)
+	cd web && npm run sync
 
 db-migrate: db-up ## Aplica las migraciones de Drizzle a la base local
 	cd web && npx drizzle-kit migrate

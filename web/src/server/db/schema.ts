@@ -139,19 +139,29 @@ export const pipelineTasks = pgTable(
   (t) => [index("pipeline_tasks_run_idx").on(t.runId)],
 );
 
+/** One row per data-quality test per dbt invocation (imported from s3://.../ops/data_quality). */
 export const dataQualityResults = pgTable(
   "data_quality_results",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    runId: uuid("run_id").references(() => pipelineRuns.id, { onDelete: "set null" }),
-    dataset: text("dataset").notNull(),
+    invocationId: text("invocation_id").notNull(),
+    testId: text("test_id").notNull(),
     rule: text("rule").notNull(),
+    testName: text("test_name").notNull(),
+    dataset: text("dataset").notNull(),
+    columnName: text("column_name"),
     severity: text("severity").notNull(),
+    /** dbt status: pass | warn | fail | error | skipped. */
+    status: text("status").notNull(),
     passed: boolean("passed").notNull(),
     failingRows: bigint("failing_rows", { mode: "number" }).notNull().default(0),
+    message: text("message"),
     checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
   },
-  (t) => [index("dq_results_dataset_checked_idx").on(t.dataset, t.checkedAt.desc())],
+  (t) => [
+    uniqueIndex("dq_results_invocation_test_uq").on(t.invocationId, t.testId),
+    index("dq_results_checked_idx").on(t.checkedAt.desc()),
+  ],
 );
 
 // ------------------------------------------------------------------ audit

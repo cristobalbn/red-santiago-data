@@ -8,6 +8,20 @@
       "when": 1795306576161,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795311085909,
+      "tag": "0001_drop_legacy_dq",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795311087952,
+      "tag": "0002_data_quality_from_dbt",
+      "breakpoints": true
     }
   ]
 }

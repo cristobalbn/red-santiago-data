@@ -5,19 +5,19 @@ import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { type SyncState, syncRunsAction } from "../actions";
+import { type SyncState, syncAction } from "../actions";
 
 function message(state: SyncState): string | null {
   if (state.status === "error") return state.message;
   if (state.status === "ok") {
-    const { imported, updated, skipped } = state.summary;
-    return `${imported} nuevas · ${updated} actualizadas · ${skipped} sin cambios`;
+    const { runs, quality } = state.summary;
+    return `Ejecuciones: ${runs.imported} nuevas, ${runs.updated} actualizadas · Calidad: ${quality.invocations} evaluaciones`;
   }
   return null;
 }
 
-export function SyncRunsButton() {
-  const [state, action, pending] = useActionState(syncRunsAction, { status: "idle" });
+export function SyncButton() {
+  const [state, action, pending] = useActionState(syncAction, { status: "idle" });
   const text = message(state);
 
   return (
@@ -33,7 +33,7 @@ export function SyncRunsButton() {
       ) : null}
       <Button type="submit" variant="outline" disabled={pending}>
         <RefreshCw className={pending ? "animate-spin" : undefined} aria-hidden />
-        {pending ? "Sincronizando…" : "Sincronizar ejecuciones"}
+        {pending ? "Sincronizando…" : "Sincronizar datos"}
       </Button>
     </form>
   );

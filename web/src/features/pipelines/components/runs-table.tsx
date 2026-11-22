@@ -15,7 +15,7 @@ export async function RunsTable() {
       <EmptyState
         icon={Workflow}
         title="Aún no hay ejecuciones importadas"
-        description="Usa «Sincronizar ejecuciones» para traer el historial desde el data lake."
+        description="Usa «Sincronizar datos» para traer el historial desde el data lake."
       />
     );
   }
