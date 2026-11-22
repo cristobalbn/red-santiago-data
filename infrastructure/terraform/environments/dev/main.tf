@@ -47,3 +47,11 @@ module "ingestion" {
   lambda_zip           = "${path.root}/../../../../ingestion/build/lambda.zip"
   schedule_enabled     = var.ingestion_schedule_enabled
 }
+
+module "processing" {
+  source               = "../../modules/processing"
+  name_prefix          = "rsd-${var.environment}"
+  data_lake_bucket     = module.data_lake.bucket_name
+  data_lake_bucket_arn = module.data_lake.bucket_arn
+  processing_src_dir   = "${path.root}/../../../../processing/src"
+}
