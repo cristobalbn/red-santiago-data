@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check db-migrate tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check web-sync db-migrate tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -55,6 +55,9 @@ web-dev: db-up ## Levanta la app web en modo desarrollo (http://localhost:3000)
 
 web-check: ## Lint, tipos y tests de la app web
 	cd web && npm run lint && npm run typecheck && npm test
+
+web-sync: ## Importa las ejecuciones de pipelines desde S3 a PostgreSQL (requiere aws login)
+	cd web && npm run sync:runs
 
 db-migrate: db-up ## Aplica las migraciones de Drizzle a la base local
 	cd web && npx drizzle-kit migrate

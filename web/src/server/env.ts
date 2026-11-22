@@ -5,6 +5,7 @@ import { z } from "zod";
 const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   AWS_REGION: z.literal("us-east-2").default("us-east-2"),
+  DATA_LAKE_BUCKET: z.string().regex(/^[a-z0-9.-]{3,63}$/),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(2),
 });
 
