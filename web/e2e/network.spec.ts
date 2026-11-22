@@ -1,0 +1,94 @@
+import { expect, test } from "./fixtures";
+
+test("filters the map, loads route shapes and changes the analysis tab", async ({ page }) => {
+  await page.goto("/network");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  await page.getByRole("group", { name: "Vista del mapa" }).getByRole("button", { name: "Paraderos" }).click();
+  await expect(page.getByText("14 paraderos visibles")).toBeVisible();
+  await page.getByRole("button", { name: "5", exact: true }).click();
+  await expect(page.getByText("1 paraderos visibles")).toBeVisible();
+  const request = page.waitForResponse((response) => response.url().endsWith("/api/network/lines"));
+  await page.getByRole("button", { name: "Trazados" }).click();
+  expect((await request).ok()).toBe(true);
+  await expect(page.getByText(/Trazados de todos los recorridos/)).toBeVisible();
+
+  const saturday = page.getByRole("button", { name: "Sábado", exact: true });
+  await saturday.click();
+  await expect(saturday).toHaveAttribute("aria-pressed", "true");
+  const distance = page.getByRole("button", { name: "Kilómetros", exact: true });
+  await distance.click();
+  await expect(distance).toHaveAttribute("aria-pressed", "true");
+
+  const tabs = page.getByRole("navigation", { name: "Secciones del análisis" });
+  for (const [label, path] of [["Paraderos", "stops"], ["Recorridos", "routes"], ["Empresas", "operators"], ["Tiempos", "times"]]) {
+    const tab = tabs.getByRole("link", { name: new RegExp(label) });
+    await tab.click();
+    await expect(page).toHaveURL(`/network/${path}`);
+    await expect(tab).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("resets stop pagination on filter changes and toggles the operator series", async ({ page }) => {
+  await page.goto("/network/stops");
+  const pagination = page.getByRole("navigation", { name: "Paginación" });
+  await expect(pagination).toContainText("1–12 de 14");
+  await pagination.getByRole("button", { name: "Página siguiente" }).click();
+  await expect(pagination).toContainText("13–14 de 14");
+  await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
+  await expect(pagination).toContainText("1–1 de 1");
+
+  await page.goto("/network/operators");
+  const operator = page.getByRole("group", { name: "Empresas en el gráfico" }).getByRole("button", { name: /Redbus Urbano/ });
+  await expect(operator).toHaveAttribute("aria-pressed", "true");
+  await operator.click();
+  await expect(operator).toHaveAttribute("aria-pressed", "false");
+});
+
+test("searches routes without accents and opens the selected route", async ({ page }) => {
+  await page.goto("/routes");
+  const search = page.getByRole("searchbox", { name: "Buscar recorrido" });
+  await expect(page.getByText("5 de 5 recorridos")).toBeVisible();
+  await search.fill("maipu");
+  await expect(page.getByText("4 de 5 recorridos")).toBeVisible();
+  await search.fill("recoleta");
+  await expect(page.getByText("1 de 5 recorridos")).toBeVisible();
+  await page.getByRole("button", { name: "Limpiar filtros" }).click();
+  await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
+  await expect(page.getByText("1 de 5 recorridos")).toBeVisible();
+  await page.getByRole("button", { name: "Más largos" }).click();
+  await page.locator('a[href="/routes/101"]').click();
+  await expect(page).toHaveURL("/routes/101");
+});
+
+test("plays the route, switches directions and opens the stop page", async ({ page }) => {
+  await page.goto("/routes/101");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  await page.getByRole("button", { name: "Recorrer el trazado" }).click();
+  await expect(page.getByText(/Pasando por/)).toBeVisible();
+  await expect(page.locator(".route-bus")).toBeVisible();
+  await page.getByRole("button", { name: "Pausar el recorrido" }).click();
+  await page.getByRole("button", { name: /Regreso ·/ }).click();
+  await expect(page.locator(".route-bus")).toHaveCount(0);
+  await page.getByPlaceholder("Nombre, código, comuna o calle").fill("Recoleta");
+  await page.locator("ol").getByRole("button", { name: /Parque Recoleta/ }).click();
+  await page.getByRole("link", { name: /Ver paradero/ }).click();
+  await expect(page).toHaveURL("/stops/PB20");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Parque Recoleta");
+});
+
+test("keeps the network views within the mobile viewport in dark mode", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  for (const [path, content] of [
+    ["/network", "Intensidad de servicio"],
+    ["/routes", "5 de 5 recorridos"],
+    ["/routes/101", "Paraderos"],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByText(content, { exact: true }).last()).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+});
