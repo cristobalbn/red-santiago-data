@@ -216,7 +216,10 @@ resource "aws_athena_workgroup" "main" {
   force_destroy = true
 
   configuration {
-    enforce_workgroup_configuration    = true
+    # Not enforced: dbt must write Gold tables to s3://<lake>/gold/. When enforced,
+    # Athena puts CTAS data under the results location, which expires after 7 days.
+    # The per-query scan cutoff below still applies.
+    enforce_workgroup_configuration    = false
     publish_cloudwatch_metrics_enabled = false
     bytes_scanned_cutoff_per_query     = var.athena_bytes_scanned_cutoff
 

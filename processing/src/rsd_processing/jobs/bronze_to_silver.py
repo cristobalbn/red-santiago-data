@@ -32,7 +32,13 @@ from pyspark.sql.types import (
     StructType,
 )
 
-from rsd_processing.silver import TABLES, VERSION_COLUMNS, flatten_route, parse_version_key
+from rsd_processing.silver import (
+    TABLE_DESCRIPTIONS,
+    TABLES,
+    VERSION_COLUMNS,
+    flatten_route,
+    parse_version_key,
+)
 
 SPARK_TYPES = {
     "string": StringType(),
@@ -85,7 +91,10 @@ def main(argv: list[str]) -> None:
         path = f"{args.target_path.rstrip('/')}/{table}/"
         writer = frame.write.mode("overwrite").format("parquet").option("compression", "snappy")
         if args.catalog_database:
-            writer.option("path", path).saveAsTable(f"{args.catalog_database}.{table}")
+            name = f"{args.catalog_database}.{table}"
+            writer.option("path", path).saveAsTable(name)
+            comment = TABLE_DESCRIPTIONS[table].replace("'", "")
+            spark.sql(f"ALTER TABLE {name} SET TBLPROPERTIES ('comment' = '{comment}')")
         else:
             writer.save(path)
         print(f"{table}: {frame.count()} rows -> {path}")

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusFront } from "lucide-react";
+import { Suspense } from "react";
 
 import {
   Sidebar,
@@ -19,9 +20,36 @@ import {
 } from "@/components/ui/sidebar";
 import { isActive, navigation } from "@/config/navigation";
 
-export function AppSidebar() {
-  const pathname = usePathname();
+/** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
+function NavGroups({ pathname }: { pathname: string | null }) {
+  return navigation.map((group) => (
+    <SidebarGroup key={group.label}>
+      <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {group.items.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={pathname !== null && isActive(pathname, item.href)}
+                render={<Link href={item.href} />}
+              >
+                <item.icon aria-hidden />
+                <span>{item.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  ));
+}
 
+function ActiveNavGroups() {
+  return <NavGroups pathname={usePathname()} />;
+}
+
+export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -41,27 +69,10 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {navigation.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      tooltip={item.title}
-                      isActive={isActive(pathname, item.href)}
-                      render={<Link href={item.href} />}
-                    >
-                      <item.icon aria-hidden />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {/* The active item depends on the URL; the shell prerenders without it. */}
+        <Suspense fallback={<NavGroups pathname={null} />}>
+          <ActiveNavGroups />
+        </Suspense>
       </SidebarContent>
 
       <SidebarFooter>

@@ -16,6 +16,9 @@ models:
       +schema: silver_stg
     gold:
       +materialized: table
+      +persist_docs:
+        relation: true
+        columns: true
       +format: parquet
       +write_compression: snappy
 

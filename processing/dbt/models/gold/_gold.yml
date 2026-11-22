@@ -5,13 +5,23 @@ models:
     description: Historial (SCD2) de recorridos. Una fila por versión almacenada en Bronze.
     columns:
       - name: route_version_key
+        description: Clave de la versión (código del recorrido + hash del contenido).
         data_tests: [unique, not_null]
       - name: route_code
-        data_tests: [not_null]
-      - name: valid_from
+        description: Código público del recorrido (p. ej. 101, B08, 210v).
         data_tests: [not_null]
       - name: operator_name
+        description: Empresa operadora del recorrido en esa versión.
         data_tests: [not_null]
+      - name: stop_count
+        description: Paraderos sumando ida y regreso.
+      - name: valid_from
+        description: Fecha desde la que rige la versión (primera vez que se observó).
+        data_tests: [not_null]
+      - name: valid_to
+        description: Fecha en que la reemplazó una versión nueva (exclusiva); nula si sigue vigente.
+      - name: is_current
+        description: Verdadero para la versión vigente.
     data_tests:
       - one_current_row_per_key:
           arguments:
@@ -19,22 +29,35 @@ models:
       - valid_interval
 
   - name: dim_stop
-    description: Historial (SCD2) de paraderos; un cambio de nombre, comuna, eje o coordenadas abre una versión nueva.
+    description: Historial (SCD2) de paraderos. Un cambio de nombre, comuna, eje o coordenadas abre una versión nueva.
     columns:
       - name: stop_version_key
+        description: Clave de la versión (código del paradero + hash de sus atributos).
         data_tests: [unique, not_null]
+      - name: stop_code
+        description: Código del paradero (p. ej. PA433).
+      - name: comuna
+        description: Comuna donde está el paradero.
       - name: lat
+        description: Latitud (WGS84).
         data_tests:
           - not_null
           - in_range:
               arguments: {min: -34.3, max: -32.9}
       - name: lon
+        description: Longitud (WGS84).
         data_tests:
           - not_null
           - in_range:
               arguments: {min: -71.7, max: -70.0}
       - name: coords_consistent
-        description: false si las coordenadas del registro (stopCoordenadaX/Y) no coinciden con pos (test warn en tests/).
+        description: Falso si las coordenadas del registro (stopCoordenadaX/Y) no coinciden con pos.
+      - name: valid_from
+        description: Fecha desde la que rige la versión.
+      - name: valid_to
+        description: Fecha en que fue reemplazada (exclusiva); nula si sigue vigente.
+      - name: is_current
+        description: Verdadero para la versión vigente.
     data_tests:
       - one_current_row_per_key:
           arguments:
@@ -44,14 +67,28 @@ models:
   - name: fct_network_changes
     description: Qué cambió en cada versión de un recorrido respecto de la anterior.
     columns:
+      - name: change_date
+        description: Fecha en que se detectó la versión.
       - name: change_type
+        description: new (primera versión observada) o changed.
         data_tests:
           - accepted_values:
               arguments:
                 values: [new, changed]
+      - name: stops_changed
+        description: Cambió la secuencia de paraderos.
+      - name: shape_changed
+        description: Cambió el trazado.
+      - name: schedule_changed
+        description: Cambiaron los horarios.
 
   - name: agg_stops_by_comuna
     description: Paraderos y recorridos por comuna en la red vigente.
     columns:
       - name: comuna
+        description: Comuna.
         data_tests: [unique, not_null]
+      - name: stop_count
+        description: Paraderos distintos en la comuna.
+      - name: route_count
+        description: Recorridos distintos que pasan por la comuna.

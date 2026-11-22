@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from rsd_processing.silver import (
+    TABLE_DESCRIPTIONS,
     TABLES,
     flatten_route,
     normalize_day_type,
@@ -95,3 +96,7 @@ def test_single_direction_route(route):
 def test_parse_version_key():
     key = "s3://b/bronze/redcl/recorrido/codsint=B08%2F1/fetched_date=2026-11-22/B08%2F1_abc123.json.gz"
     assert parse_version_key(key) == ("B08/1", "2026-11-22", "abc123")
+
+
+def test_every_table_has_a_description():
+    assert set(TABLE_DESCRIPTIONS) == set(TABLES)

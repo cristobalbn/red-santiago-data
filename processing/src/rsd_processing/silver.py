@@ -82,6 +82,14 @@ TABLES: dict[str, list[tuple[str, str]]] = {
 }
 VERSION_COLUMNS = [("content_hash", "string"), ("fetched_date", "date")]
 
+TABLE_DESCRIPTIONS: dict[str, str] = {
+    "routes": "Recorridos y su empresa operadora, una fila por versión almacenada en Bronze.",
+    "route_directions": "Sentidos (ida/regreso) de cada recorrido, destino y tamaño del trazado.",
+    "route_stops": "Paraderos de cada sentido en orden, con comuna, eje y coordenadas.",
+    "route_shapes": "Puntos del trazado de cada sentido, en orden.",
+    "schedules": "Horarios de inicio y fin por sentido y tipo de día normalizado.",
+}
+
 Row = dict[str, Any]
 
 
