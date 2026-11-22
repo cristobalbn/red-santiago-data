@@ -1,0 +1,26 @@
+# Weekly dependency updates, grouped so they arrive as a few PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: uv
+    directories: [/ingestion, /processing, /processing/dbt]
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: terraform
+    directories: [/infrastructure/terraform/environments/dev, /infrastructure/terraform/bootstrap]
+    schedule: { interval: monthly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: docker
+    directories: [/web, /processing/dbt]
+    schedule: { interval: monthly }
