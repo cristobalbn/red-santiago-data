@@ -33,3 +33,17 @@ output "auth_client_secret" {
   value     = module.auth.client_secret
   sensitive = true
 }
+
+output "database" {
+  value = {
+    instance_id = module.database.instance_id
+    url_param   = module.database.database_url_parameter
+  }
+}
+
+output "web" {
+  value = {
+    ecr_repository = module.web.ecr_repository_url
+    app_url        = module.web.app_url
+  }
+}

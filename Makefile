@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check web-sync db-migrate tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build web-install web-dev web-check web-sync db-migrate dev-up dev-down tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -61,6 +61,12 @@ web-sync: ## Importa ejecuciones y resultados de calidad desde S3 a PostgreSQL (
 
 db-migrate: db-up ## Aplica las migraciones de Drizzle a la base local
 	cd web && npx drizzle-kit migrate
+
+dev-up: ## Inicia una sesión en AWS: RDS, imagen web y capa web (NAT, Lambda, CloudFront)
+	bash scripts/dev-up.sh
+
+dev-down: ## Termina la sesión: destruye la capa web y detiene RDS (conserva los datos)
+	bash scripts/dev-down.sh
 
 TF_DEV := infrastructure/terraform/environments/dev
 

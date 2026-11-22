@@ -25,3 +25,15 @@ variable "admin_email" {
   type        = string
   sensitive   = true
 }
+
+variable "web_enabled" {
+  description = "Session-scoped web layer (NAT, Lambda, CloudFront). Set by make dev-up / dev-down."
+  type        = bool
+  default     = false
+}
+
+variable "web_image_tag" {
+  description = "Web image tag in ECR. Set by make dev-up."
+  type        = string
+  default     = ""
+}

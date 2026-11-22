@@ -1,0 +1,435 @@
+# Web application: Next.js container on Lambda behind CloudFront.
+#
+# Persistent (cheap, always present): ECR repository, IAM role, security group.
+# Session-scoped (var.enabled): NAT instance, Lambda + Function URL, CloudFront.
+# `make dev-up` / `make dev-down` toggle var.enabled, so nothing billed per
+# hour exists outside work sessions.
+
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.73"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
+    }
+  }
+}
+
+variable "name_prefix" {
+  type = string
+}
+
+variable "enabled" {
+  description = "Create the session-scoped resources (NAT, Lambda, CloudFront)"
+  type        = bool
+  default     = false
+}
+
+variable "image_tag" {
+  description = "Tag of the web image in ECR to deploy"
+  type        = string
+  default     = ""
+}
+
+variable "vpc_id" {
+  type = string
+}
+
+variable "vpc_cidr" {
+  type = string
+}
+
+variable "public_subnet_id" {
+  type = string
+}
+
+variable "private_subnet_ids" {
+  type = list(string)
+}
+
+variable "private_route_table_id" {
+  type = string
+}
+
+variable "db_security_group_id" {
+  type = string
+}
+
+variable "ssm_prefix" {
+  type = string
+}
+
+variable "data_lake_bucket" {
+  type = string
+}
+
+variable "data_lake_bucket_arn" {
+  type = string
+}
+
+variable "user_pool_arn" {
+  type = string
+}
+
+variable "athena_workgroup" {
+  type = string
+}
+
+variable "glue_job_name" {
+  type = string
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 14
+}
+
+data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
+
+locals {
+  region     = data.aws_region.current.region
+  account_id = data.aws_caller_identity.current.account_id
+  enabled    = var.enabled && var.image_tag != ""
+  count      = local.enabled ? 1 : 0
+}
+
+# ================================================================ persistent
+
+resource "aws_ecr_repository" "web" {
+  name                 = "${var.name_prefix}-web"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+resource "aws_ecr_lifecycle_policy" "web" {
+  repository = aws_ecr_repository.web.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Keep the last 3 images (ECR storage is billed per GB)"
+      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 3 }
+      action       = { type = "expire" }
+    }]
+  })
+}
+
+resource "aws_security_group" "lambda" {
+  name        = "${var.name_prefix}-web-lambda"
+  description = "Web Lambda: outbound only"
+  vpc_id      = var.vpc_id
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "db_from_lambda" {
+  security_group_id            = var.db_security_group_id
+  referenced_security_group_id = aws_security_group.lambda.id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  description                  = "PostgreSQL from the web Lambda"
+}
+
+data "aws_iam_policy_document" "lambda_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "web" {
+  statement {
+    sid       = "Config"
+    actions   = ["ssm:GetParametersByPath"]
+    resources = ["arn:aws:ssm:${local.region}:${local.account_id}:parameter${var.ssm_prefix}"]
+  }
+  statement {
+    sid     = "ReadLake"
+    actions = ["s3:GetObject"]
+    resources = [
+      "${var.data_lake_bucket_arn}/ops/*",
+      "${var.data_lake_bucket_arn}/silver/*",
+      "${var.data_lake_bucket_arn}/gold/*",
+      "${var.data_lake_bucket_arn}/athena-results/*",
+    ]
+  }
+  statement {
+    sid       = "WriteQueryResults"
+    actions   = ["s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = ["${var.data_lake_bucket_arn}/athena-results/web/*"]
+  }
+  statement {
+    sid       = "ListLake"
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = [var.data_lake_bucket_arn]
+  }
+  statement {
+    sid = "Athena"
+    actions = [
+      "athena:StartQueryExecution", "athena:GetQueryExecution", "athena:GetQueryResults",
+      "athena:StopQueryExecution", "athena:GetWorkGroup",
+    ]
+    resources = ["arn:aws:athena:${local.region}:${local.account_id}:workgroup/${var.athena_workgroup}"]
+  }
+  statement {
+    sid       = "CatalogRead"
+    actions   = ["glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables", "glue:GetPartitions"]
+    resources = ["arn:aws:glue:${local.region}:${local.account_id}:*"]
+  }
+  statement {
+    sid       = "GlueJobRuns"
+    actions   = ["glue:GetJobRuns"]
+    resources = ["arn:aws:glue:${local.region}:${local.account_id}:job/${var.glue_job_name}"]
+  }
+  statement {
+    sid       = "QueueDepth"
+    actions   = ["sqs:GetQueueUrl", "sqs:GetQueueAttributes"]
+    resources = ["arn:aws:sqs:${local.region}:${local.account_id}:${var.name_prefix}-*"]
+  }
+  statement {
+    sid = "ManageUsers"
+    actions = [
+      "cognito-idp:AdminCreateUser", "cognito-idp:AdminDisableUser",
+      "cognito-idp:AdminEnableUser", "cognito-idp:AdminUserGlobalSignOut",
+    ]
+    resources = [var.user_pool_arn]
+  }
+}
+
+resource "aws_iam_role" "web" {
+  name               = "${var.name_prefix}-web"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+}
+
+resource "aws_iam_role_policy" "web" {
+  role   = aws_iam_role.web.id
+  policy = data.aws_iam_policy_document.web.json
+}
+
+resource "aws_iam_role_policy_attachment" "vpc_access" {
+  role       = aws_iam_role.web.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
+resource "aws_cloudwatch_log_group" "web" {
+  name              = "/aws/lambda/${var.name_prefix}-web"
+  retention_in_days = var.log_retention_days
+}
+
+resource "random_password" "origin_verify" {
+  length  = 40
+  special = false
+}
+
+resource "aws_ssm_parameter" "origin_verify" {
+  name  = "${var.ssm_prefix}/ORIGIN_VERIFY_SECRET"
+  type  = "SecureString"
+  value = random_password.origin_verify.result
+}
+
+# ================================================================ session-scoped
+
+# --- NAT instance (instead of a NAT Gateway) ---------------------------------
+
+data "aws_ssm_parameter" "al2023_arm64" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+}
+
+resource "aws_security_group" "nat" {
+  count       = local.count
+  name        = "${var.name_prefix}-nat"
+  description = "NAT instance: forwards traffic from the VPC"
+  vpc_id      = var.vpc_id
+  ingress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = [var.vpc_cidr]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_instance" "nat" {
+  count                       = local.count
+  ami                         = data.aws_ssm_parameter.al2023_arm64.value
+  instance_type               = "t4g.nano"
+  subnet_id                   = var.public_subnet_id
+  vpc_security_group_ids      = [aws_security_group.nat[0].id]
+  associate_public_ip_address = true
+  source_dest_check           = false
+  metadata_options {
+    http_tokens = "required"
+  }
+  user_data = <<-EOT
+    #!/bin/bash
+    set -euo pipefail
+    dnf install -y iptables-nft
+    echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-nat.conf
+    sysctl --system
+    IFACE=$(ip route show default | awk '{print $5}')
+    iptables -t nat -A POSTROUTING -o "$IFACE" -s ${var.vpc_cidr} -j MASQUERADE
+  EOT
+  tags      = { Name = "${var.name_prefix}-nat" }
+}
+
+resource "aws_route" "private_default" {
+  count                  = local.count
+  route_table_id         = var.private_route_table_id
+  destination_cidr_block = "0.0.0.0/0"
+  network_interface_id   = aws_instance.nat[0].primary_network_interface_id
+}
+
+# --- Lambda --------------------------------------------------------------------
+
+resource "aws_lambda_function" "web" {
+  count         = local.count
+  function_name = "${var.name_prefix}-web"
+  role          = aws_iam_role.web.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.web.repository_url}:${var.image_tag}"
+  architectures = ["x86_64"]
+  memory_size   = 1024
+  timeout       = 30
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.web.name
+  }
+  vpc_config {
+    subnet_ids         = var.private_subnet_ids
+    security_group_ids = [aws_security_group.lambda.id]
+  }
+  environment {
+    variables = {
+      SSM_PREFIX       = var.ssm_prefix
+      RUN_MIGRATIONS   = "true"
+      DATA_LAKE_BUCKET = var.data_lake_bucket
+      DB_POOL_MAX      = "2"
+    }
+  }
+  depends_on = [aws_route.private_default, aws_iam_role_policy_attachment.vpc_access]
+}
+
+resource "aws_lambda_function_url" "web" {
+  count              = local.count
+  function_name      = aws_lambda_function.web[0].function_name
+  authorization_type = "NONE" # access restricted by the CloudFront secret header (checked in proxy.ts)
+}
+
+# --- CloudFront ----------------------------------------------------------------
+
+# Passes the viewer host so Next.js validates Server Action origins correctly
+# (the origin request carries the Function URL host instead).
+resource "aws_cloudfront_function" "forwarded_host" {
+  count   = local.count
+  name    = "${var.name_prefix}-forwarded-host"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      request.headers["x-forwarded-host"] = { value: request.headers.host.value };
+      return request;
+    }
+  EOT
+}
+
+locals {
+  caching_disabled              = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+  caching_optimized             = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+  all_viewer_except_host_header = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
+  function_url_domain           = local.enabled ? trimsuffix(trimprefix(aws_lambda_function_url.web[0].function_url, "https://"), "/") : ""
+}
+
+resource "aws_cloudfront_distribution" "web" {
+  count           = local.count
+  enabled         = true
+  comment         = "${var.name_prefix} web"
+  price_class     = "PriceClass_100"
+  is_ipv6_enabled = true
+
+  origin {
+    origin_id   = "lambda"
+    domain_name = local.function_url_domain
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+    custom_header {
+      name  = "x-origin-verify"
+      value = random_password.origin_verify.result
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id         = "lambda"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.caching_disabled
+    origin_request_policy_id = local.all_viewer_except_host_header
+    compress                 = true
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.forwarded_host[0].arn
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/_next/static/*"
+    target_origin_id         = "lambda"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = local.caching_optimized
+    origin_request_policy_id = local.all_viewer_except_host_header
+    compress                 = true
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+  }
+}
+
+resource "aws_ssm_parameter" "app_url" {
+  count = local.count
+  name  = "${var.ssm_prefix}/APP_URL"
+  type  = "String"
+  value = "https://${aws_cloudfront_distribution.web[0].domain_name}"
+}
+
+# ================================================================ outputs
+
+output "ecr_repository_url" {
+  value = aws_ecr_repository.web.repository_url
+}
+
+output "app_url" {
+  value = local.enabled ? "https://${aws_cloudfront_distribution.web[0].domain_name}" : null
+}
