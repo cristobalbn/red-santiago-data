@@ -72,7 +72,7 @@
 | ECS/Fargate | Necesita ALB o IP pública sin HTTPS. Lambda + CloudFront hace lo mismo con costo 0 en reposo. Opcional en una fase posterior como demo. |
 | NAT, ALB, VPC endpoints de interfaz, KMS propia, Secrets Manager, RDS Proxy | Costo fijo por hora sin beneficio a este volumen. |
 | API Gateway | La Function URL detrás de CloudFront cubre el caso. |
-| GitHub Actions con deploy | Fase 7. Al principio solo lint, tests y `terraform validate`. |
+| Despliegue automático en cada push | El CI valida cada cambio. El despliegue web de dev se inicia y se detiene manualmente desde GitHub Actions, con OIDC desde `main`. |
 
 ## 4. Flujo de punta a punta
 

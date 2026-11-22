@@ -137,7 +137,7 @@ data "aws_iam_policy_document" "deploy" {
       {
         Sid      = "ReadWebExecutionRole"
         Effect   = "Allow"
-        Action   = ["iam:GetRole", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies"]
+        Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies"]
         Resource = local.web_role
       },
       {
