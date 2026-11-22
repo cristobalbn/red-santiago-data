@@ -1,16 +1,24 @@
 # dbt (Gold) for AWS Lambda. Built and pushed by `make dbt-image`.
-FROM public.ecr.aws/lambda/python:3.12
+FROM python:3.12-slim-bookworm AS dependencies
 
+WORKDIR /build
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv==0.13.9 \
- && uv export --no-dev --no-hashes --no-emit-project --frozen -o /tmp/requirements.txt \
- && pip install --no-cache-dir -r /tmp/requirements.txt --target "${LAMBDA_TASK_ROOT}" \
- && pip uninstall -y uv && rm /tmp/requirements.txt
+ && uv export --no-dev --extra lambda --no-hashes --no-emit-project --locked -o requirements.txt \
+ && uv pip install --no-cache --no-deps --target /opt/dbt -r requirements.txt
 
-COPY dbt_project.yml profiles.yml lambda_handler.py ${LAMBDA_TASK_ROOT}/
-COPY models ${LAMBDA_TASK_ROOT}/models
-COPY macros ${LAMBDA_TASK_ROOT}/macros
-COPY tests ${LAMBDA_TASK_ROOT}/tests
-COPY scripts ${LAMBDA_TASK_ROOT}/scripts
+FROM python:3.12-slim-bookworm
 
+ENV PYTHONPATH=/opt/dbt \
+    PYTHONDONTWRITEBYTECODE=1
+WORKDIR /var/task
+COPY --from=dependencies /opt/dbt /opt/dbt
+
+COPY dbt_project.yml profiles.yml lambda_handler.py ./
+COPY models ./models
+COPY macros ./macros
+COPY tests ./tests
+COPY scripts ./scripts
+
+ENTRYPOINT ["/usr/local/bin/python", "-m", "awslambdaric"]
 CMD ["lambda_handler.handler"]
