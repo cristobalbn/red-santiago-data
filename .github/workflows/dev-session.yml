@@ -16,6 +16,10 @@ concurrency:
   group: dev-web-session
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   web-session:
     if: github.ref == 'refs/heads/main'

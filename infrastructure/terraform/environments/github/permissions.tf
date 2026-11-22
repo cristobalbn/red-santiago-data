@@ -22,9 +22,8 @@ locals {
   }
 }
 
-# These discovery and token APIs require Resource "*". The regional calls
-# are limited to the dev region and the global call only lists distributions.
-data "aws_iam_policy_document" "discovery" {
+# These APIs have no resource ARN at authorization time.
+data "aws_iam_policy_document" "unscoped_apis" {
   statement {
     sid = "RegionalDiscovery"
     actions = [
@@ -49,10 +48,25 @@ data "aws_iam_policy_document" "discovery" {
     actions   = ["cloudfront:ListDistributions"]
     resources = ["*"]
   }
+
+  statement {
+    sid       = "CreateTaggedCloudFrontResources"
+    actions   = ["cloudfront:CreateDistribution", "cloudfront:CreateFunction"]
+    resources = ["*"]
+
+    dynamic "condition" {
+      for_each = local.tags
+      content {
+        test     = "StringEquals"
+        variable = "aws:RequestTag/${condition.key}"
+        values   = [condition.value]
+      }
+    }
+  }
 }
 
 data "aws_iam_policy_document" "deploy" {
-  source_policy_documents = [data.aws_iam_policy_document.discovery.json, jsonencode({
+  source_policy_documents = [data.aws_iam_policy_document.unscoped_apis.json, jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -154,9 +168,9 @@ data "aws_iam_policy_document" "deploy" {
         Resource = [local.web_logs, "${local.web_logs}:*"]
       },
       {
-        Sid      = "CreateTaggedDistribution"
+        Sid      = "TagWebDistributionAtCreation"
         Effect   = "Allow"
-        Action   = ["cloudfront:CreateDistribution", "cloudfront:TagResource"]
+        Action   = "cloudfront:TagResource"
         Resource = "${local.cloudfront}:distribution/*"
         Condition = {
           StringEquals = { "aws:RequestTag/Project" = local.tags.Project, "aws:RequestTag/Environment" = local.tags.Environment }
@@ -178,7 +192,7 @@ data "aws_iam_policy_document" "deploy" {
         Sid    = "ManageForwardedHostFunction"
         Effect = "Allow"
         Action = [
-          "cloudfront:CreateFunction", "cloudfront:DeleteFunction", "cloudfront:DescribeFunction",
+          "cloudfront:DeleteFunction", "cloudfront:DescribeFunction",
           "cloudfront:GetFunction", "cloudfront:ListTagsForResource", "cloudfront:PublishFunction",
           "cloudfront:TagResource", "cloudfront:UntagResource", "cloudfront:UpdateFunction",
         ]
@@ -225,10 +239,16 @@ data "aws_iam_policy_document" "deploy" {
         Condition = { StringEquals = merge(local.nat_request_tags, { "ec2:CreateAction" = ["RunInstances", "CreateSecurityGroup"] }) }
       },
       {
+        Sid      = "UseDevVpcForNatSecurityGroup"
+        Effect   = "Allow"
+        Action   = "ec2:CreateSecurityGroup"
+        Resource = data.aws_vpc.dev.arn
+      },
+      {
         Sid       = "CreateTaggedNatSecurityGroup"
         Effect    = "Allow"
         Action    = "ec2:CreateSecurityGroup"
-        Resource  = [data.aws_vpc.dev.arn, "${local.ec2}:security-group/*"]
+        Resource  = "${local.ec2}:security-group/*"
         Condition = { StringEquals = local.nat_request_tags }
       },
       {
