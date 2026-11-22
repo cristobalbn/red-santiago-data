@@ -140,6 +140,34 @@ def path_length_m(path: list[list[float]]) -> int:
     return round(sum(haversine_m(path[i - 1], path[i]) for i in range(1, len(path))))
 
 
+def simplify(path: list[list[float]], tolerance: float = 0.0002) -> list[list[float]]:
+    """Douglas-Peucker in degrees (~20 m at Santiago's latitude). Keeps both ends."""
+    if len(path) < 3:
+        return path
+
+    def distance(p: list[float], a: list[float], b: list[float]) -> float:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        if dx == dy == 0:
+            return math.hypot(p[0] - a[0], p[1] - a[1])
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy))
+
+    keep = [False] * len(path)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(path) - 1)]
+    while stack:
+        start, end = stack.pop()
+        best, index = 0.0, -1
+        for i in range(start + 1, end):
+            d = distance(path[i], path[start], path[end])
+            if d > best:
+                best, index = d, i
+        if best > tolerance:
+            keep[index] = True
+            stack += [(start, index), (index, end)]
+    return [p for p, kept in zip(path, keep, strict=True) if kept]
+
+
 def unique_by(rows: Iterable[Row], key: Callable[[Row], str]) -> list[Row]:
     """First row per key (Silver could hold a reprocessed duplicate)."""
     seen: dict[str, Row] = {}
@@ -302,6 +330,22 @@ def build(
         }
 
     documents[f"{PREFIX}/routes.json"] = {"builtAt": built_at, "routes": summaries}
+    # Every shape, simplified, for the network map's "Trazados" view.
+    color_of = {s["code"]: s["color"] for s in summaries}
+    documents[f"{PREFIX}/lines.json"] = {
+        "builtAt": built_at,
+        "lines": [
+            {
+                "code": code,
+                "direction": d["direction"],
+                "color": color_of.get(code),
+                "path": [[round(lon, 5), round(lat, 5)] for lon, lat in simplify(d["path"])],
+            }
+            for code, items in directions.items()
+            for d in items
+            if len(d["path"]) > 1
+        ],
+    }
     documents[f"{PREFIX}/stops.json"] = {"builtAt": built_at, "stops": stops}
     documents[f"{PREFIX}/schedules.json"] = {
         "builtAt": built_at,

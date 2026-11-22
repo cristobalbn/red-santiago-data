@@ -260,3 +260,35 @@ export async function listScheduleWindows() {
     endTime: s.end,
   }));
 }
+
+// ------------------------------------------------------------------ stop page
+
+export type StopPage = {
+  code: string;
+  name: string | null;
+  comuna: string | null;
+  axis: string | null;
+  lon: number;
+  lat: number;
+  routes: { code: string; color: string | null; operator: string | null; destinations: { direction: string; destination: string | null }[] }[];
+};
+
+export async function getStopPage(code: string): Promise<StopPage | null> {
+  await requireUser();
+  const [stops, routes] = await Promise.all([readNetworkStops(), readNetworkRoutes()]);
+  const stop = stops.find((s) => s.code === code);
+  if (!stop) return null;
+  const byCode = new Map(routes.map((r) => [r.code, r]));
+  return {
+    ...stop,
+    routes: stop.routes.map((routeCode) => {
+      const route = byCode.get(routeCode);
+      return {
+        code: routeCode,
+        color: route?.color ?? null,
+        operator: route?.operator ?? null,
+        destinations: (route?.destinations ?? []).map(({ direction, destination }) => ({ direction, destination })),
+      };
+    }),
+  };
+}

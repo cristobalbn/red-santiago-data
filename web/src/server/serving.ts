@@ -107,6 +107,13 @@ export async function readNetworkSchedules(): Promise<ServingSchedule[]> {
   return (await getCachedJson<{ schedules: ServingSchedule[] }>(`${NETWORK}/schedules.json`))?.schedules ?? [];
 }
 
+export type ServingLine = { code: string; direction: string; color: string | null; path: [number, number][] };
+
+/** Every shape, simplified (~20 m), for the network map's "Trazados" view. */
+export async function readNetworkLines(): Promise<ServingLine[]> {
+  return (await getCachedJson<{ lines: ServingLine[] }>(`${NETWORK}/lines.json`))?.lines ?? [];
+}
+
 /** Route codes are short alphanumerics (101, B08, 210v); anything else is rejected. */
 export function isRouteCode(code: string): boolean {
   return /^[A-Za-z0-9]{1,8}$/.test(code);
