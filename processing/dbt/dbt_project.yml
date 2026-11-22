@@ -22,3 +22,6 @@ models:
 tests:
   rsd:
     +severity: error
+
+flags:
+  send_anonymous_usage_stats: false

@@ -54,3 +54,6 @@ data/
 
 # Terraform build artifacts
 .build/
+
+# dbt local user id
+processing/dbt/.user.yml
