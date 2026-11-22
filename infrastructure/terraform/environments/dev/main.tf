@@ -60,6 +60,20 @@ module "processing" {
   processing_src_dir   = "${path.root}/../../../../processing/src"
 }
 
+module "orchestration" {
+  source                 = "../../modules/orchestration"
+  name_prefix            = "rsd-${var.environment}"
+  data_lake_bucket       = module.data_lake.bucket_name
+  data_lake_bucket_arn   = module.data_lake.bucket_arn
+  processing_src_dir     = "${path.root}/../../../../processing/src"
+  athena_workgroup       = module.processing.athena_workgroup
+  silver_database        = module.processing.silver_database
+  gold_database          = module.processing.gold_database
+  glue_job_name          = module.processing.glue_job_name
+  finalizer_function_arn = module.ingestion.finalizer_function_arn
+  schedule_enabled       = var.ingestion_schedule_enabled
+}
+
 module "auth" {
   source      = "../../modules/auth"
   name_prefix = "rsd-${var.environment}"

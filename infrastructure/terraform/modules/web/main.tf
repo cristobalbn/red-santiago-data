@@ -162,6 +162,7 @@ data "aws_iam_policy_document" "web" {
     actions = ["s3:GetObject"]
     resources = [
       "${var.data_lake_bucket_arn}/ops/*",
+      "${var.data_lake_bucket_arn}/serving/*",
       "${var.data_lake_bucket_arn}/silver/*",
       "${var.data_lake_bucket_arn}/gold/*",
       "${var.data_lake_bucket_arn}/athena-results/*",
