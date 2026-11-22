@@ -239,6 +239,20 @@ data "aws_iam_policy_document" "deploy" {
         Condition = { StringEquals = merge(local.nat_request_tags, { "ec2:CreateAction" = ["RunInstances", "CreateSecurityGroup"] }) }
       },
       {
+        Sid      = "TagNatRootVolumeAtLaunch"
+        Effect   = "Allow"
+        Action   = "ec2:CreateTags"
+        Resource = "${local.ec2}:volume/*"
+        Condition = {
+          StringEquals = {
+            "ec2:CreateAction"           = "RunInstances"
+            "aws:RequestTag/Project"     = local.tags.Project
+            "aws:RequestTag/Environment" = local.tags.Environment
+            "aws:RequestTag/ManagedBy"   = local.tags.ManagedBy
+          }
+        }
+      },
+      {
         Sid      = "UseDevVpcForNatSecurityGroup"
         Effect   = "Allow"
         Action   = "ec2:CreateSecurityGroup"
