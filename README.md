@@ -54,5 +54,9 @@ En **Actions → Dev web session**, ejecuta el workflow manual desde `main` con 
 
 Desde el equipo local, los comandos equivalentes son `make dev-up` y `make dev-down`, con `aws login`.
 
+### Publicación de la imagen de dbt
+
+En **Actions → Publish dbt image**, ejecuta el workflow manual desde `main` después de que pase CI. La imagen queda en ECR con la etiqueta del commit y el resumen muestra su URI. Desde ese mismo commit, `make dbt-image` reutiliza la imagen publicada y aplica el cambio de orquestación con Terraform.
+
 ## Costos
 Diseñado para costar menos de USD 6 al mes en AWS (us-east-2), con todo lo que tiene costo por hora apagado fuera de las sesiones. El pipeline diario cuesta centavos (Glue solo corre cuando cambia algún recorrido, ~USD 0,02) y un presupuesto de AWS avisa por email al 50 % y 80 % del tope de USD 20. El detalle está en el [diseño](documentation/architecture/mvp-design.md#10-costos-estimados-us-east-2-lista-de-precios-oficial-al-2026-11-21-antes-de-créditos).

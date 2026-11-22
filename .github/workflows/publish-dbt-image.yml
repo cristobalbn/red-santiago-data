@@ -1,0 +1,46 @@
+name: Publish dbt image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-dbt-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - name: Require CI for the selected commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f event=push -f status=success --jq '.total_count')
+          if [ "$result" -eq 0 ]; then
+            echo "::error::Wait for CI to pass on the selected commit in main."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.DEV_DBT_IMAGE_ROLE_ARN }}
+          role-session-name: github-${{ github.run_id }}
+          role-duration-seconds: 900
+
+      - name: Publish the image to ECR
+        run: bash scripts/dbt-image.sh --publish-only
