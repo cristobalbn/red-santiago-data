@@ -1,9 +1,14 @@
 export const appUrl = "http://127.0.0.1:3910";
 export const awsUrl = "http://127.0.0.1:3911";
 
+const postgresPort = Number(process.env.RSD_E2E_POSTGRES_PORT ?? "55432");
+if (!Number.isInteger(postgresPort) || postgresPort < 1 || postgresPort > 65535) {
+  throw new Error("RSD_E2E_POSTGRES_PORT must be a valid TCP port");
+}
+
 export const testEnv = {
   APP_URL: appUrl,
-  DATABASE_URL: "postgresql://rsd_e2e:rsd_e2e@127.0.0.1:55432/rsd_e2e",
+  DATABASE_URL: `postgresql://rsd_e2e:rsd_e2e@127.0.0.1:${postgresPort}/rsd_e2e`,
   DATABASE_SSL_CA: "",
   AUTH_ISSUER: awsUrl,
   AUTH_DOMAIN: awsUrl,

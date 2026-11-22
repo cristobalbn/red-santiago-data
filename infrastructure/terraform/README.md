@@ -4,7 +4,7 @@
 |---|---|---|
 | `bootstrap/` | Bucket del estado de Terraform (`rsd-tfstate-<cuenta>`): versionado, cifrado, privado y solo con TLS | Se aplica una vez; su propio estado vive en el mismo bucket |
 | `environments/dev/` | Entorno de desarrollo. Compone los módulos | `dev/terraform.tfstate` |
-| `environments/github/` | Proveedor OIDC y rol de despliegue de GitHub Actions | `github/terraform.tfstate` |
+| `environments/github/` | Proveedor OIDC y roles de GitHub Actions para la sesión web y la imagen de dbt | `github/terraform.tfstate` |
 | `modules/data_lake/` | Bucket del data lake: cifrado, privado, solo TLS y con ciclo de vida (resultados de Athena 7 días, cuarentena 90 días) | — |
 
 El lock del estado usa el lockfile nativo de S3 (`use_lockfile`), sin DynamoDB.
@@ -25,11 +25,15 @@ terraform -chdir=infrastructure/terraform/environments/github init -backend-conf
 terraform -chdir=infrastructure/terraform/environments/github apply
 gh variable set DEV_WEB_DEPLOY_ROLE_ARN --repo cristobalbn/red-santiago-data \
   --body "$(terraform -chdir=infrastructure/terraform/environments/github output -raw deploy_role_arn)"
+gh variable set DEV_DBT_IMAGE_ROLE_ARN --repo cristobalbn/red-santiago-data \
+  --body "$(terraform -chdir=infrastructure/terraform/environments/github output -raw dbt_image_role_arn)"
 ```
 
 La política de confianza fija el sujeto OIDC inmutable del repositorio y de `main`, junto con el nombre del workflow. El rol tiene acceso al estado de dev y los permisos para operar la web por sesión. El workflow revisa el plan antes de aplicarlo y exige que los cambios se limiten a la capa de sesión y al cliente de Cognito. Aplica los cambios de recursos persistentes de dev desde el equipo local.
 
 IAM y STS tienen un costo adicional de USD 0. Los recursos web y RDS se facturan durante la sesión según el uso. [Precios de IAM y STS](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html#iam-introduction-cost).
+
+El rol de **Publish dbt image** publica en `rsd-dev-dbt` y consulta el parámetro que identifica la imagen activa para protegerla de la política de retención de tres imágenes. `make dbt-image` activa las imágenes desde el equipo local. El almacenamiento privado de ECR en `us-east-2` cuesta USD 0,10 por GB al mes antes de créditos. [Precios de Amazon ECR](https://aws.amazon.com/ecr/pricing/).
 
 ## Recrear el bootstrap desde cero (cuenta nueva)
 1. En `bootstrap/`, crea un `backend_override.tf` (está en `.gitignore`) con:

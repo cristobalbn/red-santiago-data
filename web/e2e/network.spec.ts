@@ -29,16 +29,18 @@ test("filters the map, loads route shapes and changes the analysis tab", async (
   }
 });
 
-test("resets stop pagination on filter changes and toggles the operator series", async ({ page }) => {
-  await page.goto("/network/stops");
+test("resets stop pagination on filter changes", async ({ page }) => {
+  await page.goto("/network/stops", { waitUntil: "domcontentloaded" });
   const pagination = page.getByRole("navigation", { name: "Paginación" });
   await expect(pagination).toContainText("1–12 de 14");
   await pagination.getByRole("button", { name: "Página siguiente" }).click();
   await expect(pagination).toContainText("13–14 de 14");
   await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
   await expect(pagination).toContainText("1–1 de 1");
+});
 
-  await page.goto("/network/operators");
+test("toggles the operator series", async ({ page }) => {
+  await page.goto("/network/operators", { waitUntil: "domcontentloaded" });
   const operator = page.getByRole("group", { name: "Empresas en el gráfico" }).getByRole("button", { name: /Redbus Urbano/ });
   await expect(operator).toHaveAttribute("aria-pressed", "true");
   await operator.click();
