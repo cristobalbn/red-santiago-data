@@ -120,7 +120,7 @@
 
   /* Status semantics: ink for done, red for trouble, amber only for warnings. */
   --positive: #171717;
-  --caution: #b86e00;
+  --caution: #955900;
 
   /* Elevation: hairline + soft ambient shadow, three steps. */
   --shadow-surface: 0 1px 0 rgb(0 0 0 / 0.02), 0 1px 2px rgb(0 0 0 / 0.04);
@@ -208,7 +208,7 @@
   }
 
   .status-dot-live {
-    animation: signal-pulse 1.8s ease-out infinite;
+    animation: signal-pulse 1.8s ease-out 2;
   }
 }
 
@@ -236,7 +236,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .route-bus {
-    animation: signal-pulse 1.6s ease-out infinite;
+    animation: signal-pulse 1.6s ease-out 2;
     color: #ff5265;
   }
 }
@@ -244,16 +244,28 @@
 /* Ride progress: a slim track filled in the route color. */
 .ride-range {
   appearance: none;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ride-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
   background: linear-gradient(to right, var(--ride-color, #ff5265) var(--ride, 0%), var(--board-line) var(--ride, 0%));
-  cursor: pointer;
+}
+
+.ride-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ride-color, #ff5265) var(--ride, 0%), var(--board-line) var(--ride, 0%));
 }
 
 .ride-range::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
+  margin-top: -5px;
   border-radius: 999px;
   background: #fff;
   border: 3px solid var(--ride-color, #ff5265);
@@ -358,5 +370,6 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 4rem;
   }
 }

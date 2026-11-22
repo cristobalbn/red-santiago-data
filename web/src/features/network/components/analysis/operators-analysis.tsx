@@ -164,7 +164,8 @@ export function OperatorsAnalysis({ operators }: { operators: OperatorMetrics[] 
 
   return (
     <>
-      <section aria-label="Empresas operadoras" className="flex flex-col gap-3">
+      <section aria-labelledby="operators-title" className="flex flex-col gap-3">
+        <h2 id="operators-title" className="sr-only">Empresas operadoras</h2>
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">Recorridos y kilómetros son reales; flota, puntualidad, satisfacción e incidencias son simuladas.</p>
           <SourceBadge source="simulated" />

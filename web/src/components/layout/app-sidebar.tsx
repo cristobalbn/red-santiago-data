@@ -27,7 +27,7 @@ function NavGroups({ pathname }: { pathname: string | null }) {
 
   return navigation.map((group) => (
     <SidebarGroup key={group.label} className="py-2.5">
-      <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground/80">{group.label}</SidebarGroupLabel>
+        <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
           {group.items.map((item) => (
@@ -105,10 +105,12 @@ export function AppSidebar({ footer }: { footer?: ReactNode }) {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* The active item depends on the URL; the shell prerenders without it. */}
-        <Suspense fallback={<NavGroups pathname={null} />}>
-          <ActiveNavGroups />
-        </Suspense>
+        <nav aria-label="Navegación principal">
+          {/* The active item depends on the URL; the shell prerenders without it. */}
+          <Suspense fallback={<NavGroups pathname={null} />}>
+            <ActiveNavGroups />
+          </Suspense>
+        </nav>
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">{footer}</SidebarFooter>

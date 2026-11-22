@@ -43,7 +43,7 @@ function terminalElement(label: string, tone: "start" | "end") {
   const element = document.createElement("div");
   element.className = cn(
     "grid size-7 place-items-center rounded-full border-2 text-[0.6875rem] font-bold shadow-lg",
-    tone === "start" ? "border-board bg-white text-black" : "border-white bg-[#ff5265] text-white",
+    tone === "start" ? "border-board bg-white text-black" : "border-white bg-signal text-board",
   );
   element.textContent = label;
   element.setAttribute("aria-hidden", "true");
@@ -277,7 +277,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
         // A newer selection (or a re-run of this effect) supersedes this response.
         if (stale) return;
         popup.current?.remove();
-        popup.current = new maplibre.Popup({ maxWidth: "300px", className: "board-popup", offset: 12 })
+        popup.current = new maplibre.Popup({ maxWidth: "300px", className: "board-popup", offset: 12, focusAfterOpen: false })
           .setLngLat(lngLat)
           .setDOMContent(content)
           .addTo(map);
@@ -416,6 +416,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
                     min={0}
                     max={1000}
                     value={Math.round(progress * 1000)}
+                    aria-valuetext={`${formatKm(progress * geometry.total)} de ${formatKm(geometry.total)}`}
                     onChange={(event) => seek(Number(event.target.value) / 1000)}
                     className="ride-range mt-1 w-full"
                     style={{ "--ride": `${progress * 100}%`, "--ride-color": color } as React.CSSProperties}
@@ -436,7 +437,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
           <header className="flex flex-col gap-3 border-b px-5 pt-5 pb-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 id="stops-title" className="text-base font-semibold tracking-tight">Paraderos</h2>
-              <span className="text-xs text-muted-foreground tabular-nums">{visibleStops.length} de {geometry.stops.length}</span>
+              <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">{visibleStops.length} de {geometry.stops.length}</span>
             </div>
             <label className="relative">
               <span className="sr-only">Buscar paradero</span>
@@ -467,7 +468,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
                     onClick={() => setActive(index)}
                     aria-current={isActive ? "true" : undefined}
                     className={cn(
-                      "flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/30 motion-safe:transition-colors",
+                      "flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors",
                       isActive && "bg-muted",
                     )}
                   >
@@ -478,24 +479,33 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
                     <span className="text-xs text-muted-foreground">
                       {[stop.comuna, stop.axis].filter(Boolean).join(" · ") || "—"}
                     </span>
-                    {stop.transfers.length > 0 ? (
-                      <span className="mt-0.5 flex flex-wrap gap-1">
-                        {stop.transfers.slice(0, 8).map((code) => (
-                          <Link
-                            key={code}
-                            href={`/routes/${encodeURIComponent(code)}`}
-                            onClick={(event) => event.stopPropagation()}
-                            className="rounded-md border bg-card px-1.5 py-px font-mono text-[0.6875rem] font-medium hover:border-foreground/30 hover:bg-muted"
-                          >
-                            {code}
-                          </Link>
-                        ))}
-                        {stop.transfers.length > 8 ? (
-                          <span className="px-1 text-[0.6875rem] text-muted-foreground">+{stop.transfers.length - 8}</span>
-                        ) : null}
-                      </span>
-                    ) : null}
                   </button>
+                  {stop.code || stop.transfers.length > 0 ? (
+                    <div className="mb-1 flex flex-wrap items-center gap-1 px-3">
+                      {stop.code ? (
+                        <Link
+                          href={`/stops/${encodeURIComponent(stop.code)}`}
+                          aria-label={`Ficha de ${stop.name ?? stop.code}`}
+                          className="inline-flex min-h-6 items-center rounded-sm px-1.5 text-xs font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          Ficha
+                        </Link>
+                      ) : null}
+                      {stop.transfers.slice(0, 8).map((code) => (
+                        <Link
+                          key={code}
+                          href={`/routes/${encodeURIComponent(code)}`}
+                          aria-label={`Combinación con recorrido ${code}`}
+                          className="inline-flex min-h-6 min-w-6 items-center rounded-md border bg-card px-1.5 font-mono text-[0.6875rem] font-medium hover:border-foreground/30 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {code}
+                        </Link>
+                      ))}
+                      {stop.transfers.length > 8 ? (
+                        <span className="px-1 text-[0.6875rem] text-muted-foreground">+{stop.transfers.length - 8}</span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

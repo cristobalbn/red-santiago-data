@@ -154,7 +154,7 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
             <li key={route.code} className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
               <Link
                 href={`/routes/${encodeURIComponent(route.code)}`}
-                className="group/route flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 shadow-surface outline-none transition-[border-color,box-shadow,transform] duration-(--duration-base) ease-(--ease-out-soft) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="group/route flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 shadow-surface transition-[border-color,box-shadow,transform] duration-(--duration-base) ease-(--ease-out-soft) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-raised focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex items-center gap-2">

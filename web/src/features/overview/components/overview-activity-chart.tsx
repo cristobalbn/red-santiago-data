@@ -105,6 +105,25 @@ export function OverviewActivityChart({ points }: { points: ActivityPoint[] }) {
         ))}
       </div>
       <EChart option={option} className="h-32 min-w-0 w-full sm:h-36" ariaLabel={`${visible} ${period}`} />
+      <table className="sr-only">
+        <caption>Datos del gráfico de actividad por barrido</caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            {view !== "errors" ? <th scope="col">Cambios</th> : null}
+            {view !== "changes" ? <th scope="col">Errores</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {points.map(({ label, changes, errors }, index) => (
+            <tr key={`${label}-${index}`}>
+              <th scope="row">{label}</th>
+              {view !== "errors" ? <td>{changes ?? "Sin datos"}</td> : null}
+              {view !== "changes" ? <td>{errors ?? "Sin datos"}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }

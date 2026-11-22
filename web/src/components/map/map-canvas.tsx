@@ -10,6 +10,14 @@ import { cn } from "@/lib/utils";
 /** OpenFreeMap: free vector tiles without keys (OpenMapTiles schema, © OpenStreetMap). */
 const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 const SANTIAGO: [number, number] = [-70.65, -33.45];
+const LOCALE = {
+  "Map.Title": "Mapa interactivo",
+  "Marker.Title": "Marcador",
+  "NavigationControl.ZoomIn": "Acercar mapa",
+  "NavigationControl.ZoomOut": "Alejar mapa",
+  "AttributionControl.ToggleAttribution": "Créditos del mapa",
+  "Popup.Close": "Cerrar detalle del paradero",
+};
 
 type MapCanvasProps = {
   /** Called once the style has loaded; add sources and layers here. Return a cleanup if needed. */
@@ -49,6 +57,7 @@ export function MapCanvas({ onReady, className, ariaLabel, initialZoom = 10 }: M
           style: STYLE_URL,
           center: SANTIAGO,
           zoom: initialZoom,
+          locale: LOCALE,
           attributionControl: { compact: true },
           fadeDuration: reduceMotion ? 0 : 300,
           dragRotate: false,
@@ -79,7 +88,7 @@ export function MapCanvas({ onReady, className, ariaLabel, initialZoom = 10 }: M
     <div className={cn("relative isolate overflow-hidden bg-board", className)}>
       <div ref={container} role="region" aria-label={ariaLabel} className="size-full" />
       {status !== "ready" ? (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-board-muted">
+        <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-board-muted">
           {status === "loading" ? (
             <span className="flex items-center gap-2">
               <span className="status-dot-live size-1.5 rounded-full bg-signal text-signal" aria-hidden />
