@@ -7,7 +7,7 @@ AWS Glue:
     --source_path s3://<lake>/bronze/redcl/recorrido/
     --target_path s3://<lake>/silver/
     --catalog_database rsd_dev_silver      (optional: register tables)
-Local (Glue Docker image or plain PySpark):
+Local (plain PySpark, optional; the team validates in AWS):
     spark-submit bronze_to_silver.py --source_path data/lake/bronze/redcl/recorrido/
                                      --target_path data/lake/silver/
 """

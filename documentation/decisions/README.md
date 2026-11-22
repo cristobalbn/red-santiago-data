@@ -14,3 +14,4 @@ Formato corto: decisión, alternativas descartadas y motivo. Las decisiones nuev
 | 008 | 2026-11-21 | Red sin NAT: endpoint gateway de S3 + endpoints de interfaz solo durante las sesiones | NAT Gateway; RDS público | El NAT cuesta más de USD 30 al mes. Un RDS público expone el puerto 5432. |
 | 009 | 2026-11-21 | Drizzle ORM | Prisma | Bundle liviano para Lambda y migraciones SQL versionadas. |
 | 010 | 2026-11-21 | Un solo job de Glue (bronze→silver); Gold con dbt-athena | Todo en Glue; todo en dbt | El volumen (~31 MB) no justifica más Spark, pero el portafolio debe mostrar Glue. |
+| 011 | 2026-11-21 | Los jobs de Spark se validan directamente en AWS (~USD 0,02 por ejecución); la lógica se prueba como Python puro | Imagen Docker oficial de Glue 5 en local | La imagen ocupa 12 GB de disco. La lógica ya está cubierta por tests sin Spark. |

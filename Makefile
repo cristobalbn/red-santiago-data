@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-local silver-aws tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -38,13 +38,8 @@ ingest-lint: ## Lint y formato del código de ingesta
 ingest-sample: ## Barrido REAL de 3 recorridos hacia data/lake (usar con moderación)
 	cd ingestion && uv run python -m rsd_ingestion sweep --lake ../data/lake --limit 3
 
-GLUE_IMAGE := public.ecr.aws/glue/aws-glue-libs:5
-
 processing-test: ## Tests y lint de las transformaciones (sin Spark)
 	cd processing && uv run ruff check . && uv run pytest
-
-silver-local: ## Corre bronze->silver en local con la imagen oficial de Glue 5 (data/lake)
-	MSYS_NO_PATHCONV=1 docker run --rm 	  -v "$(CURDIR)/processing/src:/home/hadoop/workspace/src" 	  -v "$(CURDIR)/data/lake:/home/hadoop/workspace/lake" 	  -e PYTHONPATH=/home/hadoop/workspace/src --entrypoint spark-submit $(GLUE_IMAGE) 	  /home/hadoop/workspace/src/rsd_processing/jobs/bronze_to_silver.py 	  --source_path /home/hadoop/workspace/lake/bronze/redcl/recorrido/ 	  --target_path /home/hadoop/workspace/lake/silver/
 
 silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 	aws glue start-job-run --job-name rsd-dev-bronze-to-silver --query JobRunId --output text
