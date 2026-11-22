@@ -1,6 +1,13 @@
 import "server-only";
 
-import { GetTableCommand, GetTablesCommand, GlueClient, type Table } from "@aws-sdk/client-glue";
+import {
+  GetJobRunsCommand,
+  GetTableCommand,
+  GetTablesCommand,
+  GlueClient,
+  type JobRun,
+  type Table,
+} from "@aws-sdk/client-glue";
 
 import { env } from "@/server/env";
 
@@ -20,6 +27,11 @@ export async function getTables(database: string): Promise<Table[]> {
     token = page.NextToken;
   } while (token);
   return tables;
+}
+
+export async function getJobRuns(jobName: string, maxResults = 10): Promise<JobRun[]> {
+  const response = await glue().send(new GetJobRunsCommand({ JobName: jobName, MaxResults: maxResults }));
+  return response.JobRuns ?? [];
 }
 
 export async function getTable(database: string, name: string): Promise<Table | null> {

@@ -39,6 +39,8 @@ export type RunStats = {
   fetchErrors: number;
   routesAdded: string[];
   routesRemoved: string[];
+  /** Routes that could not be stored in this run, with the reason. */
+  failedRoutes: { code: string; status: string; detail: string | null }[];
 };
 
 export type DerivedRun = { status: RunStatus; stats: RunStats; error: string | null };
@@ -65,6 +67,10 @@ export function deriveRun(
     fetchErrors: count("fetch_error"),
     routesAdded: record.routes_added,
     routesRemoved: record.routes_removed,
+    failedRoutes: results
+      .filter((r) => r.status === "contract_error" || r.status === "fetch_error")
+      .map((r) => ({ code: r.code, status: r.status, detail: r.detail ?? null }))
+      .sort((a, b) => a.code.localeCompare(b.code)),
   };
 
   if (aborted) {

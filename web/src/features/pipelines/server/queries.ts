@@ -19,7 +19,10 @@ export type RunRow = {
   error: string | null;
 };
 
-export async function listRecentRuns(limit = 30): Promise<RunRow[]> {
+export async function listRecentRuns(
+  limit = 30,
+  filter: { dataSourceId?: string } = {},
+): Promise<RunRow[]> {
   await connection(); // request-time data: never prerender
   const rows = await db()
     .select({
@@ -34,6 +37,7 @@ export async function listRecentRuns(limit = 30): Promise<RunRow[]> {
     })
     .from(pipelineRuns)
     .innerJoin(pipelines, eq(pipelines.id, pipelineRuns.pipelineId))
+    .where(filter.dataSourceId ? eq(pipelines.dataSourceId, filter.dataSourceId) : undefined)
     .orderBy(desc(pipelineRuns.startedAt))
     .limit(limit);
   return rows.map((row) => ({ ...row, stats: row.stats as Partial<RunStats> }));

@@ -1,5 +1,22 @@
-import { SectionPlaceholder } from "@/components/layout/section-placeholder";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-export default function Page() {
-  return <SectionPlaceholder href="/monitoring" />;
+import { PageHeader } from "@/components/layout/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MonitoringOverview } from "@/features/monitoring/components/monitoring-overview";
+
+export const metadata: Metadata = { title: "Monitoreo" };
+
+export default function MonitoringPage() {
+  return (
+    <>
+      <PageHeader
+        title="Monitoreo"
+        description="Señales en vivo de AWS (SQS y Glue) y comportamiento histórico de las ingestas."
+      />
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+        <MonitoringOverview />
+      </Suspense>
+    </>
+  );
 }

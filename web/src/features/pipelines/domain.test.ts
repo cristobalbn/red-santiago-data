@@ -31,6 +31,7 @@ describe("deriveRun", () => {
     expect(run.status).toBe("succeeded");
     expect(run.stats).toMatchObject({ new: 1, unchanged: 1, fetchErrors: 1, routesProcessed: 3 });
     expect(run.stats.routesRemoved).toEqual(["999"]);
+    expect(run.stats.failedRoutes).toEqual([{ code: "103", status: "fetch_error", detail: null }]);
     expect(run.error).toMatch(/1 recorrido/);
   });
 
