@@ -183,7 +183,7 @@ export function NetworkMap({ points }: { points: [number, number, number, string
               type="button"
               aria-pressed={minRoutes === threshold}
               onClick={() => change(mode, threshold)}
-              className="min-h-8 min-w-8 rounded-md px-2 text-xs font-medium text-board-muted tabular-nums hover:text-board-foreground aria-pressed:bg-signal aria-pressed:text-white motion-safe:transition-colors"
+              className="min-h-8 min-w-8 rounded-md px-2 text-xs font-medium text-board-muted tabular-nums hover:text-board-foreground aria-pressed:bg-signal aria-pressed:text-board motion-safe:transition-colors"
             >
               {threshold}
             </button>

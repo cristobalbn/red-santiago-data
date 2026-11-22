@@ -88,10 +88,10 @@ export function SqlExplorer() {
           <Button
             key={example.title}
             type="button"
-            variant="outline"
+            variant={sql === example.sql ? "default" : "outline"}
             size="sm"
             aria-pressed={sql === example.sql}
-            className="rounded-full aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+            className="rounded-full"
             onClick={() => setSql(example.sql)}
           >
             {example.title}
@@ -120,7 +120,7 @@ export function SqlExplorer() {
           onChange={(event) => setSql(event.target.value)}
           spellCheck={false}
           rows={8}
-          className="min-h-48 rounded-none border-0 bg-transparent px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed text-board-foreground shadow-none caret-signal selection:bg-signal/30 focus-visible:ring-0 dark:bg-transparent"
+          className="min-h-48 rounded-none border-0 bg-transparent px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed text-board-foreground shadow-none caret-signal selection:bg-signal/30 focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-inset dark:bg-transparent"
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) event.currentTarget.form?.requestSubmit();
           }}

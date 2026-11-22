@@ -33,3 +33,8 @@ npm run build
 npm run test:e2e
 docker stop rsd-browser-postgres
 ```
+
+La suite comprueba las vistas de la plataforma en tema claro y oscuro con axe.
+También verifica con teclado el salto al contenido, la devolución del foco al
+cerrar el menú móvil y los controles de paraderos y recorridos. Para ejecutar solo
+esas pruebas, usa `npm run test:e2e -- accessibility` con la misma preparación.

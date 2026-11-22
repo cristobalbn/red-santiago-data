@@ -1,0 +1,102 @@
+import AxeBuilder from "@axe-core/playwright";
+
+import { expect, test } from "./fixtures";
+
+test.describe.configure({ mode: "parallel" });
+
+async function violations(page: import("@playwright/test").Page) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  return result.violations.map(({ id, nodes }) => ({
+    id,
+    elements: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+  }));
+}
+
+const pages = [
+  ["/", /Red de buses/],
+  ["/pipelines", "Pipelines"],
+  ["/sources", "Fuentes"],
+  ["/monitoring", "Monitoreo"],
+  ["/network", "Análisis de la red"],
+  ["/network/stops", "Análisis de la red"],
+  ["/network/routes", "Análisis de la red"],
+  ["/network/operators", "Análisis de la red"],
+  ["/network/times", "Análisis de la red"],
+  ["/routes", "Recorridos"],
+  ["/routes/101", /Recoleta/],
+  ["/stops/PB20", /Parque Recoleta/],
+  ["/catalog", "Catálogo"],
+  ["/catalog/rsd_dev_gold/dim_route", "dim_route"],
+  ["/quality", "Calidad"],
+  ["/explorer", "Explorador"],
+  ["/admin", "Administración"],
+] as const;
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const [path, heading] of pages) {
+    test(`${path} meets automated accessibility checks in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      if (["/network", "/routes/101", "/stops/PB20"].includes(path)) {
+        await expect(page.getByRole("button", { name: "Acercar mapa" })).toBeVisible();
+        await expect(page.getByText("Cargando mapa…")).toBeHidden();
+      }
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+}
+
+test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("link", { name: "Saltar al contenido" });
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS("outline-width", "2px");
+  await page.keyboard.press("Enter");
+  const main = page.getByRole("main");
+  await expect(main).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
+  const data = main.getByRole("table", { name: "Datos del gráfico de actividad por barrido" });
+  await expect(data.getByRole("columnheader", { name: "Cambios" })).toHaveCount(1);
+  await expect(data.getByRole("columnheader", { name: "Errores" })).toHaveCount(1);
+  await expect(data.getByRole("cell", { name: "2", exact: true })).toHaveCount(1);
+});
+
+test("opens the mobile navigation with the keyboard and restores focus on Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/routes");
+  const trigger = page.getByRole("button", { name: "Abrir o fijar el menú de navegación" });
+  await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+  await trigger.press("Enter");
+  const menu = page.getByRole("dialog", { name: "Menú de navegación" });
+  await expect(menu.getByRole("link", { name: "Recorridos" })).toHaveAttribute("aria-current", "page");
+  const close = menu.getByRole("button", { name: "Cerrar menú" });
+  await expect(close).toBeVisible();
+  await expect.poll(() => menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(menu).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test("keeps stop controls and transfer links independently reachable by keyboard", async ({ page }) => {
+  await page.goto("/routes/101");
+  await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  const stop = page.getByRole("button", { name: /Plaza de Maipú/ });
+  await stop.press("Enter");
+  await expect(stop).toBeFocused();
+  await expect(stop).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Ficha de Plaza de Maipú" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Combinación con recorrido 102" })).toBeFocused();
+  const slider = page.getByRole("slider", { name: "Posición en el recorrido" });
+  await slider.press("End");
+  await expect(slider).toHaveValue("1000");
+  await expect(slider).toHaveAttribute("aria-valuetext", /km de .* km/);
+});

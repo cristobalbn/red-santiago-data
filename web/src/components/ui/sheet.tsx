@@ -70,9 +70,8 @@ function SheetContent({
               />
             }
           >
-            <XIcon
-            />
-            <span className="sr-only">Close</span>
+            <XIcon aria-hidden />
+            <span className="sr-only">Cerrar menú</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

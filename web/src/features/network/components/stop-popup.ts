@@ -41,7 +41,8 @@ export async function stopPopup(code: string, currentRoute?: string): Promise<HT
   const page = document.createElement("a");
   page.href = `/stops/${encodeURIComponent(stop.code)}`;
   page.textContent = "Ver paradero →";
-  page.className = "w-fit text-xs font-medium underline underline-offset-2 hover:opacity-80";
+  page.setAttribute("aria-label", `Ver paradero ${stop.name ?? stop.code}`);
+  page.className = "inline-flex min-h-6 w-fit items-center text-xs font-medium underline underline-offset-2 hover:opacity-80";
   root.append(page);
 
   const list = document.createElement("div");
@@ -51,12 +52,13 @@ export async function stopPopup(code: string, currentRoute?: string): Promise<HT
     const link = document.createElement("a");
     link.href = `/routes/${encodeURIComponent(route.code)}`;
     link.textContent = route.code;
+    link.setAttribute("aria-label", `Recorrido ${route.code}`);
     link.title = stop.routes
       .filter((r) => r.code === route.code)
       .map((r) => `${r.direction === "ida" ? "Ida" : "Regreso"} → ${r.destination ?? "—"}`)
       .join("\n");
     link.className =
-      "rounded-md border px-1.5 py-0.5 font-mono text-xs font-semibold hover:bg-white hover:text-black" +
+      "inline-flex min-h-6 min-w-6 items-center rounded-md border px-1.5 font-mono text-xs font-semibold hover:bg-white hover:text-black" +
       (route.code === currentRoute ? " border-white bg-white text-black" : " border-white/20");
     link.style.borderLeft = `3px solid ${route.color ?? "#8a8a8a"}`;
     list.append(link);
