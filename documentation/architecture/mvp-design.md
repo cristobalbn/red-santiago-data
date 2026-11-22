@@ -3,6 +3,23 @@
 > Estado: **validado** (RDS, hosting en Lambda, Step Functions en fase 4) · Fecha: 2026-11-21 · Región: **us-east-2**
 > Leyenda: ✅ confirmado · 💡 recomendación (requiere validación) · ❓ pendiente de verificar
 
+> **Actualización 2026-11-22 (decisiones 017 y 018).** Step Functions se adelantó: la cadena diaria ya no tiene pasos manuales y la web no tiene botón de sincronización.
+>
+> ```
+> 04:00  EventBridge Scheduler ─► planner ─► SQS FIFO ─► fetcher ─► Bronze (S3)
+> 04:30  EventBridge Scheduler ─► Step Functions "daily-pipeline"
+>          CloseRun (finalizer) ── cada 5 min hasta que el barrido termine ──┐
+>          ¿cambió algún recorrido? ─ sí ─► Glue bronze→silver (.sync) ─► dbt Gold (Lambda contenedor)
+>          └────────────────────────── no ─────────────────────────────────┴─► Publish (publisher)
+>
+> Capa de servicio (S3, la lee la web con caché):
+>   serving/runs.json            ejecuciones cerradas            (finalizer)
+>   serving/network/*.json       red vigente: recorridos, paraderos, horarios, trazados (publisher)
+>   ops/data_quality/*.json      resultados de los tests de dbt   (dbt)
+> ```
+>
+> PostgreSQL (RDS) queda solo para datos transaccionales: usuarios, roles y auditoría. Lanzar a mano: `make pipeline-run` (`FORCE=1` reconstruye aunque no haya cambios) o `make pipeline-publish`.
+
 ## 0. Contexto y restricciones
 
 | Tema | Valor |
