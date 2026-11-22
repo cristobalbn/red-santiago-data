@@ -349,6 +349,10 @@ output "routes_queue_url" {
   value = aws_sqs_queue.routes.url
 }
 
+output "dlq_name" {
+  value = aws_sqs_queue.dlq.name
+}
+
 output "dlq_url" {
   value = aws_sqs_queue.dlq.url
 }
