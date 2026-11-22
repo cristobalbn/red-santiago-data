@@ -153,8 +153,8 @@ data "aws_iam_policy_document" "publisher" {
     ]
   }
   statement {
-    sid       = "ReadLake"
-    actions   = ["s3:GetObject"]
+    sid     = "ReadLake"
+    actions = ["s3:GetObject"]
     resources = [
       "${var.data_lake_bucket_arn}/silver/*",
       "${var.data_lake_bucket_arn}/gold/*",
