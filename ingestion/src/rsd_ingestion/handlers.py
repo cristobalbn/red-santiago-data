@@ -5,6 +5,11 @@ planner (EventBridge Scheduler, daily 04:00 America/Santiago):
     enqueues one message per route in an SQS FIFO queue (single group, so
     messages are processed strictly one batch at a time).
 
+finalizer (Step Functions, after the sweep):
+    closes finished runs and publishes serving/runs.json for the web
+    (see runs.py). Reports whether the newest run is done and how many
+    routes changed, so the orchestration knows whether to rebuild Silver/Gold.
+
 fetcher (SQS FIFO event source):
     processes each message with `process_route`. Route-level failures are
     recorded and NOT retried (to avoid hammering the API); only unexpected
@@ -25,6 +30,7 @@ from zoneinfo import ZoneInfo
 from . import bronze
 from .redcl import CircuitOpenError, RedClClient
 from .redcl.contracts import validate_route_codes
+from .runs import finalize_runs
 from .storage import ObjectStore, S3Store
 from .sweep import RUNS_PREFIX, SERVICES_PREFIX, RouteResult, RouteStatus, process_route
 
@@ -151,3 +157,8 @@ def planner_handler(event: dict, context: Any) -> dict:
 def fetcher_handler(event: dict, context: Any) -> dict:
     store, _ = _aws()
     return fetch_batch(_client, store, event.get("Records", []))
+
+
+def finalizer_handler(event: dict, context: Any) -> dict:
+    store, _ = _aws()
+    return finalize_runs(store)

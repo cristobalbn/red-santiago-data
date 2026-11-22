@@ -1,0 +1,137 @@
+"""Closing sweep runs and publishing their summary for the web.
+
+The planner writes a run record with status "enqueued" and the fetcher writes
+one result per route. Nothing marks the run as finished, so `finalize_runs`
+does it: it derives the outcome from the results, rewrites the run record with
+the final status and statistics, and publishes `serving/runs.json`, the file
+the web reads (newest first). It is called by the orchestration after each
+sweep; it is idempotent and cheap to call again.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from .storage import ObjectStore
+from .sweep import RUNS_PREFIX
+
+RESULTS_PREFIX = "ops/route_results"
+SERVING_RUNS_KEY = "serving/runs.json"
+STALE_AFTER = timedelta(hours=2)
+TERMINAL = {"succeeded", "failed", "aborted"}
+ERROR_STATUSES = ("contract_error", "fetch_error")
+SERVING_LIMIT = 90
+
+
+@dataclass
+class Derived:
+    status: str
+    stats: dict
+    error: str | None
+
+
+def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) -> Derived:
+    """Outcome of a run from its record and route results (mirrors the web's former logic)."""
+    counts = Counter(result.get("status") for result in results)
+    enqueued = record.get("routes_enqueued", record["routes_listed"])
+    failed = sorted(
+        (
+            {"code": r["code"], "status": r["status"], "detail": r.get("detail")}
+            for r in results
+            if r.get("status") in ERROR_STATUSES
+        ),
+        key=lambda r: r["code"],
+    )
+    stats = {
+        "routesListed": record["routes_listed"],
+        "routesEnqueued": enqueued,
+        "routesProcessed": len(results),
+        "new": counts["new"],
+        "changed": counts["changed"],
+        "unchanged": counts["unchanged"],
+        "contractErrors": counts["contract_error"],
+        "fetchErrors": counts["fetch_error"],
+        "routesAdded": record.get("routes_added", []),
+        "routesRemoved": record.get("routes_removed", []),
+        "failedRoutes": failed,
+    }
+    if aborted:
+        return Derived("aborted", stats, "Barrido detenido por fallos consecutivos de la API")
+    if len(results) >= enqueued:
+        errors = len(failed)
+        status = "failed" if errors and errors == len(results) else "succeeded"
+        return Derived(status, stats, f"{errors} recorrido(s) con error" if errors else None)
+    started = datetime.fromisoformat(record["started_at"])
+    if now - started > STALE_AFTER:
+        return Derived(
+            "failed", stats, f"Incompleto: {len(results)} de {enqueued} recorridos procesados"
+        )
+    return Derived("running", stats, None)
+
+
+def _trigger(record: dict) -> str:
+    enqueued = record.get("routes_enqueued")
+    return "manual" if enqueued is not None and enqueued < record["routes_listed"] else "schedule"
+
+
+def finalize_runs(store: ObjectStore, now: datetime | None = None) -> dict:
+    """Close finished runs, publish serving/runs.json and report on the newest run."""
+    now = now or datetime.now(UTC)
+    runs: list[dict] = []
+    for key, _ in store.list(f"{RUNS_PREFIX}/"):
+        if not key.endswith(".json"):
+            continue
+        body = store.get(key)
+        if body is None:
+            continue
+        record = json.loads(body)
+        if record.get("status") not in TERMINAL:
+            day = record.get("fetched_date") or record["started_at"][:10]
+            objects = store.list(f"{RESULTS_PREFIX}/run_date={day}/run_id={record['run_id']}/")
+            aborted = any(k.endswith("/_ABORTED") for k, _ in objects)
+            results = [json.loads(store.get(k) or b"{}") for k, _ in objects if k.endswith(".json")]
+            derived = derive_run(record, results, aborted, now)
+            record = {
+                **record,
+                "status": derived.status,
+                "stats": derived.stats,
+                "error": derived.error,
+            }
+            if derived.status in TERMINAL:
+                # The run ended when its last route result was written.
+                last_write = max((modified for _, modified in objects), default=now)
+                record["finished_at"] = last_write.isoformat(timespec="seconds")
+                store.put(key, json.dumps(record).encode())
+        runs.append(record)
+
+    runs.sort(key=lambda r: r["started_at"], reverse=True)
+    serving = [
+        {
+            "id": r["run_id"],
+            "pipeline": r.get("pipeline", "redcl_daily_sweep"),
+            "status": r["status"] if r["status"] != "enqueued" else "running",
+            "trigger": _trigger(r),
+            "startedAt": r["started_at"],
+            "finishedAt": r.get("finished_at"),
+            "stats": r.get("stats", {}),
+            "error": r.get("error"),
+        }
+        for r in runs[:SERVING_LIMIT]
+    ]
+    store.put(
+        SERVING_RUNS_KEY,
+        json.dumps({"generatedAt": now.isoformat(timespec="seconds"), "runs": serving}).encode(),
+    )
+
+    latest = serving[0] if serving else None
+    stats = latest["stats"] if latest else {}
+    return {
+        "runId": latest["id"] if latest else None,
+        "status": latest["status"] if latest else None,
+        "done": latest is None or latest["status"] in TERMINAL,
+        "changed": stats.get("new", 0) + stats.get("changed", 0),
+        "runs": len(serving),
+    }
