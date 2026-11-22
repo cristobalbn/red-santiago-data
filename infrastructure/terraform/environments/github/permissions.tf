@@ -177,10 +177,18 @@ data "aws_iam_policy_document" "deploy" {
         }
       },
       {
+        # Terraform polls GetDistribution after deletion, when resource tags
+        # no longer exist. It needs the service's not-found response.
+        Sid      = "ReadDistributionDuringDeletion"
+        Effect   = "Allow"
+        Action   = "cloudfront:GetDistribution"
+        Resource = "${local.cloudfront}:distribution/*"
+      },
+      {
         Sid    = "ManageProjectDistributions"
         Effect = "Allow"
         Action = [
-          "cloudfront:DeleteDistribution", "cloudfront:GetDistribution", "cloudfront:GetDistributionConfig",
+          "cloudfront:DeleteDistribution", "cloudfront:GetDistributionConfig",
           "cloudfront:ListTagsForResource", "cloudfront:UpdateDistribution",
         ]
         Resource = "${local.cloudfront}:distribution/*"
