@@ -8,6 +8,7 @@ if (process.env.NODE_ENV !== "production") config({ path: "../.env", quiet: true
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  devIndicators: false,
   partialPrefetching: true,
   turbopack: {
     rules: {
