@@ -1,7 +1,8 @@
 import "server-only";
 
+import { requireUser } from "@/server/auth/session";
+
 import { asc } from "drizzle-orm";
-import { connection } from "next/server";
 
 import { listRecentRuns, type RunRow } from "@/features/pipelines/server/queries";
 import { db } from "@/server/db/client";
@@ -14,7 +15,7 @@ export type SourceOverview = {
 };
 
 export async function listSourcesOverview(): Promise<SourceOverview[]> {
-  await connection();
+  await requireUser();
   const sources = await db().select().from(dataSources).orderBy(asc(dataSources.name));
   return Promise.all(
     sources.map(async (source) => {

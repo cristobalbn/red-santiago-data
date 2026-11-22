@@ -1,5 +1,9 @@
 "use server";
 
+import { PERMISSIONS } from "@/server/auth/permissions";
+import { ForbiddenError, requirePermission } from "@/server/auth/session";
+import { db } from "@/server/db/client";
+import { auditLogs } from "@/server/db/schema";
 import { AthenaQueryError, type QueryResult, runQuery } from "@/server/integrations/athena";
 
 import { checkReadOnlySql, estimateCostUsd, MAX_ROWS } from "./sql";
@@ -9,14 +13,27 @@ export type ExplorerState =
   | { status: "error"; sql: string; message: string }
   | { status: "ok"; sql: string; result: QueryResult; costUsd: number };
 
-// TODO(auth): restrict to users with the "explorer:query" permission once Cognito is wired.
 export async function runQueryAction(_prev: ExplorerState, formData: FormData): Promise<ExplorerState> {
   const sql = String(formData.get("sql") ?? "");
+  let userId: string;
+  try {
+    userId = (await requirePermission(PERMISSIONS.query)).id;
+  } catch (error) {
+    if (error instanceof ForbiddenError) return { status: "error", sql, message: "No tienes permiso para ejecutar consultas." };
+    throw error;
+  }
   const check = checkReadOnlySql(sql);
   if (!check.ok) return { status: "error", sql, message: check.error };
 
   try {
     const result = await runQuery(check.sql, MAX_ROWS);
+    await db().insert(auditLogs).values({
+      userId,
+      action: "explorer.query",
+      entity: "athena",
+      entityId: result.queryId,
+      metadata: { sql: check.sql.slice(0, 2000), bytesScanned: result.bytesScanned },
+    });
     return {
       status: "ok",
       sql,

@@ -117,8 +117,8 @@ data "aws_iam_policy_document" "glue_job" {
     ]
   }
   statement {
-    sid       = "WriteSilver"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    sid     = "WriteSilver"
+    actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     # "silver*" also covers the "silver_$folder$" marker Hadoop writes when overwriting tables.
     resources = ["${var.data_lake_bucket_arn}/silver*"]
   }

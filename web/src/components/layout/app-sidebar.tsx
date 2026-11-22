@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusFront } from "lucide-react";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import {
   Sidebar,
@@ -49,7 +49,7 @@ function ActiveNavGroups() {
   return <NavGroups pathname={usePathname()} />;
 }
 
-export function AppSidebar() {
+export function AppSidebar({ footer }: { footer?: ReactNode }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -75,11 +75,7 @@ export function AppSidebar() {
         </Suspense>
       </SidebarContent>
 
-      <SidebarFooter>
-        <p className="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          Entorno: desarrollo
-        </p>
-      </SidebarFooter>
+      <SidebarFooter>{footer}</SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

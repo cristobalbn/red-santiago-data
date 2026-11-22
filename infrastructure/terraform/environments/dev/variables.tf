@@ -19,3 +19,9 @@ variable "ingestion_schedule_enabled" {
   type        = bool
   default     = true
 }
+
+variable "admin_email" {
+  description = "Initial platform administrator (set in terraform.tfvars, not committed)"
+  type        = string
+  sensitive   = true
+}

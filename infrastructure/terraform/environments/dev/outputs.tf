@@ -19,3 +19,17 @@ output "processing" {
     athena_workgroup = module.processing.athena_workgroup
   }
 }
+
+output "auth" {
+  value = {
+    user_pool_id = module.auth.user_pool_id
+    client_id    = module.auth.client_id
+    issuer       = module.auth.issuer
+    domain       = module.auth.domain
+  }
+}
+
+output "auth_client_secret" {
+  value     = module.auth.client_secret
+  sensitive = true
+}

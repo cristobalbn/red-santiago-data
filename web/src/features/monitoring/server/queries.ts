@@ -1,6 +1,7 @@
 import "server-only";
 
-import { connection } from "next/server";
+import { requireUser } from "@/server/auth/session";
+
 
 import { listRecentRuns, type RunRow } from "@/features/pipelines/server/queries";
 import { getJobRuns } from "@/server/integrations/glue";
@@ -19,7 +20,7 @@ export type MonitoringSnapshot = {
 
 /** AWS signals are fetched live; if AWS is unreachable the DB part still renders. */
 export async function getMonitoringSnapshot(): Promise<MonitoringSnapshot> {
-  await connection();
+  await requireUser();
   const [queue, dlq, glue, runs] = await Promise.allSettled([
     getQueueDepth(platformResources.routesQueue),
     getQueueDepth(platformResources.routesDlq),

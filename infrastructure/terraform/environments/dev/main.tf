@@ -55,3 +55,11 @@ module "processing" {
   data_lake_bucket_arn = module.data_lake.bucket_arn
   processing_src_dir   = "${path.root}/../../../../processing/src"
 }
+
+module "auth" {
+  source        = "../../modules/auth"
+  name_prefix   = "rsd-${var.environment}"
+  admin_email   = var.admin_email
+  callback_urls = ["http://localhost:3000/api/auth/callback"]
+  logout_urls   = ["http://localhost:3000/"]
+}

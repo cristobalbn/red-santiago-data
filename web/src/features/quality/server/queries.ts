@@ -1,7 +1,8 @@
 import "server-only";
 
+import { requireUser } from "@/server/auth/session";
+
 import { desc, eq, sql } from "drizzle-orm";
-import { connection } from "next/server";
 
 import { db } from "@/server/db/client";
 import { dataQualityResults } from "@/server/db/schema";
@@ -15,7 +16,7 @@ export type LatestQuality = {
 } | null;
 
 export async function getLatestQuality(): Promise<LatestQuality> {
-  await connection();
+  await requireUser();
   const [latest] = await db()
     .select({ invocationId: dataQualityResults.invocationId, checkedAt: dataQualityResults.checkedAt })
     .from(dataQualityResults)
@@ -34,7 +35,7 @@ export async function getLatestQuality(): Promise<LatestQuality> {
 export type QualityTrendPoint = { checkedAt: Date; total: number; passed: number; failed: number };
 
 export async function getQualityTrend(limit = 30): Promise<QualityTrendPoint[]> {
-  await connection();
+  await requireUser();
   const rows = await db()
     .select({
       checkedAt: sql<Date>`max(${dataQualityResults.checkedAt})`.mapWith((value) => new Date(value)),

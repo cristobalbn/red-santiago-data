@@ -7,6 +7,13 @@ const schema = z.object({
   AWS_REGION: z.literal("us-east-2").default("us-east-2"),
   DATA_LAKE_BUCKET: z.string().regex(/^[a-z0-9.-]{3,63}$/),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(2),
+  APP_URL: z.url().default("http://localhost:3000"),
+  AUTH_ISSUER: z.url(),
+  AUTH_DOMAIN: z.url(),
+  AUTH_CLIENT_ID: z.string().min(1),
+  AUTH_CLIENT_SECRET: z.string().min(1),
+  AUTH_SESSION_SECRET: z.string().min(32),
+  BOOTSTRAP_ADMIN_EMAIL: z.email().optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

@@ -38,6 +38,7 @@ override.tf
 override.tf.json
 *_override.tf
 *.auto.tfvars
+terraform.tfvars
 
 # OS / editor
 .DS_Store

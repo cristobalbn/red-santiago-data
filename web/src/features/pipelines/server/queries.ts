@@ -1,7 +1,8 @@
 import "server-only";
 
+import { requireUser } from "@/server/auth/session";
+
 import { desc, eq } from "drizzle-orm";
-import { connection } from "next/server";
 
 import { db } from "@/server/db/client";
 import { pipelineRuns, pipelines } from "@/server/db/schema";
@@ -23,7 +24,7 @@ export async function listRecentRuns(
   limit = 30,
   filter: { dataSourceId?: string } = {},
 ): Promise<RunRow[]> {
-  await connection(); // request-time data: never prerender
+  await requireUser();
   const rows = await db()
     .select({
       id: pipelineRuns.id,
@@ -51,7 +52,7 @@ export type OverviewStats = {
 };
 
 export async function getOverviewStats(): Promise<OverviewStats> {
-  await connection(); // must precede `new Date()` so it is evaluated per request
+  await requireUser(); // request-time: must precede `new Date()`
   const now = new Date();
   const runs = await listRecentRuns(60);
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
