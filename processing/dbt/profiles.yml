@@ -1,0 +1,15 @@
+# No secrets here: credentials come from the AWS CLI session (`aws login`).
+rsd:
+  target: dev
+  outputs:
+    dev:
+      type: athena
+      region_name: us-east-2
+      database: awsdatacatalog
+      schema: rsd_dev_gold
+      work_group: rsd-dev
+      s3_staging_dir: "s3://rsd-dev-datalake-{{ env_var('AWS_ACCOUNT_ID', '000000000000') }}/athena-results/dbt/"
+      s3_data_dir: "s3://rsd-dev-datalake-{{ env_var('AWS_ACCOUNT_ID', '000000000000') }}/gold/"
+      s3_data_naming: schema_table
+      threads: 2
+      num_retries: 1

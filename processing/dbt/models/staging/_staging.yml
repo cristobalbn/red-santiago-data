@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: stg_route_versions
+    description: Una fila por versión de recorrido, con huellas (hash) de paraderos, trazado y horarios.
+    columns:
+      - name: content_hash
+        data_tests: [not_null]
+      - name: stops_fingerprint
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [route_code, content_hash]

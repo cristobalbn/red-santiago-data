@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: silver
+    schema: rsd_dev_silver
+    description: Tablas Silver generadas por el job de Glue bronze_to_silver (todas las versiones).
+    tables:
+      - name: routes
+      - name: route_directions
+      - name: route_stops
+      - name: route_shapes
+      - name: schedules

@@ -5,7 +5,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := C:/PROGRA~1/Git/bin/bash.exe
 endif
 .SHELLFLAGS := -ec
-.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws tf-init tf-plan tf-apply tf-fmt
+.PHONY: help env db-up db-down db-logs db-psql db-reset ingest-test ingest-lint ingest-sample ingest-build processing-test silver-aws gold-build tf-init tf-plan tf-apply tf-fmt
 
 help: ## Lista las tareas disponibles
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -43,6 +43,9 @@ processing-test: ## Tests y lint de las transformaciones (sin Spark)
 
 silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 	aws glue start-job-run --job-name rsd-dev-bronze-to-silver --query JobRunId --output text
+
+gold-build: ## Construye y testea Gold con dbt sobre Athena (requiere aws login)
+	cd processing/dbt && uv run dbt build --profiles-dir .
 
 TF_DEV := infrastructure/terraform/environments/dev
 
