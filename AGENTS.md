@@ -12,7 +12,7 @@ Diseño vigente: `documentation/architecture/mvp-design.md`. Decisiones: `docume
 2. **Región única: `us-east-2`.** La cuenta deniega las demás regiones.
 3. **Respeto a las APIs de red.cl** (no son nuestras): como máximo 1 request cada 3 s, sin paralelismo, User-Agent identificable, backoff ante 429/5xx y corte tras errores consecutivos. En desarrollo y tests usa los fixtures guardados, nunca la API en vivo.
 4. **Avance incremental:** primero bases sólidas, después funcionalidad de a poco. No implementes funcionalidades que no se hayan decidido.
-5. **Sin secretos en el repo.** Configuración en `.env` (ignorado) o en SSM Parameter Store. Credenciales AWS solo vía `aws login` (temporales).
+5. **Sin secretos en el repo.** Configuración en `.env` (ignorado) o en SSM Parameter Store. Acceso local a AWS solo con `aws login`. El workflow manual de despliegue desde `main` usa credenciales temporales vía OIDC.
 
 ## Stack
 - Datos: Python 3.13 + `uv`, AWS Lambda, SQS FIFO, EventBridge Scheduler, S3, Glue (PySpark), Glue Data Catalog, Athena, dbt Core (dbt-athena).

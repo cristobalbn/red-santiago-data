@@ -1,0 +1,98 @@
+name: Dev web session
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Web session operation
+        type: choice
+        options: [start, stop]
+        default: start
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-web-session
+  cancel-in-progress: false
+
+jobs:
+  web-session:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Require CI for the selected commit
+        if: inputs.operation == 'start'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f event=push -f status=success --jq '.total_count')
+          if [ "$result" -eq 0 ]; then
+            echo "::error::Wait for CI to pass on the selected commit in main."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.DEV_WEB_DEPLOY_ROLE_ARN }}
+          role-session-name: github-${{ github.run_id }}
+          role-duration-seconds: 2700
+
+      - name: Load Terraform configuration
+        run: |
+          admin_email=$(aws ssm get-parameter --name /rsd/dev/web/BOOTSTRAP_ADMIN_EMAIL \
+            --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$admin_email"
+          printf 'TF_VAR_admin_email=%s\n' "$admin_email" >> "$GITHUB_ENV"
+          terraform -chdir=infrastructure/terraform/environments/dev init \
+            -backend-config=backend.hcl -input=false -lockfile=readonly
+
+      - name: Check the database state
+        if: inputs.operation == 'start'
+        id: database
+        run: |
+          status=$(aws rds describe-db-instances --db-instance-identifier rsd-dev-db \
+            --query 'DBInstances[0].DBInstanceStatus' --output text)
+          printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
+
+      - name: Start session
+        if: inputs.operation == 'start'
+        id: start
+        run: make dev-up
+
+      - name: Verify the web app
+        if: inputs.operation == 'start'
+        id: health
+        run: |
+          url=$(terraform -chdir=infrastructure/terraform/environments/dev output -json web \
+            | jq -er .app_url)
+          curl --fail --silent --show-error --max-time 20 --retry 12 \
+            --retry-delay 10 --retry-max-time 180 --retry-all-errors "$url/api/health"
+          printf 'Web session: %s\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up a failed start from a stopped database
+        if: failure() && (steps.database.outputs.status == 'stopped' || steps.database.outputs.status == 'stopping') && (steps.start.outcome == 'failure' || steps.health.outcome == 'failure')
+        run: make dev-down
+
+      - name: Stop session
+        if: inputs.operation == 'stop'
+        run: make dev-down

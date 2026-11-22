@@ -25,7 +25,7 @@ DEFAULT_BUCKET = "rsd-dev-datalake-000000000000"
 def dataset_of(node: dict[str, Any], nodes: dict[str, Any], sources: dict[str, Any]) -> str:
     """Model/source the test is about: attached node for generic tests,
     first dependency for singular tests."""
-    candidates = [node.get("attached_node")] + node.get("depends_on", {}).get("nodes", [])
+    candidates = [node.get("attached_node"), *node.get("depends_on", {}).get("nodes", [])]
     for unique_id in filter(None, candidates):
         target = nodes.get(unique_id) or sources.get(unique_id)
         if target:

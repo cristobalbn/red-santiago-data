@@ -31,5 +31,15 @@ make db-up    # PostgreSQL local
 make help     # lista todas las tareas
 ```
 
+## Integración continua
+
+GitHub Actions ejecuta [CI](.github/workflows/ci.yml) en cada pull request hacia `main` y en cada push a `main`. Comprueba la ingesta con fixtures, las transformaciones de Silver, el lint, los tipos, los tests y el build de la web, y el formato y la validez de Terraform. El workflow usa los archivos de bloqueo del repositorio e inicializa Terraform con el backend deshabilitado. Corre sin credenciales de AWS ni llamadas a la API de red.cl.
+
+### Despliegue web por sesión
+
+En **Actions → Dev web session**, ejecuta el workflow manual desde `main` con `start` después de que pase CI. El resumen muestra la URL una vez que responde el endpoint de salud. Al terminar, ejecuta `stop` para retirar la capa web y detener RDS. El runner se autentica en AWS vía OIDC, con [un rol limitado a dev](infrastructure/terraform/README.md#habilitar-el-despliegue-desde-github).
+
+Desde el equipo local, los comandos equivalentes son `make dev-up` y `make dev-down`, con `aws login`.
+
 ## Costos
 Diseñado para costar menos de USD 6 al mes en AWS (us-east-2), con todo lo que tiene costo por hora apagado fuera de las sesiones. El detalle está en el [diseño](documentation/architecture/mvp-design.md#10-costos-estimados-us-east-2-lista-de-precios-oficial-al-2026-11-21-antes-de-créditos).

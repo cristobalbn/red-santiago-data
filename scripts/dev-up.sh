@@ -15,6 +15,15 @@ aws sts get-caller-identity --query Account --output text >/dev/null || { echo "
 
 echo "==> Database"
 status=$(aws rds describe-db-instances --db-instance-identifier $DB_ID --query 'DBInstances[0].DBInstanceStatus' --output text)
+for ((attempt=0; attempt<60; attempt++)); do
+  [ "$status" = "stopping" ] || break
+  sleep 5
+  status=$(aws rds describe-db-instances --db-instance-identifier $DB_ID --query 'DBInstances[0].DBInstanceStatus' --output text)
+done
+if [ "$status" = "stopping" ]; then
+  echo "RDS is still stopping. Retry once it is stopped." >&2
+  exit 1
+fi
 if [ "$status" = "stopped" ]; then
   aws rds start-db-instance --db-instance-identifier $DB_ID >/dev/null
   echo "    starting (takes a few minutes)..."
@@ -38,11 +47,16 @@ else
   # ECR tokens ("The stub received bad data"), so `docker login` is not used.
   # ~/.local/bin goes first: Docker Desktop bundles an older copy of the helper
   # that does not support `aws login` credentials.
-  PATH="$HOME/.local/bin:$PATH"
-  [ -x "$HOME/.local/bin/docker-credential-ecr-login.exe" ] || [ -x "$HOME/.local/bin/docker-credential-ecr-login" ]     || { echo "Install amazon-ecr-credential-helper >= 0.13 in ~/.local/bin"; exit 1; }
   tmp_config="$(mktemp -d)"; trap 'rm -rf "$tmp_config"' EXIT
-  printf '{"credHelpers":{"%s":"ecr-login"}}' "${repo%%/*}" > "$tmp_config/config.json"
   DOCKER_CONFIG="$(cygpath -w "$tmp_config" 2>/dev/null || echo "$tmp_config")"; export DOCKER_CONFIG
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    aws ecr get-login-password | docker login --username AWS --password-stdin "${repo%%/*}"
+  else
+    PATH="$HOME/.local/bin:$PATH"
+    [ -x "$HOME/.local/bin/docker-credential-ecr-login.exe" ] || [ -x "$HOME/.local/bin/docker-credential-ecr-login" ] \
+      || { echo "Install amazon-ecr-credential-helper >= 0.13 in ~/.local/bin"; exit 1; }
+    printf '{"credHelpers":{"%s":"ecr-login"}}' "${repo%%/*}" > "$tmp_config/config.json"
+  fi
   # Lambda needs a single-platform Docker v2 manifest: no provenance/SBOM index.
   docker build --platform linux/amd64 --provenance=false --sbom=false -t "$repo:$tag" "$ROOT/web"
   echo "    pushing $repo:$tag"
@@ -52,7 +66,11 @@ fi
 
 echo "==> Web layer (NAT instance, Lambda, CloudFront)"
 printf 'web_enabled   = true\nweb_image_tag = "%s"\n' "$tag" > "$SESSION_VARS"
-terraform -chdir="$TF_DIR" apply -auto-approve -input=false
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  bash "$ROOT/scripts/apply-web-session.sh" "$TF_DIR"
+else
+  terraform -chdir="$TF_DIR" apply -auto-approve -input=false
+fi
 
 url=$(terraform -chdir="$TF_DIR" output -json web | python -c "import json,sys;sys.stdout.write(json.load(sys.stdin)['app_url'] or '')")
 echo

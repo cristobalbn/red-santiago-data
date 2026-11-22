@@ -254,6 +254,7 @@ resource "aws_security_group" "nat" {
   name        = "${var.name_prefix}-nat"
   description = "NAT instance: forwards traffic from the VPC"
   vpc_id      = var.vpc_id
+  tags        = { Name = "${var.name_prefix}-nat" }
   ingress {
     from_port   = 0
     to_port     = 0

@@ -13,10 +13,18 @@ export AWS_REGION=us-east-2 AWS_PAGER=""
 echo "==> Web layer: removing NAT instance, Lambda and CloudFront"
 tag=$(sed -n 's/^web_image_tag *= *"\(.*\)"/\1/p' "$SESSION_VARS" 2>/dev/null || true)
 printf 'web_enabled   = false\nweb_image_tag = "%s"\n' "$tag" > "$SESSION_VARS"
-terraform -chdir="$TF_DIR" apply -auto-approve -input=false
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  bash "$ROOT/scripts/apply-web-session.sh" "$TF_DIR"
+else
+  terraform -chdir="$TF_DIR" apply -auto-approve -input=false
+fi
 
 echo "==> Database"
 status=$(aws rds describe-db-instances --db-instance-identifier $DB_ID --query 'DBInstances[0].DBInstanceStatus' --output text)
+if [ "$status" = "starting" ]; then
+  aws rds wait db-instance-available --db-instance-identifier $DB_ID
+  status=available
+fi
 if [ "$status" = "available" ]; then
   aws rds stop-db-instance --db-instance-identifier $DB_ID >/dev/null
   echo "    stopping"
@@ -28,3 +36,7 @@ echo "==> Check: hourly-billed resources still running"
 ec2=$(aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running Name=tag:Project,Values=red-santiago-data --query 'length(Reservations[].Instances[])' --output text)
 cf=$(aws cloudfront list-distributions --query "length(DistributionList.Items[?contains(Comment, 'rsd-')] || \`[]\`)" --output text)
 echo "    EC2 instances running: $ec2 | CloudFront distributions: $cf (deletion can take ~15 min)"
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  status=$(aws rds describe-db-instances --db-instance-identifier $DB_ID --query 'DBInstances[0].DBInstanceStatus' --output text)
+  [ "$ec2" = "0" ] && [ "$cf" = "0" ] && { [ "$status" = "stopping" ] || [ "$status" = "stopped" ]; }
+fi

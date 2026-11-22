@@ -4,6 +4,7 @@
 |---|---|---|
 | `bootstrap/` | Bucket del estado de Terraform (`rsd-tfstate-<cuenta>`): versionado, cifrado, privado y solo con TLS | Se aplica una vez; su propio estado vive en el mismo bucket |
 | `environments/dev/` | Entorno de desarrollo. Compone los módulos | `dev/terraform.tfstate` |
+| `environments/github/` | Proveedor OIDC y rol de despliegue de GitHub Actions | `github/terraform.tfstate` |
 | `modules/data_lake/` | Bucket del data lake: cifrado, privado, solo TLS y con ciclo de vida (resultados de Athena 7 días, cuarentena 90 días) | — |
 
 El lock del estado usa el lockfile nativo de S3 (`use_lockfile`), sin DynamoDB.
@@ -14,6 +15,21 @@ aws login                     # credenciales temporales
 make tf-plan                  # revisar cambios en dev
 make tf-apply                 # aplicar
 ```
+
+## Habilitar el despliegue desde GitHub
+
+Con dev ya provisionado, inicia sesión local con `aws login`. Aplica la configuración de identidad y registra el ARN como variable de Actions del repositorio.
+
+```bash
+terraform -chdir=infrastructure/terraform/environments/github init -backend-config=../dev/backend.hcl
+terraform -chdir=infrastructure/terraform/environments/github apply
+gh variable set DEV_WEB_DEPLOY_ROLE_ARN --repo cristobalbn/red-santiago-data \
+  --body "$(terraform -chdir=infrastructure/terraform/environments/github output -raw deploy_role_arn)"
+```
+
+La política de confianza fija el sujeto OIDC inmutable del repositorio y de `main`, junto con el nombre del workflow. El rol tiene acceso al estado de dev y los permisos para operar la web por sesión. El workflow revisa el plan antes de aplicarlo y exige que los cambios se limiten a la capa de sesión y al cliente de Cognito. Aplica los cambios de recursos persistentes de dev desde el equipo local.
+
+IAM y STS tienen un costo adicional de USD 0. Los recursos web y RDS se facturan durante la sesión según el uso. [Precios de IAM y STS](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html#iam-introduction-cost).
 
 ## Recrear el bootstrap desde cero (cuenta nueva)
 1. En `bootstrap/`, crea un `backend_override.tf` (está en `.gitignore`) con:
