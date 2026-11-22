@@ -271,7 +271,7 @@ resource "aws_security_group" "nat" {
 resource "aws_instance" "nat" {
   count                       = local.count
   ami                         = data.aws_ssm_parameter.al2023_arm64.value
-  instance_type               = "t4g.nano"
+  instance_type               = "t4g.micro" # smallest type allowed by the AWS Free plan
   subnet_id                   = var.public_subnet_id
   vpc_security_group_ids      = [aws_security_group.nat[0].id]
   associate_public_ip_address = true
