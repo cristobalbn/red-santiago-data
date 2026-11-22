@@ -10,6 +10,7 @@ Environment: DATA_LAKE_BUCKET, ATHENA_WORKGROUP, SILVER_DATABASE, GOLD_DATABASE.
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import os
@@ -21,6 +22,7 @@ from typing import Any
 from rsd_processing.serving import build, queries
 
 TIMEOUT_S = 120
+LISTING_KEY = "bronze/redcl/servicios/latest.json.gz"
 
 
 def _run_query(athena: Any, s3: Any, sql: str, workgroup: str, bucket: str) -> list[dict]:
@@ -63,6 +65,15 @@ def parse_athena_csv(text: str) -> list[dict]:
     ]
 
 
+def listed_routes(s3: Any, bucket: str) -> set[str] | None:
+    """Codes in red.cl's latest route listing (Bronze), or None if unavailable."""
+    try:
+        body = s3.get_object(Bucket=bucket, Key=LISTING_KEY)["Body"].read()
+    except Exception:  # missing listing: do not flag anything as retired
+        return None
+    return set(json.loads(gzip.decompress(body)))
+
+
 def handler(event: dict, context: Any) -> dict:
     import boto3  # provided by the Lambda runtime
 
@@ -80,15 +91,19 @@ def handler(event: dict, context: Any) -> dict:
         data = {name: future.result() for name, future in futures.items()}
 
     built_at = datetime.now(UTC).isoformat(timespec="seconds")
-    documents = build(data, built_at)
+    documents = build(data, built_at, listed_routes(s3, bucket))
 
     def upload(item: tuple[str, Any]) -> None:
         key, value = item
         s3.put_object(
             Bucket=bucket,
             Key=key,
-            Body=json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+            # Stored compressed (stops.json is ~2 MB raw); the web inflates it.
+            Body=gzip.compress(
+                json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            ),
             ContentType="application/json",
+            ContentEncoding="gzip",
             CacheControl="no-cache",
         )
 
@@ -99,5 +114,7 @@ def handler(event: dict, context: Any) -> dict:
     upload((meta_key, documents[meta_key]))
     return {
         "documents": len(documents),
-        **{k: v for k, v in documents[meta_key].items() if k != "builtAt"},
+        "routes": documents[meta_key]["routes"],
+        "stops": documents[meta_key]["stops"],
+        "retired": documents[meta_key]["retired"],
     }

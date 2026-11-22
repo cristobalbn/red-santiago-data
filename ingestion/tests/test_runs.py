@@ -52,6 +52,18 @@ def test_complete_run_succeeds_and_counts_changes():
     assert derived.error == "1 recorrido(s) con error"
 
 
+def test_no_data_is_reported_but_not_an_error():
+    results = [
+        {"code": "F25", "status": "no_data", "detail": "vacío"},
+        {"code": "1", "status": "unchanged"},
+    ]
+    derived = derive_run(record(enqueued=2, listed=2), results, aborted=False, now=NOW)
+    assert derived.status == "succeeded"
+    assert derived.error is None
+    assert derived.stats["noData"] == 1
+    assert derived.stats["failedRoutes"][0]["status"] == "no_data"
+
+
 def test_incomplete_run_is_running_until_stale():
     results = [{"code": "101", "status": "new"}]
     assert derive_run(record(), results, False, NOW).status == "running"

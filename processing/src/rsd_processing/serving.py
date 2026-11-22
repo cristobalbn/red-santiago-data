@@ -155,8 +155,14 @@ def route_sort_key(code: str) -> tuple[int, str]:
 # ------------------------------------------------------------------ assembly
 
 
-def build(data: dict[str, list[Row]], built_at: str) -> dict[str, Any]:
-    """Turn the query results into the serving documents (path -> JSON value)."""
+def build(
+    data: dict[str, list[Row]], built_at: str, listed: set[str] | None = None
+) -> dict[str, Any]:
+    """Turn the query results into the serving documents (path -> JSON value).
+
+    `listed` is the latest red.cl route listing: a current route missing from it
+    was retired (red.cl stopped publishing it) and is flagged `listed: false`.
+    """
     routes = [
         r for r in unique_by(data["routes"], lambda r: r["route_code"] or "") if r["route_code"]
     ]
@@ -279,6 +285,7 @@ def build(data: dict[str, list[Row]], built_at: str) -> dict[str, Any]:
             "validFrom": r["valid_from"],
             "firstSeen": r["first_seen"],
             "versionCount": to_int(r["version_count"]) or 1,
+            "listed": listed is None or code in listed,
         }
         summaries.append(summary)
         documents[f"{PREFIX}/route/{code}.json"] = {
@@ -309,5 +316,6 @@ def build(data: dict[str, list[Row]], built_at: str) -> dict[str, Any]:
         "routes": len(summaries),
         "stops": len(stops),
         "meters": sum(d["meters"] for items in directions.values() for d in items),
+        "retired": [s["code"] for s in summaries if not s["listed"]],
     }
     return documents

@@ -12,11 +12,13 @@ import { listSourcesOverview, type SourceOverview } from "../server/queries";
 const PROBLEM_LABEL: Record<string, string> = {
   contract_error: "Contrato",
   fetch_error: "Descarga",
+  no_data: "Sin datos publicados",
 };
 
 function SourceSection({ overview }: { overview: SourceOverview }) {
   const { source, lastRun, recentRuns } = overview;
   const problems = lastRun?.stats.failedRoutes ?? [];
+  const errorCount = problems.filter((p) => p.status !== "no_data").length;
 
   return (
     <section aria-labelledby={`source-${source.key}`} className="flex flex-col gap-3">
@@ -74,7 +76,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
           title="Recorridos con problemas"
           description="Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze."
           actions={
-            problems.length > 0 ? <StatusPill tone="critical">{formatNumber(problems.length)}</StatusPill> : null
+            errorCount > 0 ? <StatusPill tone="critical">{formatNumber(errorCount)}</StatusPill> : null
           }
         >
           {problems.length === 0 ? (
@@ -96,7 +98,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                   <TableRow key={problem.code}>
                     <TableCell className="font-mono font-medium">{problem.code}</TableCell>
                     <TableCell>
-                      <StatusPill tone="critical">{PROBLEM_LABEL[problem.status] ?? problem.status}</StatusPill>
+                      <StatusPill tone={problem.status === "no_data" ? "neutral" : "critical"}>{PROBLEM_LABEL[problem.status] ?? problem.status}</StatusPill>
                     </TableCell>
                     <TableCell className="whitespace-normal text-muted-foreground">{problem.detail ?? "—"}</TableCell>
                   </TableRow>

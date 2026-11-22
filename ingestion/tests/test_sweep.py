@@ -80,6 +80,12 @@ def test_contract_violation_is_quarantined_not_stored(store, route_101, tmp_path
     assert list(tmp_path.glob("bronze/redcl/_quarantine/recorrido/*/101.json.gz"))
 
 
+def test_empty_payload_is_no_data_not_an_error(store, tmp_path):
+    report = run_sweep(FakeClient(["F25"], {"F25": {}}), store, DAY1)
+    assert statuses(report) == {"F25": RouteStatus.NO_DATA}
+    assert not list((tmp_path / "bronze").rglob("*_quarantine*"))
+
+
 def test_fetch_error_skips_route_and_continues(store, route_101):
     client = FakeClient(["101", "102"], {"102": route_101}, errors={"101": RedClError("HTTP 500")})
     report = run_sweep(client, store, DAY1)

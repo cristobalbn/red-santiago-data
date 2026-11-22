@@ -2,6 +2,8 @@ import "server-only";
 
 import { GetObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 
+import { gunzipSync } from "node:zlib";
+
 import { env } from "@/server/env";
 
 let client: S3Client | undefined;
@@ -74,7 +76,10 @@ export async function getCachedJson<T>(key: string, ttlMs = 5 * 60_000): Promise
       const response = await s3().send(
         new GetObjectCommand({ Bucket: env().DATA_LAKE_BUCKET, Key: key, IfNoneMatch: cached?.etag }),
       );
-      const value = JSON.parse((await response.Body?.transformToString("utf-8")) || "null");
+      // The publisher stores serving files gzip-compressed (Content-Encoding: gzip).
+      const bytes = (await response.Body?.transformToByteArray()) ?? new Uint8Array();
+      const text = new TextDecoder().decode(response.ContentEncoding === "gzip" ? gunzipSync(bytes) : bytes);
+      const value = JSON.parse(text || "null");
       cache.set(key, { value, etag: response.ETag, checkedAt: Date.now() });
       return value as T;
     } catch (error) {

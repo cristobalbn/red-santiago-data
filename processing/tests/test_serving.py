@@ -183,3 +183,11 @@ def test_build_assembles_documents():
 
     meta = docs["serving/network/meta.json"]
     assert meta["routes"] == 1 and meta["stops"] == 2
+    assert meta["retired"] == []
+    assert routes[0]["listed"] is True
+
+
+def test_routes_missing_from_the_listing_are_retired():
+    docs = build(sample(), "2026-11-22T08:00:00+00:00", listed={"999"})
+    assert docs["serving/network/routes.json"]["routes"][0]["listed"] is False
+    assert docs["serving/network/meta.json"]["retired"] == ["101"]
