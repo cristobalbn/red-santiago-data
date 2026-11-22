@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 
 import { type AdminActionState, changeRoleAction, setActiveAction } from "../actions";
 import { ROLE_NAMES } from "../domain";
-import { ActionMessage, NativeSelect } from "./form-parts";
+import { ActionMessage } from "./form-parts";
 
 type Props = { userId: string; email: string; role: string | null; isActive: boolean; isSelf: boolean };
 

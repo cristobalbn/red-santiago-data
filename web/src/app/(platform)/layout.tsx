@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppSidebar, CurrentSection } from "@/components/layout/app-sidebar";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
-import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
   return (
-    <SidebarProvider>
+    // Collapsed to icons by default; it expands on hover and the header button pins it open.
+    <SidebarProvider defaultOpen={false}>
       <AppSidebar
         footer={
           <Suspense fallback={null}>
@@ -15,13 +16,20 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         }
       />
-      <SidebarInset>
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <span className="text-sm text-muted-foreground">Red Santiago Data</span>
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/75 px-4 backdrop-blur-xl backdrop-saturate-150 md:px-8">
+          <SidebarTrigger className="-ml-1" aria-label="Abrir o fijar el menú de navegación" />
+          <span aria-hidden className="h-4 w-px bg-border" />
+          <Suspense fallback={<span className="text-sm text-muted-foreground md:sr-only">Red Santiago Data</span>}>
+            <CurrentSection />
+          </Suspense>
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </header>
-        <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">{children}</main>
+        <div className="mx-auto flex w-full max-w-[88rem] flex-1 flex-col px-4 pt-7 pb-14 md:px-8 md:pt-10">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -1,20 +1,21 @@
-import { ShieldCheck } from "lucide-react";
+import { AlertTriangle, ListChecks, ShieldCheck, XCircle } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
+import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatusPill, type StatusTone } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 import { getLatestQuality, getQualityTrend } from "../server/queries";
 import { QualityTrendChart } from "./quality-trend-chart";
 
-const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  pass: { label: "OK", variant: "default" },
-  warn: { label: "Advertencia", variant: "secondary" },
-  fail: { label: "Falla", variant: "destructive" },
-  error: { label: "Error", variant: "destructive" },
-  skipped: { label: "Omitida", variant: "outline" },
+const STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  pass: { label: "OK", tone: "positive" },
+  warn: { label: "Advertencia", tone: "caution" },
+  fail: { label: "Falla", tone: "critical" },
+  error: { label: "Error", tone: "critical" },
+  skipped: { label: "Omitida", tone: "neutral" },
 };
 
 const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1 });
@@ -34,50 +35,51 @@ export async function QualityOverview() {
       <EmptyState
         icon={ShieldCheck}
         title="Sin resultados de calidad"
-        description="Ejecuta «make gold-build» y luego sincroniza para ver los tests de dbt."
+        description="Aparecerán cuando el pipeline diario construya Gold con dbt por primera vez."
       />
     );
   }
 
   const { summary } = latest;
-  const kpis = [
-    { title: "Cumplimiento", value: percent.format(summary.compliance) },
-    { title: "Reglas evaluadas", value: formatNumber(summary.total) },
-    { title: "Advertencias", value: formatNumber(summary.warnings) },
-    { title: "Fallas", value: formatNumber(summary.failed) },
-  ];
+  const evaluated = `Última evaluación · ${formatDateTime(latest.checkedAt)}`;
 
   return (
     <>
-      <section aria-label="Resumen de calidad" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => (
-          <Card key={kpi.title}>
-            <CardHeader>
-              <CardDescription>Última evaluación · {formatDateTime(latest.checkedAt)}</CardDescription>
-              <CardTitle>{kpi.title}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-semibold tabular-nums">{kpi.value}</CardContent>
-          </Card>
-        ))}
-      </section>
+      <dl aria-label="Resumen de calidad" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          surface="board"
+          icon={ShieldCheck}
+          label="Cumplimiento"
+          value={percent.format(summary.compliance)}
+          hint={evaluated}
+        />
+        <StatTile icon={ListChecks} label="Reglas evaluadas" value={formatNumber(summary.total)} hint={evaluated} />
+        <StatTile
+          icon={AlertTriangle}
+          label="Advertencias"
+          value={formatNumber(summary.warnings)}
+          hint={evaluated}
+        />
+        <StatTile
+          icon={XCircle}
+          label="Fallas"
+          value={formatNumber(summary.failed)}
+          hint={evaluated}
+          alert={summary.failed > 0}
+        />
+      </dl>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tendencia</CardTitle>
-          <CardDescription>Porcentaje de reglas cumplidas por ejecución de dbt.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <QualityTrendChart
-            points={trend.map((point) => ({
-              label: shortDate.format(point.checkedAt),
-              compliance: point.total ? point.passed / point.total : 0,
-              failed: point.failed,
-            }))}
-          />
-        </CardContent>
-      </Card>
+      <Panel id="quality-trend" title="Tendencia" description="Porcentaje de reglas cumplidas por ejecución de dbt.">
+        <QualityTrendChart
+          points={trend.map((point) => ({
+            label: shortDate.format(point.checkedAt),
+            compliance: point.total ? point.passed / point.total : 0,
+            failed: point.failed,
+          }))}
+        />
+      </Panel>
 
-      <div className="rounded-xl border">
+      <Panel id="quality-rules" flush title="Reglas" description="Resultado de cada test en la última evaluación.">
         <Table>
           <TableHeader>
             <TableRow>
@@ -93,21 +95,25 @@ export async function QualityOverview() {
             {latest.results.map((result) => {
               const status = STATUS[result.status] ?? STATUS.skipped;
               return (
-                <TableRow key={result.id}>
+                <TableRow key={result.testId}>
                   <TableCell className="font-mono text-xs">{result.dataset}</TableCell>
                   <TableCell title={result.testName}>{result.rule}</TableCell>
-                  <TableCell className="font-mono text-xs">{result.columnName ?? "—"}</TableCell>
-                  <TableCell>{result.severity}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{result.columnName ?? "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">{result.severity}</TableCell>
                   <TableCell>
-                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <StatusPill tone={status.tone}>{status.label}</StatusPill>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatNumber(result.failingRows)}</TableCell>
+                  <TableCell
+                    className={result.failingRows > 0 ? "text-right font-medium text-destructive tabular-nums" : "text-right tabular-nums"}
+                  >
+                    {formatNumber(result.failingRows)}
+                  </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
-      </div>
+      </Panel>
     </>
   );
 }

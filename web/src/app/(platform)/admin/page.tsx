@@ -29,7 +29,7 @@ export default function AdminPage() {
   return (
     <>
       <PageHeader title="Administración" description="Usuarios, roles y auditoría de la plataforma." />
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <AdminGate />
       </Suspense>
     </>

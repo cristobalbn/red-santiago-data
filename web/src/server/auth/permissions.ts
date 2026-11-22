@@ -17,7 +17,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: Pe
   },
   {
     name: "analyst",
-    description: "Consulta datos y sincroniza ejecuciones.",
+    description: "Consulta datos con el Explorador SQL.",
     permissions: [PERMISSIONS.sync, PERMISSIONS.query],
   },
   {

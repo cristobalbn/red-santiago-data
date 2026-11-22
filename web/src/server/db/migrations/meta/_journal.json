@@ -22,6 +22,20 @@
       "when": 1795311087952,
       "tag": "0002_data_quality_from_dbt",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795321738350,
+      "tag": "0003_network_serving_copy",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795350317263,
+      "tag": "0004_drop_lake_mirrors",
+      "breakpoints": true
     }
   ]
 }

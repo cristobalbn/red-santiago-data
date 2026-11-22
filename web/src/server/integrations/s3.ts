@@ -29,10 +29,13 @@ export async function listObjects(prefix: string): Promise<ObjectInfo[]> {
   return objects;
 }
 
-export async function getJson(key: string): Promise<unknown> {
+export async function getText(key: string): Promise<string> {
   const response = await s3().send(new GetObjectCommand({ Bucket: env().DATA_LAKE_BUCKET, Key: key }));
-  const body = await response.Body?.transformToString("utf-8");
-  return JSON.parse(body ?? "null");
+  return (await response.Body?.transformToString("utf-8")) ?? "";
+}
+
+export async function getJson(key: string): Promise<unknown> {
+  return JSON.parse((await getText(key)) || "null");
 }
 
 
@@ -48,4 +51,47 @@ export async function mapLimit<T, R>(items: T[], limit: number, task: (item: T) 
   });
   await Promise.all(workers);
   return results;
+}
+
+type CacheEntry = { value: unknown; etag: string | undefined; checkedAt: number };
+const cache = new Map<string, CacheEntry>();
+const inflight = new Map<string, Promise<unknown>>();
+
+/**
+ * Reads a JSON object from the data lake with an in-memory cache. Within `ttlMs`
+ * the cached value is returned as is; after that the object is revalidated with
+ * its ETag, so it is only downloaded again when the pipeline rewrote it.
+ * Returns null when the object does not exist.
+ */
+export async function getCachedJson<T>(key: string, ttlMs = 5 * 60_000): Promise<T | null> {
+  const cached = cache.get(key);
+  if (cached && Date.now() - cached.checkedAt < ttlMs) return cached.value as T;
+  const pending = inflight.get(key);
+  if (pending) return pending as Promise<T | null>;
+
+  const load = (async () => {
+    try {
+      const response = await s3().send(
+        new GetObjectCommand({ Bucket: env().DATA_LAKE_BUCKET, Key: key, IfNoneMatch: cached?.etag }),
+      );
+      const value = JSON.parse((await response.Body?.transformToString("utf-8")) || "null");
+      cache.set(key, { value, etag: response.ETag, checkedAt: Date.now() });
+      return value as T;
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (status === 304 && cached) {
+        cached.checkedAt = Date.now();
+        return cached.value as T;
+      }
+      if (status === 404 || (error as { name?: string }).name === "NoSuchKey") {
+        cache.delete(key);
+        return null;
+      }
+      throw error;
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+  inflight.set(key, load);
+  return load;
 }

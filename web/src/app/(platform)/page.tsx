@@ -1,20 +1,23 @@
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { OverviewKpis, OverviewKpisSkeleton } from "@/features/overview/components/overview-kpis";
+import {
+  OverviewActivity,
+  OverviewDashboard,
+  OverviewDashboardSkeleton,
+  OverviewIntro,
+} from "@/features/overview/components/overview-dashboard";
 
 export default function OverviewPage() {
   return (
     <>
-      <PageHeader
-        title="Resumen"
-        description="Estado general de la plataforma de datos de la red de buses de Santiago."
-      />
-      <section aria-label="Indicadores principales" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Suspense fallback={<OverviewKpisSkeleton />}>
-          <OverviewKpis />
+      <OverviewIntro activity={
+        <Suspense fallback={<div className="h-42" />}>
+          <OverviewActivity />
         </Suspense>
-      </section>
+      } />
+      <Suspense fallback={<OverviewDashboardSkeleton />}>
+        <OverviewDashboard />
+      </Suspense>
     </>
   );
 }

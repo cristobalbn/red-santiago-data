@@ -1,0 +1,59 @@
+import type { StopDetail } from "../server/queries";
+
+/**
+ * Builds the DOM content of a map popup for one stop. Text is set with
+ * textContent (never innerHTML), so names coming from the source are inert.
+ */
+export async function stopPopup(code: string, currentRoute?: string): Promise<HTMLElement> {
+  const root = document.createElement("div");
+  root.className = "grid gap-2 text-sm";
+
+  const add = (tag: string, className: string, text: string, parent: HTMLElement = root) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    parent.append(element);
+    return element;
+  };
+
+  let stop: StopDetail | null = null;
+  try {
+    const response = await fetch(`/api/network/stops/${encodeURIComponent(code)}`);
+    if (response.ok) stop = (await response.json()) as StopDetail;
+  } catch {
+    stop = null;
+  }
+
+  if (!stop) {
+    add("p", "font-medium", code);
+    add("p", "text-xs opacity-70", "No se pudo cargar el detalle del paradero.");
+    return root;
+  }
+
+  const header = document.createElement("div");
+  root.append(header);
+  add("p", "font-semibold leading-snug", stop.name ?? stop.code, header);
+  add("p", "text-xs opacity-70", [stop.code, stop.comuna, stop.axis].filter(Boolean).join(" · "), header);
+
+  const routes = [...new Map(stop.routes.map((r) => [r.code, r])).values()];
+  add("p", "text-xs opacity-70", routes.length === 1 ? "1 recorrido pasa por aquí" : `${routes.length} recorridos pasan por aquí`);
+
+  const list = document.createElement("div");
+  list.className = "flex max-h-36 flex-wrap gap-1 overflow-auto";
+  root.append(list);
+  for (const route of routes) {
+    const link = document.createElement("a");
+    link.href = `/routes/${encodeURIComponent(route.code)}`;
+    link.textContent = route.code;
+    link.title = stop.routes
+      .filter((r) => r.code === route.code)
+      .map((r) => `${r.direction === "ida" ? "Ida" : "Regreso"} → ${r.destination ?? "—"}`)
+      .join("\n");
+    link.className =
+      "rounded-md border px-1.5 py-0.5 font-mono text-xs font-semibold hover:bg-white hover:text-black" +
+      (route.code === currentRoute ? " border-white bg-white text-black" : " border-white/20");
+    link.style.borderLeft = `3px solid ${route.color ?? "#8a8a8a"}`;
+    list.append(link);
+  }
+  return root;
+}

@@ -33,8 +33,7 @@ export type QueryResult = {
 
 export class AthenaQueryError extends Error {}
 
-/** Runs a query in the project workgroup and reads back at most `maxRows` rows. */
-export async function runQuery(sql: string, maxRows: number): Promise<QueryResult> {
+async function startQuery(sql: string): Promise<string> {
   const { QueryExecutionId: queryId } = await athena().send(
     new StartQueryExecutionCommand({
       QueryString: sql,
@@ -44,7 +43,11 @@ export async function runQuery(sql: string, maxRows: number): Promise<QueryResul
     }),
   );
   if (!queryId) throw new AthenaQueryError("Athena no devolvió un id de consulta.");
+  return queryId;
+}
 
+/** Polls until the query succeeds; cancels it after the timeout. */
+async function waitForQuery(queryId: string) {
   const deadline = Date.now() + TIMEOUT_MS;
   let delay = 300;
   for (;;) {
@@ -52,24 +55,7 @@ export async function runQuery(sql: string, maxRows: number): Promise<QueryResul
       new GetQueryExecutionCommand({ QueryExecutionId: queryId }),
     );
     const state = execution?.Status?.State;
-    if (state === "SUCCEEDED") {
-      const results = await athena().send(new GetQueryResultsCommand({ QueryExecutionId: queryId, MaxResults: Math.min(maxRows + 1, 1000) }));
-      const columns = (results.ResultSet?.ResultSetMetadata?.ColumnInfo ?? []).map((c) => ({
-        name: c.Name ?? "",
-        type: c.Type ?? "",
-      }));
-      // The first row of a SELECT result holds the column headers.
-      const data = (results.ResultSet?.Rows ?? []).slice(1);
-      const rows = data.slice(0, maxRows).map((row) => (row.Data ?? []).map((cell) => cell.VarCharValue ?? null));
-      return {
-        columns,
-        rows,
-        bytesScanned: execution?.Statistics?.DataScannedInBytes ?? 0,
-        executionMs: execution?.Statistics?.EngineExecutionTimeInMillis ?? 0,
-        queryId,
-        truncated: data.length > maxRows || Boolean(results.NextToken),
-      };
-    }
+    if (state === "SUCCEEDED") return execution;
     if (state === "FAILED" || state === "CANCELLED") {
       throw new AthenaQueryError(execution?.Status?.StateChangeReason ?? `La consulta terminó en estado ${state}.`);
     }
@@ -80,4 +66,28 @@ export async function runQuery(sql: string, maxRows: number): Promise<QueryResul
     await new Promise((resolve) => setTimeout(resolve, delay));
     delay = Math.min(delay * 1.5, 2000);
   }
+}
+
+/** Runs a query in the project workgroup and reads back at most `maxRows` rows. */
+export async function runQuery(sql: string, maxRows: number): Promise<QueryResult> {
+  const queryId = await startQuery(sql);
+  const execution = await waitForQuery(queryId);
+  const results = await athena().send(
+    new GetQueryResultsCommand({ QueryExecutionId: queryId, MaxResults: Math.min(maxRows + 1, 1000) }),
+  );
+  const columns = (results.ResultSet?.ResultSetMetadata?.ColumnInfo ?? []).map((c) => ({
+    name: c.Name ?? "",
+    type: c.Type ?? "",
+  }));
+  // The first row of a SELECT result holds the column headers.
+  const data = (results.ResultSet?.Rows ?? []).slice(1);
+  const rows = data.slice(0, maxRows).map((row) => (row.Data ?? []).map((cell) => cell.VarCharValue ?? null));
+  return {
+    columns,
+    rows,
+    bytesScanned: execution?.Statistics?.DataScannedInBytes ?? 0,
+    executionMs: execution?.Statistics?.EngineExecutionTimeInMillis ?? 0,
+    queryId,
+    truncated: data.length > maxRows || Boolean(results.NextToken),
+  };
 }

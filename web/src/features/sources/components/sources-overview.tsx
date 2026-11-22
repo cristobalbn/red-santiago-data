@@ -1,8 +1,8 @@
 import { Database } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RunStatusBadge } from "@/features/pipelines/components/run-status-badge";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
@@ -14,63 +14,74 @@ const PROBLEM_LABEL: Record<string, string> = {
   fetch_error: "Descarga",
 };
 
-type SourceConfig = { rateLimitSeconds?: number; endpoints?: string[] };
-
-function asConfig(value: unknown): SourceConfig {
-  return value && typeof value === "object" ? (value as SourceConfig) : {};
-}
-
 function SourceSection({ overview }: { overview: SourceOverview }) {
   const { source, lastRun, recentRuns } = overview;
-  const config = asConfig(source.config);
   const problems = lastRun?.stats.failedRoutes ?? [];
 
   return (
-    <section aria-labelledby={`source-${source.key}`} className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle id={`source-${source.key}`}>{source.name}</CardTitle>
-            <Badge variant={source.isEnabled ? "default" : "outline"}>
-              {source.isEnabled ? "Activa" : "Deshabilitada"}
-            </Badge>
+    <section aria-labelledby={`source-${source.key}`} className="flex flex-col gap-3">
+      <div className="board-surface relative overflow-hidden rounded-2xl border border-board-line p-5 text-board-foreground sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1.5">
+            <h2 id={`source-${source.key}`} className="text-xl font-semibold tracking-tight">
+              {source.name}
+            </h2>
+            <p className="max-w-[60ch] text-sm text-board-muted">
+              {source.description}
+            </p>
           </div>
-          <CardDescription>API REST pública, sin autenticación. Consumo respetuoso y sin paralelismo.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-            <dt className="text-muted-foreground">Endpoint base</dt>
-            <dd className="font-mono break-all">{source.baseUrl ?? "—"}</dd>
-            <dt className="text-muted-foreground">Recursos</dt>
-            <dd className="font-mono">{config.endpoints?.join(", ") ?? "—"}</dd>
-            <dt className="text-muted-foreground">Ritmo máximo</dt>
-            <dd>1 llamada cada {config.rateLimitSeconds ?? "?"} s</dd>
-            <dt className="text-muted-foreground">Última ingesta</dt>
-            <dd className="flex items-center gap-2">
-              {lastRun ? (
-                <>
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-board-line bg-board-raised px-2.5 text-xs font-medium">
+            <span
+              aria-hidden
+              className={source.isEnabled ? "status-dot-live size-1.5 rounded-full bg-signal text-signal" : "size-1.5 rounded-full bg-board-muted"}
+            />
+            {source.isEnabled ? "Activa" : "Deshabilitada"}
+          </span>
+        </div>
+        <dl className="mt-6 grid gap-px overflow-hidden rounded-xl border border-board-line bg-board-line sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            { term: "Endpoint base", detail: <span className="font-mono break-all">{source.baseUrl}</span> },
+            { term: "Recursos", detail: <span className="font-mono">{source.endpoints.join(", ")}</span> },
+            { term: "Ritmo máximo", detail: `1 llamada cada ${source.rateLimitSeconds} s` },
+            { term: "Frecuencia", detail: source.schedule },
+            {
+              term: "Última ingesta",
+              detail: lastRun ? (
+                <span className="flex flex-wrap items-center gap-2">
                   {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={lastRun.status} />
-                </>
+                </span>
               ) : (
                 "Sin ejecuciones"
-              )}
-            </dd>
-            <dt className="text-muted-foreground">Recorridos publicados</dt>
-            <dd>{lastRun?.stats.routesListed !== undefined ? formatNumber(lastRun.stats.routesListed) : "—"}</dd>
-          </dl>
-        </CardContent>
-      </Card>
+              ),
+            },
+            {
+              term: "Recorridos publicados",
+              detail: lastRun?.stats.routesListed !== undefined ? formatNumber(lastRun.stats.routesListed) : "—",
+            },
+          ].map(({ term, detail }) => (
+            <div key={term} className="flex min-w-0 flex-col gap-1.5 bg-board-raised/90 p-4">
+              <dt className="text-xs text-board-muted">{term}</dt>
+              <dd className="text-sm">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Recorridos con problemas</CardTitle>
-          <CardDescription>
-            Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <Panel
+          id={`problems-${source.key}`}
+          flush={problems.length > 0}
+          title="Recorridos con problemas"
+          description="Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze."
+          actions={
+            problems.length > 0 ? <StatusPill tone="critical">{formatNumber(problems.length)}</StatusPill> : null
+          }
+        >
           {problems.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Sin problemas en la última ingesta.</p>
+            <p className="flex items-center gap-2 rounded-xl border bg-muted/35 px-3.5 py-3 text-sm text-muted-foreground">
+              <span aria-hidden className="size-1.5 rounded-full bg-positive" />
+              Sin problemas en la última ingesta.
+            </p>
           ) : (
             <Table>
               <TableHeader>
@@ -83,23 +94,19 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
               <TableBody>
                 {problems.map((problem) => (
                   <TableRow key={problem.code}>
-                    <TableCell className="font-mono">{problem.code}</TableCell>
-                    <TableCell>{PROBLEM_LABEL[problem.status] ?? problem.status}</TableCell>
+                    <TableCell className="font-mono font-medium">{problem.code}</TableCell>
+                    <TableCell>
+                      <StatusPill tone="critical">{PROBLEM_LABEL[problem.status] ?? problem.status}</StatusPill>
+                    </TableCell>
                     <TableCell className="whitespace-normal text-muted-foreground">{problem.detail ?? "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </Panel>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Historial de cargas</CardTitle>
-          <CardDescription>Últimas 10 ingestas de esta fuente.</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <Panel id={`history-${source.key}`} flush title="Historial de cargas" description="Últimas 10 ingestas de esta fuente.">
           <Table>
             <TableHeader>
               <TableRow>
@@ -123,15 +130,15 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                   <TableCell className="text-right tabular-nums">
                     {formatNumber((run.stats.new ?? 0) + (run.stats.changed ?? 0))}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
                     {formatDuration(run.startedAt, run.finishedAt)}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </Panel>
+      </div>
     </section>
   );
 }
@@ -143,9 +150,9 @@ export async function SourcesOverview() {
       <EmptyState
         icon={Database}
         title="Sin fuentes registradas"
-        description="Las fuentes se registran al sincronizar los datos por primera vez."
+        description="No hay fuentes configuradas en la plataforma."
       />
     );
   }
-  return sources.map((overview) => <SourceSection key={overview.source.id} overview={overview} />);
+  return sources.map((overview) => <SourceSection key={overview.source.key} overview={overview} />);
 }

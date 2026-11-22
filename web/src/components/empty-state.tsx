@@ -8,13 +8,18 @@ type EmptyStateProps = {
 
 export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) {
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-8 text-center">
-      <div className="flex size-10 items-center justify-center rounded-full bg-muted">
-        <Icon className="size-5 text-muted-foreground" aria-hidden />
+    <div className="relative flex min-h-72 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border border-dashed bg-card/60 p-8 text-center">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] mask-[radial-gradient(ellipse_at_center,black_10%,transparent_65%)] bg-size-[18px_18px]"
+      />
+      <div className="relative flex size-12 items-center justify-center rounded-xl border bg-card shadow-raised">
+        <Icon className="size-5 text-foreground" aria-hidden />
+        <span aria-hidden className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-card bg-identity-accent" />
       </div>
-      <div className="space-y-1">
-        <p className="font-medium">{title}</p>
-        <p className="max-w-sm text-sm text-muted-foreground text-pretty">{description}</p>
+      <div className="relative space-y-1.5">
+        <p className="text-base font-semibold tracking-tight">{title}</p>
+        <p className="max-w-sm text-sm text-pretty text-muted-foreground">{description}</p>
       </div>
     </div>
   );
