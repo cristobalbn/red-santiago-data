@@ -25,9 +25,12 @@ export type ServingRun = {
   error: string | null;
 };
 
+export function readRunsSnapshot() {
+  return getCachedJson<{ generatedAt: string; runs: ServingRun[] }>("serving/runs.json", 60_000);
+}
+
 export async function readRuns(): Promise<ServingRun[]> {
-  const doc = await getCachedJson<{ generatedAt: string; runs: ServingRun[] }>("serving/runs.json", 60_000);
-  return doc?.runs ?? [];
+  return (await readRunsSnapshot())?.runs ?? [];
 }
 
 // ------------------------------------------------------------------ network

@@ -4,13 +4,15 @@ import type { ReactNode } from "react";
 
 import { Panel } from "@/components/dashboard/panel";
 import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RunStatusBadge } from "@/features/pipelines/components/run-status-badge";
-import { getOverviewStats, type RunRow } from "@/features/pipelines/server/queries";
+import type { RunRow } from "@/features/pipelines/server/queries";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { getOverviewStats, runActivity } from "../server/queries";
 import { OverviewActivityChart, type ActivityPoint } from "./overview-activity-chart";
 
 const metricsLayout = "grid gap-3 sm:grid-cols-3";
@@ -20,8 +22,9 @@ function showNumber(value: number | null) {
   return value === null ? "—" : formatNumber(value);
 }
 
-function sumIfAvailable(first: number | undefined, second: number | undefined) {
-  return first === undefined && second === undefined ? null : (first ?? 0) + (second ?? 0);
+function windowHint(value: number | null, hasRecentRuns: boolean, description: string) {
+  if (!hasRecentRuns) return "Sin barridos en los últimos 30 días";
+  return value === null ? "Datos incompletos en los últimos 30 días" : description;
 }
 
 export function OverviewIntro({ activity }: { activity: ReactNode }) {
@@ -159,32 +162,75 @@ function RecentActivity({ runs }: { runs: RunRow[] }) {
 }
 
 export async function OverviewActivity() {
-  const { recentRuns } = await getOverviewStats();
-  const points: ActivityPoint[] = recentRuns.toReversed().map(({ startedAt, stats }) => ({
+  const overview = await getOverviewStats();
+  const points: ActivityPoint[] = (overview?.recentRuns ?? []).toReversed().map(({ startedAt, stats }) => ({
     label: formatDateTime(startedAt),
-    changes: sumIfAvailable(stats.new, stats.changed),
-    errors: sumIfAvailable(stats.fetchErrors, stats.contractErrors),
+    ...runActivity(stats),
   }));
   const hasActivity = points.some(({ changes, errors }) => changes !== null || errors !== null);
 
   return hasActivity ? <OverviewActivityChart points={points} /> : (
     <p className="grid min-h-42 content-center rounded-lg border border-dashed border-activity-line px-4 text-sm text-activity-muted">
-      Sin resultados de barridos para graficar.
+      {overview ? "Sin resultados de barridos para graficar." : "Actividad de barridos no disponible."}
     </p>
   );
 }
 
 export async function OverviewDashboard() {
-  const { recentRuns, routesListed, changesLast30Days, errorsLast30Days } = await getOverviewStats();
+  const overview = await getOverviewStats();
+  if (!overview) {
+    return (
+      <Panel>
+        <p className="pt-5 text-sm text-muted-foreground">Historial de barridos no disponible.</p>
+      </Panel>
+    );
+  }
+  const {
+    recentRuns,
+    routesListed,
+    changesLast30Days,
+    errorsLast30Days,
+    hasRecentRuns,
+    publishedAt,
+    lastCompletedAt,
+    isStale,
+  } = overview;
   const lastRun = recentRuns[0];
   const metrics = [
-    { label: "Recorridos publicados", value: routesListed, hint: "Según el último barrido", icon: Route, alert: false },
-    { label: "Cambios detectados", value: lastRun ? changesLast30Days : null, hint: "Nuevos o modificados en 30 días", icon: GitCompareArrows, alert: false },
-    { label: "Errores de ingesta", value: lastRun ? errorsLast30Days : null, hint: "Recorridos con error en 30 días", icon: AlertTriangle, alert: true },
+    {
+      label: "Recorridos listados",
+      value: routesListed,
+      hint: routesListed === null ? "Conteo no disponible" : "Según el último barrido",
+      icon: Route,
+      alert: false,
+    },
+    {
+      label: "Cambios detectados",
+      value: changesLast30Days,
+      hint: windowHint(changesLast30Days, hasRecentRuns, "Nuevos o modificados en 30 días"),
+      icon: GitCompareArrows,
+      alert: false,
+    },
+    {
+      label: "Errores de ingesta",
+      value: errorsLast30Days,
+      hint: windowHint(errorsLast30Days, hasRecentRuns, "Recorridos con error en 30 días"),
+      icon: AlertTriangle,
+      alert: true,
+    },
   ];
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        {isStale ? <StatusPill tone="caution">Datos desactualizados</StatusPill> : null}
+        {lastCompletedAt ? (
+          <p>Último barrido finalizado: <time dateTime={lastCompletedAt.toISOString()}>{formatDateTime(lastCompletedAt)}</time></p>
+        ) : <p>Sin barridos finalizados.</p>}
+        {publishedAt ? (
+          <p>Historial publicado: <time dateTime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time></p>
+        ) : null}
+      </div>
       <dl aria-label="Indicadores de ingesta" className={metricsLayout}>
         {metrics.map(({ label, value, hint, icon, alert }) => (
           <StatTile
