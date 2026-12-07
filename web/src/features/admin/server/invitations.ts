@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { db } from "@/server/db/client";
+import { type Database, db } from "@/server/db/client";
 import { auditLogs, invitations, roles, userRoles, users } from "@/server/db/schema";
 import { inviteCognitoUser } from "@/server/integrations/cognito";
 
@@ -32,8 +32,13 @@ const sameEmail = (email: string) => eq(sql`lower(${users.email})`, email);
 const audit = (actorId: string, action: string, entity: "user" | "invitation", entityId: string, metadata: object) =>
   ({ userId: actorId, action, entity, entityId, metadata });
 
-async function hasLocalAccount(email: string) {
-  const [user] = await db().select({ id: users.id }).from(users).where(sameEmail(email)).limit(1);
+const HAS_ACCOUNT: InvitationResult = { status: "error", message: "Ese correo ya tiene una cuenta." };
+
+/** Rolls back an intent for an email that turns out to have an account. */
+class AccountExists extends Error {}
+
+async function hasLocalAccount(email: string, reader: Pick<Database, "select"> = db()) {
+  const [user] = await reader.select({ id: users.id }).from(users).where(sameEmail(email)).limit(1);
   return Boolean(user);
 }
 
@@ -125,7 +130,7 @@ async function send(actorId: string, invitation: Invitation): Promise<Invitation
 }
 
 export async function createInvitation(actorId: string, email: string, roleRef: string): Promise<InvitationResult> {
-  if (await hasLocalAccount(email)) return { status: "error", message: "Ese correo ya tiene una cuenta." };
+  if (await hasLocalAccount(email)) return HAS_ACCOUNT;
 
   let invitation: Invitation | null;
   try {
@@ -135,11 +140,15 @@ export async function createInvitation(actorId: string, email: string, roleRef: 
       const [created] = await tx.insert(invitations)
         .values({ email, roleId: role.id, invitedBy: actorId })
         .returning({ id: invitations.id });
+      // Checked again after the insert: it waits for an open invitation of this email to
+      // finish, and the account that one created is visible from here on.
+      if (await hasLocalAccount(email, tx)) throw new AccountExists();
       await tx.insert(auditLogs)
         .values(audit(actorId, "admin.invitation_requested", "invitation", created.id, { role: role.name }));
       return { id: created.id, email, role: role.name, roleId: role.id };
     });
   } catch (error) {
+    if (error instanceof AccountExists) return HAS_ACCOUNT;
     if (isMissingRole(error)) return ROLE_GONE;
     // At most one open invitation per email, also between concurrent requests.
     if (postgresErrorCode(error) !== "23505") throw error;
