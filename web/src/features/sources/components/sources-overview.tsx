@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Panel } from "@/components/dashboard/panel";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { isStale, runOutcome } from "@/features/pipelines/domain";
 import { RunStatusBadge } from "@/features/pipelines/components/run-status-badge";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
 
@@ -17,7 +18,8 @@ const PROBLEM_LABEL: Record<string, string> = {
 };
 
 function SourceSection({ overview }: { overview: SourceOverview }) {
-  const { source, lastRun, recentRuns } = overview;
+  const { source, lastRun, recentRuns, canDiagnose } = overview;
+  const isOutdated = lastRun !== null && isStale(lastRun.finishedAt ?? lastRun.startedAt);
   const problems = lastRun?.stats.failedRoutes ?? [];
   const errorCount = problems.filter((p) => p.status !== "no_data").length;
   const isUnreadable = recentRuns === null;
@@ -51,11 +53,15 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
             { term: "Recursos", detail: <span className="font-mono">{source.endpoints.join(", ")}</span> },
             { term: "Ritmo máximo", detail: `1 llamada cada ${source.rateLimitSeconds} s` },
             { term: "Frecuencia", detail: source.schedule },
+            { term: "Conector", detail: source.connector },
+            { term: "Propietario", detail: source.owner ?? "Sin asignar" },
+            { term: "Disponibilidad de la API", detail: "No se comprueba aparte; solo se ve el resultado de cada ingesta" },
             {
               term: "Última ingesta",
               detail: lastRun ? (
                 <span className="flex flex-wrap items-center gap-2">
-                  {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={lastRun.status} />
+                  {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={runOutcome(lastRun)} />
+                  {isOutdated ? <StatusPill tone="caution">Datos desactualizados</StatusPill> : null}
                 </span>
               ) : isUnreadable ? (
                 "Desconocida: no se pudo leer el historial publicado"
@@ -81,7 +87,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
           id={`problems-${source.key}`}
           flush={problems.length > 0}
           title="Recorridos con problemas"
-          description="Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze."
+          description={`Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze.${canDiagnose ? "" : " El detalle requiere la vista de Monitoreo."}`}
           actions={
             errorCount > 0 ? <StatusPill tone="critical">{formatNumber(errorCount)}</StatusPill> : null
           }
@@ -110,7 +116,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                     <TableCell>
                       <StatusPill tone={problem.status === "no_data" ? "neutral" : "critical"}>{PROBLEM_LABEL[problem.status] ?? problem.status}</StatusPill>
                     </TableCell>
-                    <TableCell className="whitespace-normal text-muted-foreground">{problem.detail ?? "—"}</TableCell>
+                    <TableCell className="whitespace-normal text-muted-foreground">{canDiagnose ? (problem.detail ?? "—") : "Restringido"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -139,7 +145,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                   <TableRow key={run.id}>
                     <TableCell className="whitespace-nowrap">{formatDateTime(run.startedAt)}</TableCell>
                     <TableCell>
-                      <RunStatusBadge status={run.status} />
+                      <RunStatusBadge status={runOutcome(run)} />
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {run.stats.routesProcessed === undefined ? "—" : formatNumber(run.stats.routesProcessed)}

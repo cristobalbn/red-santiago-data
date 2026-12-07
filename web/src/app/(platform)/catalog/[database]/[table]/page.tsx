@@ -8,13 +8,16 @@ import { Panel } from "@/components/dashboard/panel";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getDataset } from "@/features/catalog/server/queries";
+import { DatasetLineage } from "@/features/catalog/components/dataset-lineage";
+import { DatasetQualityPanel } from "@/features/catalog/components/dataset-quality";
+import { getDataset, getDatasetQuality } from "@/features/catalog/server/queries";
 import { formatDateTime } from "@/lib/format";
 
 async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database]/[table]">["params"] }) {
   const { database, table } = await params;
   const dataset = await getDataset(database, table);
   if (!dataset) notFound();
+  const quality = await getDatasetQuality(database, table);
 
   return (
     <>
@@ -72,6 +75,8 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
           </TableBody>
         </Table>
       </Panel>
+      <DatasetLineage database={dataset.database} name={dataset.name} />
+      <DatasetQualityPanel quality={quality} />
     </>
   );
 }

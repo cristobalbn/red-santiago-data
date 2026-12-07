@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type DataSource, DATA_SOURCES } from "@/config/sources";
+import { canSeeDiagnostics, redactRun } from "@/features/pipelines/server/diagnostics";
 import { type RunRow, toRunRow } from "@/features/pipelines/server/queries";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { requireView } from "@/server/auth/session";
@@ -11,6 +12,8 @@ export type SourceOverview = {
   lastRun: RunRow | null;
   /** Null when the published history could not be read; empty is a valid result. */
   recentRuns: RunRow[] | null;
+  /** Whether error detail was included (monitoring:view). */
+  canDiagnose: boolean;
 };
 
 /** Null if the history is missing, unreadable or malformed. */
@@ -31,11 +34,12 @@ async function readHistory(): Promise<RunRow[] | null> {
 
 /** A run belongs to a source only if its pipeline is declared for it. */
 export async function listSourcesOverview(): Promise<SourceOverview[]> {
-  await requireView(VIEW_PERMISSIONS.sources);
+  const user = await requireView(VIEW_PERMISSIONS.sources);
+  const canDiagnose = canSeeDiagnostics(user);
   // All published runs: other pipelines must not push a source's own out of the window.
   const runs = await readHistory();
   return DATA_SOURCES.map((source) => {
-    const recentRuns = runs?.filter((run) => source.pipelines.includes(run.pipeline)).slice(0, 10) ?? null;
-    return { source, lastRun: recentRuns?.[0] ?? null, recentRuns };
+    const recentRuns = runs?.filter((run) => source.pipelines.includes(run.pipeline)).slice(0, 10).map((run) => redactRun(run, canDiagnose)) ?? null;
+    return { source, lastRun: recentRuns?.[0] ?? null, recentRuns, canDiagnose };
   });
 }

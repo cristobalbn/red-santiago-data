@@ -7,7 +7,7 @@ import { LAYERS } from "../domain";
 import { listDatasets } from "../server/queries";
 
 export async function DatasetList() {
-  const datasets = await listDatasets();
+  const { datasets, unavailable } = await listDatasets();
 
   return LAYERS.map(({ layer, title, summary }) => {
     const items = datasets.filter((dataset) => dataset.layer === layer);
@@ -21,7 +21,9 @@ export async function DatasetList() {
             </h2>
             <p className="text-sm text-muted-foreground">{summary}</p>
           </div>
-          <span className="text-sm text-muted-foreground tabular-nums">{items.length} tablas</span>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {unavailable.includes(layer) ? "No se pudo leer el catálogo" : `${items.length} tablas`}
+          </span>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {items.map((dataset) => (

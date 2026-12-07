@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getNetworkLines } from "@/app/api/network/lines/route";
 import { GET as getNetworkStop } from "@/app/api/network/stops/[code]/route";
-import { getDataset, listDatasets } from "@/features/catalog/server/queries";
+import { getDataset, getDatasetQuality, listDatasets } from "@/features/catalog/server/queries";
 import { getMonitoringSnapshot } from "@/features/monitoring/server/queries";
 import {
   getNetworkOverview,
@@ -15,8 +15,10 @@ import {
   listStopsForAnalysis,
 } from "@/features/network/server/queries";
 import { getOverviewStats } from "@/features/overview/server/queries";
+import { getPlatformHealth } from "@/features/monitoring/server/health";
+import { getPipelineOperations } from "@/features/pipelines/server/operations";
 import { listRecentRuns } from "@/features/pipelines/server/queries";
-import { getLatestQuality, getQualityTrend } from "@/features/quality/server/queries";
+import { getLatestQuality, getQualityReport } from "@/features/quality/server/queries";
 import { listSourcesOverview } from "@/features/sources/server/queries";
 import { VIEW_PERMISSIONS, type ViewPermission } from "@/server/auth/permissions";
 
@@ -124,7 +126,10 @@ describe("view-scoped read authorization", () => {
     ["monitoring snapshot", VIEW_PERMISSIONS.monitoring, getMonitoringSnapshot],
     ["sources overview", VIEW_PERMISSIONS.sources, listSourcesOverview],
     ["quality summary", VIEW_PERMISSIONS.quality, getLatestQuality],
-    ["quality trend", VIEW_PERMISSIONS.quality, getQualityTrend],
+    ["quality report", VIEW_PERMISSIONS.quality, () => getQualityReport()],
+    ["dataset quality", VIEW_PERMISSIONS.catalog, () => getDatasetQuality("rsd_dev_gold", "dim_route")],
+    ["pipeline operations", VIEW_PERMISSIONS.pipelines, getPipelineOperations],
+    ["platform health", VIEW_PERMISSIONS.monitoring, getPlatformHealth],
   ])("%s awaits %s before reading data", async (_name, expectedPermission, read) => {
     const authorization = Promise.withResolvers<void>();
     const denied = new Error("View permission denied");

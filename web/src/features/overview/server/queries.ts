@@ -2,14 +2,13 @@ import "server-only";
 
 import { cache } from "react";
 
+import { isStale } from "@/features/pipelines/domain";
 import { toRunRow, type RunRow } from "@/features/pipelines/server/queries";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { requireView } from "@/server/auth/session";
 import { readRunsSnapshot } from "@/server/serving";
 
 const dayMs = 24 * 60 * 60 * 1000;
-// Daily sweeps are expected, with one missed cycle before the history is marked stale.
-const staleAfterMs = 2 * dayMs;
 
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -58,7 +57,7 @@ export const getOverviewStats = cache(async () => {
     recentRuns: runs.slice(0, 12),
     publishedAt: Number.isFinite(publishedAt.getTime()) ? publishedAt : null,
     lastCompletedAt,
-    isStale: lastCompletedAt !== null && now - lastCompletedAt.getTime() > staleAfterMs,
+    isStale: lastCompletedAt !== null && isStale(lastCompletedAt, now),
     hasRecentRuns: recent.length > 0,
     routesListed: isCount(routesListed) ? routesListed : null,
     changesLast30Days: sumWindow(activity.map(({ changes }) => changes)),

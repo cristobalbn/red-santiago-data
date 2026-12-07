@@ -13,7 +13,7 @@ const run = (id: string, pipeline: string | undefined, day: number) => ({
   error: null,
 });
 
-vi.mock("@/server/auth/session", () => ({ requireView: async () => ({}) }));
+vi.mock("@/server/auth/session", () => ({ requireView: async () => ({ permissions: [] }) }));
 vi.mock("@/server/serving", () => ({
   readRunsSnapshot: async () => ({ runs: [
     // Newer runs of another pipeline must not hide or replace the sweep's own.

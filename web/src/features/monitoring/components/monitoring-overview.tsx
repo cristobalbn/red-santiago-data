@@ -6,7 +6,9 @@ import { StatusPill, type StatusTone } from "@/components/dashboard/status-pill"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
+import { getPlatformHealth } from "../server/health";
 import { getMonitoringSnapshot } from "../server/queries";
+import { PlatformHealthPanels } from "./platform-health";
 import { RunDurationChart } from "./run-duration-chart";
 
 const usd = new Intl.NumberFormat("es-CL", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
@@ -28,7 +30,8 @@ const GLUE_STATE: Record<string, StatusTone> = {
 };
 
 export async function MonitoringOverview() {
-  const { queue, dlq, glueRuns, runs } = await getMonitoringSnapshot();
+  const [snapshot, health] = await Promise.all([getMonitoringSnapshot(), getPlatformHealth()]);
+  const { queue, dlq, glueRuns, runs } = snapshot;
   const lastGlue = glueRuns?.[0];
   const glueCost = glueRuns?.reduce((total, run) => total + run.costUsd, 0) ?? null;
   const unavailable = "Lectura no disponible";
@@ -46,6 +49,8 @@ export async function MonitoringOverview() {
 
   return (
     <>
+      <PlatformHealthPanels snapshot={snapshot} health={health} />
+
       <dl aria-label="Señales en vivo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           surface="board"
@@ -123,6 +128,11 @@ export async function MonitoringOverview() {
           </p>
         )}
       </Panel>
+
+      <p className="text-sm text-muted-foreground">
+        Las alarmas del pipeline avisan por correo y su estado no se consulta aquí. Tampoco se miden en la aplicación el
+        gasto total ni los costos de Athena y S3: revísalos en AWS Billing.
+      </p>
     </>
   );
 }

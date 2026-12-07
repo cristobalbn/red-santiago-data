@@ -5,6 +5,7 @@ import { requireView } from "@/server/auth/session";
 import { readRuns, type ServingRun } from "@/server/serving";
 
 import type { RunStats } from "../domain";
+import { canSeeDiagnostics, redactRun } from "./diagnostics";
 
 /** Name shown for the only pipeline today (the daily red.cl sweep). */
 const PIPELINE_NAMES: Record<string, string> = { redcl_daily_sweep: "Barrido diario de recorridos" };
@@ -40,8 +41,9 @@ export async function listRecentRuns(
   limit = 30,
   permission: typeof VIEW_PERMISSIONS.pipelines | typeof VIEW_PERMISSIONS.monitoring = VIEW_PERMISSIONS.pipelines,
 ): Promise<RunRow[]> {
-  await requireView(permission);
+  const user = await requireView(permission);
   const runs = await readRuns();
-  return runs.slice(0, limit).map(toRunRow);
+  const canDiagnose = canSeeDiagnostics(user);
+  return runs.slice(0, limit).map((run) => redactRun(toRunRow(run), canDiagnose));
 }
 

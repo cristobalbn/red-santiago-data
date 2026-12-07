@@ -35,7 +35,7 @@ const run = {
 describe("Sources overview", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    requireView.mockResolvedValue({});
+    requireView.mockResolvedValue({ permissions: [] });
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -74,6 +74,21 @@ describe("Sources overview", () => {
 
     expect(html).toContain("Exitosa");
     expect(html).toContain("Sin problemas en la última ingesta.");
+  });
+
+  it.each([
+    [[], false],
+    [[VIEW_PERMISSIONS.monitoring], true],
+  ])("shows the error detail only with monitoring:view (%s)", async (permissions, visible) => {
+    requireView.mockResolvedValue({ permissions });
+    readRunsSnapshot.mockResolvedValue({
+      runs: [{ ...run, stats: { fetchErrors: 1, failedRoutes: [{ code: "101", status: "fetch_error", detail: "secret_detail" }] } }],
+    });
+    const html = await renderOverview();
+
+    expect(html).toContain("Parcial");
+    expect(html).toContain("101");
+    expect(html.includes("secret_detail")).toBe(visible);
   });
 
   it("does not turn authorization failures into an unknown history", async () => {

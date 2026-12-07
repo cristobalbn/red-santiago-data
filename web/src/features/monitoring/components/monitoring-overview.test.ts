@@ -7,13 +7,15 @@ import { platformResources } from "@/server/platform";
 
 import { MonitoringOverview } from "./monitoring-overview";
 
-const { requireView, listRecentRuns, getQueueDepth, getJobRuns } = vi.hoisted(() => ({
+const { requireView, listRecentRuns, getQueueDepth, getJobRuns, serving } = vi.hoisted(() => ({
+  serving: { readNetworkMeta: vi.fn(), readQualityDocuments: vi.fn(), readRunsSnapshot: vi.fn() },
   requireView: vi.fn(),
   listRecentRuns: vi.fn(),
   getQueueDepth: vi.fn(),
   getJobRuns: vi.fn(),
 }));
 
+vi.mock("@/server/serving", () => serving);
 vi.mock("@/server/auth/session", () => ({ requireView }));
 vi.mock("@/features/pipelines/server/queries", () => ({ listRecentRuns }));
 vi.mock("@/server/integrations/sqs", () => ({ getQueueDepth }));
@@ -41,6 +43,9 @@ describe("Monitoring overview", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     requireView.mockResolvedValue({});
+    serving.readRunsSnapshot.mockResolvedValue({ runs: [] });
+    serving.readNetworkMeta.mockResolvedValue(null);
+    serving.readQualityDocuments.mockResolvedValue([]);
     getQueueDepth.mockImplementation(async (queue: string) => (
       queue === platformResources.routesDlq ? { visible: 0, inFlight: 0 } : { visible: 4, inFlight: 2 }
     ));
@@ -110,6 +115,23 @@ describe("Monitoring overview", () => {
     expect(html).not.toContain("No se pudo leer");
   });
 
+  it("keeps dependency health apart from data freshness", async () => {
+    serving.readNetworkMeta.mockResolvedValue({ builtAt: "2020-01-01T00:00:00Z" });
+    serving.readQualityDocuments.mockRejectedValue(sourceError);
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    let html: string;
+    try {
+      html = await renderOverview();
+    } finally {
+      logError.mockRestore();
+    }
+    expect(html).toContain("Respuesta parcial");
+    expect(html).toContain("Desactualizado");
+    expect(html).toContain("Desconocido");
+    expect(html).toContain("4 · 2");
+    expect(html).not.toContain(sourceError.message);
+  });
+
   it("leaves authorization failures outside the partial read handling", async () => {
     requireView.mockRejectedValue(sourceError);
     await expect(renderOverview()).rejects.toBe(sourceError);
@@ -117,5 +139,6 @@ describe("Monitoring overview", () => {
     expect(getQueueDepth).not.toHaveBeenCalled();
     expect(getJobRuns).not.toHaveBeenCalled();
     expect(listRecentRuns).not.toHaveBeenCalled();
+    expect(serving.readRunsSnapshot).not.toHaveBeenCalled();
   });
 });

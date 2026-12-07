@@ -54,6 +54,19 @@ export function toRows(document: DqDocument): DqResultRow[] {
   }));
 }
 
+/** What each dbt test checks (processing/dbt: models/*.yml, macros/tests.sql and tests/). */
+export const RULE_DEFINITIONS: Record<string, string> = {
+  unique: "El valor de la columna no se repite.",
+  not_null: "La columna no tiene valores vacíos.",
+  accepted_values: "La columna solo toma los valores permitidos.",
+  in_range: "El valor está dentro del rango geográfico esperado.",
+  unique_combination: "La combinación de columnas no se repite.",
+  one_current_row_per_key: "Cada clave tiene exactamente una versión vigente.",
+  valid_interval: "Las vigencias de cada versión son coherentes.",
+  schedules_valid_times: "Los horarios tienen formato HH:MM y un tipo de día reconocido.",
+  stops_coords_consistent: "Las dos coordenadas que entrega red.cl para un paradero coinciden.",
+};
+
 export type DqSummary = { total: number; passed: number; warnings: number; failed: number; compliance: number };
 
 export function summarize(rows: Pick<DqResultRow, "status">[]): DqSummary {

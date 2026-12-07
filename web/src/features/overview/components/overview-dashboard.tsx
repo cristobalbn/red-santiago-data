@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RunStatusBadge } from "@/features/pipelines/components/run-status-badge";
+import { runOutcome } from "@/features/pipelines/domain";
 import type { RunRow } from "@/features/pipelines/server/queries";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,7 @@ function LatestRun({ run }: { run: RunRow | undefined }) {
       {run ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <RunStatusBadge status={run.status} />
+            <RunStatusBadge status={runOutcome(run)} />
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Clock3 className="size-3.5" aria-hidden />
               {formatDuration(run.startedAt, run.finishedAt)}
@@ -148,7 +149,7 @@ function RecentActivity({ runs }: { runs: RunRow[] }) {
                   {run.trigger === "manual" ? " · Manual" : null}
                 </p>
               </div>
-              <RunStatusBadge status={run.status} />
+              <RunStatusBadge status={runOutcome(run)} />
             </li>
           ))}
         </ul>
