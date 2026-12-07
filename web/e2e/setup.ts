@@ -20,6 +20,8 @@ export const testAccounts = [
   { userId: "b71a7e8b-a4fc-4ae2-a0c2-2bf797ea0003", sub: "browser-inactive", email: "inactive@example.test", name: "Inactivo de pruebas", role: "admin", active: false },
 ];
 
+export const testUsers = { admin: testAdmin, analyst: testAccounts[1], viewer: testAccounts[0] };
+
 export default async function setup() {
   const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
   try {

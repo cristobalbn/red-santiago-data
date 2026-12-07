@@ -2,11 +2,12 @@ import { expect, test as base } from "@playwright/test";
 
 import { encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "../src/server/auth/session-token";
 import { appUrl, testEnv } from "./environment";
-import { testAdmin } from "./setup";
+import { testUsers } from "./setup";
 
-export const test = base.extend<{ isolateBrowser: void }>({
-  isolateBrowser: [async ({ context, page }, use) => {
-    const value = await encryptToken(testAdmin, testEnv.AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
+export const test = base.extend<{ isolateBrowser: void; userRole: keyof typeof testUsers }>({
+  userRole: ["admin", { option: true }],
+  isolateBrowser: [async ({ context, page, userRole }, use) => {
+    const value = await encryptToken(testUsers[userRole], testEnv.AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
     await context.addCookies([{ name: SESSION_COOKIE, value, url: appUrl, httpOnly: true, sameSite: "Lax" }]);
     await context.route((url) => url.origin !== appUrl, async (route) => {
       if (route.request().url() === "https://tiles.openfreemap.org/styles/dark") {

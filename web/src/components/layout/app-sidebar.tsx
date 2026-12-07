@@ -21,13 +21,19 @@ import {
 } from "@/components/ui/sidebar";
 import { isActive, navItems, navigation } from "@/config/navigation";
 
-/** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
-function NavGroups({ pathname }: { pathname: string | null }) {
-  const { isMobile, setOpenMobile } = useSidebar();
+type VisibleNavigation = { hrefs: readonly string[] };
 
-  return navigation.map((group) => (
+/** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
+function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string | null }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const groups = navigation.map((group) => ({
+    ...group,
+    items: group.items.filter(({ href }) => hrefs.includes(href)),
+  })).filter(({ items }) => items.length > 0);
+
+  return groups.map((group) => (
     <SidebarGroup key={group.label} className="py-2.5">
-        <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
+      <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
           {group.items.map((item) => (
@@ -57,13 +63,21 @@ function NavGroups({ pathname }: { pathname: string | null }) {
   ));
 }
 
-function ActiveNavGroups() {
-  return <NavGroups pathname={usePathname()} />;
+function ActiveNavGroups({ hrefs }: VisibleNavigation) {
+  return <NavGroups hrefs={hrefs} pathname={usePathname()} />;
 }
 
-export function CurrentSection() {
+export function SidebarLinks({ hrefs }: VisibleNavigation) {
+  return (
+    <Suspense fallback={<NavGroups hrefs={hrefs} pathname={null} />}>
+      <ActiveNavGroups hrefs={hrefs} />
+    </Suspense>
+  );
+}
+
+export function CurrentSection({ hrefs }: VisibleNavigation) {
   const pathname = usePathname();
-  const section = navItems.find(({ href }) => isActive(pathname, href));
+  const section = navItems.find(({ href }) => hrefs.includes(href) && isActive(pathname, href));
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -80,7 +94,7 @@ export function CurrentSection() {
   );
 }
 
-export function AppSidebar({ footer }: { footer?: ReactNode }) {
+export function AppSidebar({ links, footer }: { links: ReactNode; footer?: ReactNode }) {
   return (
     <Sidebar collapsible="icon" expandOnHover>
       <SidebarHeader className="py-3">
@@ -106,10 +120,7 @@ export function AppSidebar({ footer }: { footer?: ReactNode }) {
 
       <SidebarContent>
         <nav aria-label="Navegación principal">
-          {/* The active item depends on the URL; the shell prerenders without it. */}
-          <Suspense fallback={<NavGroups pathname={null} />}>
-            <ActiveNavGroups />
-          </Suspense>
+          {links}
         </nav>
       </SidebarContent>
 

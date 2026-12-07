@@ -1,9 +1,28 @@
 import { Suspense } from "react";
 
-import { AppSidebar, CurrentSection } from "@/components/layout/app-sidebar";
+import { AppSidebar, CurrentSection, SidebarLinks } from "@/components/layout/app-sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { visibleNavHrefs } from "@/config/navigation";
+import { getCurrentUser } from "@/server/auth/session";
+
+const publicHrefs = visibleNavHrefs([]);
+
+async function getNavigationHrefs() {
+  const user = await getCurrentUser();
+  return user ? visibleNavHrefs(user.permissions) : publicHrefs;
+}
+
+async function PlatformSidebarLinks() {
+  const hrefs = await getNavigationHrefs();
+  return <SidebarLinks hrefs={hrefs} />;
+}
+
+async function PlatformCurrentSection() {
+  const hrefs = await getNavigationHrefs();
+  return <CurrentSection hrefs={hrefs} />;
+}
 
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
   return (
@@ -16,6 +35,11 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
         Saltar al contenido
       </a>
       <AppSidebar
+        links={
+          <Suspense fallback={<SidebarLinks hrefs={publicHrefs} />}>
+            <PlatformSidebarLinks />
+          </Suspense>
+        }
         footer={
           <Suspense fallback={null}>
             <UserMenu />
@@ -27,7 +51,7 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
           <SidebarTrigger className="-ml-1" aria-label="Abrir o fijar el menú de navegación" />
           <span aria-hidden className="h-4 w-px bg-border" />
           <Suspense fallback={<span className="text-sm text-muted-foreground md:sr-only">Red Santiago Data</span>}>
-            <CurrentSection />
+            <PlatformCurrentSection />
           </Suspense>
           <div className="ml-auto">
             <ThemeToggle />

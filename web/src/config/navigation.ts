@@ -12,11 +12,14 @@ import {
   Workflow,
 } from "lucide-react";
 
+import { hasPermission, PERMISSIONS, type Permission } from "@/server/auth/permissions";
+
 export type NavItem = {
   title: string;
   href: string;
   icon: LucideIcon;
   description: string;
+  permission?: Permission;
 };
 
 export type NavGroup = {
@@ -90,6 +93,7 @@ export const navigation: NavGroup[] = [
         title: "Explorador",
         href: "/explorer",
         icon: Table2,
+        permission: PERMISSIONS.query,
         description: "Consulta de tablas analíticas mediante Athena.",
       },
     ],
@@ -101,6 +105,7 @@ export const navigation: NavGroup[] = [
         title: "Administración",
         href: "/admin",
         icon: Settings,
+        permission: PERMISSIONS.manageUsers,
         description: "Usuarios, roles, permisos y auditoría.",
       },
     ],
@@ -108,6 +113,12 @@ export const navigation: NavGroup[] = [
 ];
 
 export const navItems: NavItem[] = navigation.flatMap((group) => group.items);
+
+export function visibleNavHrefs(permissions: readonly string[]): string[] {
+  return navItems
+    .filter(({ permission }) => !permission || hasPermission(permissions, permission))
+    .map(({ href }) => href);
+}
 
 export function findNavItem(href: string): NavItem {
   const item = navItems.find((candidate) => candidate.href === href);
