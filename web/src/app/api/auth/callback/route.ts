@@ -27,9 +27,11 @@ export async function GET(request: NextRequest) {
 
     const name = typeof claims.name === "string" ? claims.name : null;
     const userId = await upsertUserOnLogin({ sub: claims.sub, email: claims.email, name });
-    await createSession({ userId, sub: claims.sub, email: claims.email, name });
+    if (userId) await createSession({ userId, sub: claims.sub, email: claims.email, name });
 
-    const response = NextResponse.redirect(new URL(safeReturnTo(pending.returnTo), env().APP_URL));
+    const response = userId
+      ? NextResponse.redirect(new URL(safeReturnTo(pending.returnTo), env().APP_URL))
+      : new NextResponse("No se pudo completar el inicio de sesión.", { status: 403 });
     response.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth" });
     return response;
   } catch (error) {

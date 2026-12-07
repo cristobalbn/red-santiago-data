@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/server/db/client";
 import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
@@ -8,39 +8,39 @@ import { env } from "@/server/env";
 
 import { DEFAULT_ROLES } from "./permissions";
 
-/** Creates the default roles if missing (idempotent). */
-export async function ensureDefaultRoles(): Promise<void> {
-  await db()
-    .insert(roles)
-    .values(DEFAULT_ROLES)
-    .onConflictDoNothing({ target: roles.name });
-}
-
 type Claims = { sub: string; email: string; name: string | null };
 
 /**
- * Mirrors the Cognito identity into `users` on every login and assigns the
- * admin role to BOOTSTRAP_ADMIN_EMAIL the first time it signs in.
+ * Records an active login and grants bootstrap admin only when the login creates the account.
  */
-export async function upsertUserOnLogin(claims: Claims): Promise<string> {
-  await ensureDefaultRoles();
-  const [user] = await db()
-    .insert(users)
-    .values({ cognitoSub: claims.sub, email: claims.email, displayName: claims.name, lastLoginAt: new Date() })
-    .onConflictDoUpdate({
-      target: users.cognitoSub,
-      set: { email: claims.email, displayName: claims.name, lastLoginAt: new Date() },
-    })
-    .returning({ id: users.id, isActive: users.isActive });
-
+export async function upsertUserOnLogin(claims: Claims): Promise<string | null> {
   const bootstrap = env().BOOTSTRAP_ADMIN_EMAIL;
-  if (bootstrap && bootstrap.toLowerCase() === claims.email.toLowerCase()) {
-    const [admin] = await db().select({ id: roles.id }).from(roles).where(eq(roles.name, "admin"));
-    await db().insert(userRoles).values({ userId: user.id, roleId: admin.id }).onConflictDoNothing();
-  }
+  const profile = { email: claims.email, displayName: claims.name, lastLoginAt: new Date() };
 
-  await db().insert(auditLogs).values({ userId: user.id, action: "auth.login", entity: "user", entityId: user.id });
-  return user.id;
+  return db().transaction(async (tx) => {
+    // The unique subject makes exactly one concurrent login eligible for bootstrap.
+    const [created] = await tx
+      .insert(users)
+      .values({ cognitoSub: claims.sub, ...profile })
+      .onConflictDoNothing({ target: users.cognitoSub })
+      .returning({ id: users.id });
+
+    const user = created ?? (await tx
+      .update(users)
+      .set(profile)
+      .where(and(eq(users.cognitoSub, claims.sub), eq(users.isActive, true)))
+      .returning({ id: users.id }))[0];
+    if (!user) return null;
+
+    await tx.insert(roles).values(DEFAULT_ROLES).onConflictDoNothing({ target: roles.name });
+    if (created && bootstrap && bootstrap.toLowerCase() === claims.email.toLowerCase()) {
+      const [admin] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "admin"));
+      await tx.insert(userRoles).values({ userId: user.id, roleId: admin.id });
+    }
+
+    await tx.insert(auditLogs).values({ userId: user.id, action: "auth.login", entity: "user", entityId: user.id });
+    return user.id;
+  });
 }
 
 export type CurrentUser = {
