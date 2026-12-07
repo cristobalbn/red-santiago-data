@@ -15,6 +15,10 @@ const ACTION_LABEL: Record<string, string> = {
   "admin.role_changed": "Rol cambiado",
   "admin.user_disabled": "Usuario desactivado",
   "admin.user_enabled": "Usuario activado",
+  "admin.user_enable_requested": "Reactivación solicitada",
+  "admin.cognito_disabled": "Baja confirmada en Cognito",
+  "admin.cognito_disable_failed": "Baja sin confirmar en Cognito",
+  "admin.cognito_enable_failed": "Reactivación sin confirmar en Cognito",
 };
 
 export async function AdminOverview() {
@@ -64,6 +68,7 @@ export async function AdminOverview() {
                   </TableCell>
                   <TableCell>
                     <StatusPill tone={user.isActive ? "positive" : "neutral"}>{user.isActive ? "Activo" : "Inactivo"}</StatusPill>
+                    {user.cognitoPending ? <div className="mt-1 text-xs text-destructive">Cognito sin confirmar</div> : null}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : "Nunca (invitado)"}
@@ -74,6 +79,7 @@ export async function AdminOverview() {
                       email={user.email}
                       role={user.role}
                       isActive={user.isActive}
+                      cognitoPending={user.cognitoPending}
                       isSelf={user.id === actorId}
                     />
                   </TableCell>

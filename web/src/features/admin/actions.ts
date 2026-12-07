@@ -8,11 +8,15 @@ import { PERMISSIONS } from "@/server/auth/permissions";
 import { ForbiddenError, requirePermission } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
-import { inviteCognitoUser, setCognitoUserEnabled } from "@/server/integrations/cognito";
+import { inviteCognitoUser } from "@/server/integrations/cognito";
 
 import { activeChangeSchema, inviteSchema, roleChangeSchema, selfChangeError } from "./domain";
+import { deactivateUser, reactivateUser } from "./server/activation";
 
-export type AdminActionState = { status: "idle" } | { status: "ok"; message: string } | { status: "error"; message: string };
+export type AdminActionState =
+  | { status: "idle" }
+  /** "partial": something changed, but not everything that was asked. */
+  | { status: "ok" | "partial" | "error"; message: string };
 
 async function roleId(name: string): Promise<string> {
   const [role] = await db().select({ id: roles.id }).from(roles).where(eq(roles.name, name));
@@ -120,19 +124,15 @@ export async function setActiveAction(_prev: AdminActionState, formData: FormDat
     const blocked = selfChangeError(actor.id, input.data.userId, { active: input.data.active });
     if (blocked) return { status: "error", message: blocked };
 
-    const [target] = await db().select({ email: users.email }).from(users).where(eq(users.id, input.data.userId));
+    const [target] = await db().select({ email: users.email, isActive: users.isActive }).from(users).where(eq(users.id, input.data.userId));
     if (!target) return { status: "error", message: "Usuario no encontrado." };
+    if (input.data.active && target.isActive) return { status: "error", message: "El usuario ya está activo." };
 
-    await setCognitoUserEnabled(target.email, input.data.active);
-    await db().update(users).set({ isActive: input.data.active }).where(eq(users.id, input.data.userId));
-    await db().insert(auditLogs).values({
-      userId: actor.id,
-      action: input.data.active ? "admin.user_enabled" : "admin.user_disabled",
-      entity: "user",
-      entityId: input.data.userId,
-    });
+    const change = { actorId: actor.id, userId: input.data.userId, email: target.email };
+    const result = await (input.data.active ? reactivateUser(change) : deactivateUser(change));
+    // Any outcome may have changed the stored state.
     refresh();
-    return { status: "ok", message: input.data.active ? "Usuario activado." : "Usuario desactivado." };
+    return result;
   } catch (error) {
     return failure(error, "No se pudo actualizar el usuario.");
   }

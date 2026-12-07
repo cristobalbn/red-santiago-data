@@ -9,9 +9,9 @@ import { type AdminActionState, changeRoleAction, setActiveAction } from "../act
 import { ROLE_NAMES } from "../domain";
 import { ActionMessage } from "./form-parts";
 
-type Props = { userId: string; email: string; role: string | null; isActive: boolean; isSelf: boolean };
+type Props = { userId: string; email: string; role: string | null; isActive: boolean; cognitoPending: boolean; isSelf: boolean };
 
-export function UserRowActions({ userId, email, role, isActive, isSelf }: Props) {
+export function UserRowActions({ userId, email, role, isActive, cognitoPending, isSelf }: Props) {
   const [roleState, roleAction, rolePending] = useActionState<AdminActionState, FormData>(changeRoleAction, {
     status: "idle",
   });
@@ -48,7 +48,16 @@ export function UserRowActions({ userId, email, role, isActive, isSelf }: Props)
           {isActive ? "Desactivar" : "Activar"}
         </Button>
       </form>
-      <ActionMessage state={roleState.status === "error" ? roleState : activeState} className="basis-full text-right" />
+      {cognitoPending ? (
+        <form action={activeAction}>
+          <input type="hidden" name="userId" value={userId} />
+          <input type="hidden" name="active" value="false" />
+          <Button type="submit" variant="outline" size="sm" disabled={activePending || isSelf}>
+            Reintentar baja en Cognito
+          </Button>
+        </form>
+      ) : null}
+      <ActionMessage state={roleState.status === "error" && activeState.status !== "partial" ? roleState : activeState} className="basis-full text-right" />
     </div>
   );
 }
