@@ -12,6 +12,7 @@ import { DAY_TYPES, DIRECTION_LABEL } from "@/features/network/domain";
 import { RouteExplorer } from "@/features/network/components/route-explorer";
 import { RouteSign } from "@/features/network/components/route-sign";
 import { getRouteDetail, type RouteDetail } from "@/features/network/server/queries";
+import { safeDecode } from "@/lib/safe-decode";
 
 const CHANGE_LABELS: [keyof RouteDetail["changes"][number], string][] = [
   ["stops", "Paraderos"],
@@ -110,12 +111,12 @@ function History({ route }: { route: RouteDetail }) {
 
 export async function generateMetadata(props: PageProps<"/routes/[code]">): Promise<Metadata> {
   const { code } = await props.params;
-  return { title: `Recorrido ${decodeURIComponent(code)}` };
+  return { title: `Recorrido ${safeDecode(code)}` };
 }
 
 async function RouteView({ params }: { params: PageProps<"/routes/[code]">["params"] }) {
   const { code } = await params;
-  const route = await getRouteDetail(decodeURIComponent(code));
+  const route = await getRouteDetail(safeDecode(code));
   if (!route) notFound();
 
   const ida = route.directions.find((d) => d.direction === "ida");

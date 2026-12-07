@@ -79,15 +79,13 @@ function Diagnosis({ diagnosis }: { diagnosis: RunDiagnosis }) {
 export async function RunDiagnostics() {
   const { diagnoses, canDiagnose } = await getPipelineOperations();
   if (diagnoses.length === 0) return null;
-  const access = canDiagnose
-    ? "Los registros completos están en CloudWatch y no se consultan desde la aplicación."
-    : "Los mensajes de error requieren la vista de Monitoreo.";
+  const access = canDiagnose ? " Los registros completos están en CloudWatch y no se consultan desde la aplicación." : "";
 
   return (
     <Panel
       id="run-diagnostics"
       title="Diagnóstico por ejecución"
-      description={`Errores y reintentos de los últimos barridos. ${access}`}
+      description={`Errores y reintentos de los últimos barridos.${access}`}
     >
       {diagnoses.map((diagnosis) => (
         <Diagnosis key={diagnosis.run.id} diagnosis={diagnosis} />

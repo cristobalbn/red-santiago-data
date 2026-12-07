@@ -23,7 +23,7 @@ export default defineConfig({
       env: testEnv,
     },
     {
-      command: "npm run start -- --hostname 127.0.0.1 --port 3910",
+      command: "npm run start -- --hostname localhost --port 3910",
       url: `${appUrl}/api/health`,
       env: testEnv,
     },

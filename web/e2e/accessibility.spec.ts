@@ -34,6 +34,7 @@ const pages = [
   ["/quality", "Calidad"],
   ["/explorer", "Explorador"],
   ["/admin", "Administración"],
+  ["/no-existe", "Página no encontrada"],
 ] as const;
 
 for (const colorScheme of ["light", "dark"] as const) {

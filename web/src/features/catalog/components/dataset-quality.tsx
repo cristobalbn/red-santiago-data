@@ -6,12 +6,13 @@ import { formatDateTime } from "@/lib/format";
 import type { DatasetQuality } from "../server/queries";
 
 const MESSAGE = {
-  restricted: "Los resultados requieren la vista de Calidad.",
   unreadable: "Desconocida: no se pudieron leer los resultados publicados.",
   none: "La última evaluación de dbt no tiene pruebas para esta tabla.",
 } as const;
 
 export function DatasetQualityPanel({ quality }: { quality: DatasetQuality }) {
+  // Without the Quality view the panel does not exist, rather than naming it.
+  if (quality.state === "restricted") return null;
   return (
     <Panel
       id="dataset-quality"

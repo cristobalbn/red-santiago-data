@@ -56,21 +56,22 @@ test("el administrador crea un área y el servidor la limita a sus páginas", as
       "/routes", "/routes/101", "/stops/PB20", "/overview", "/pipelines", "/sources", "/monitoring", "/quality",
     ];
     for (const path of denied) {
-      const body = await (await member.request.get(path)).text();
-      expect(body.includes("NEXT_HTTP_ERROR_FALLBACK;404"), `${path} must signal 404`).toBe(true);
+      const response = await member.request.get(path);
+      const body = await response.text();
+      expect(response.status(), `${path} must be a 404`).toBe(404);
       expect(body.includes("Parque Recoleta"), `${path} must withhold data`).toBe(false);
     }
-    await memberPage.goto("/explorer");
-    await expect(memberPage.getByRole("main").getByText("Sin acceso")).toBeVisible();
-    await memberPage.goto("/admin");
-    await expect(memberPage.getByRole("main").getByText("Sin acceso")).toBeVisible();
+    for (const path of ["/explorer", "/admin"]) {
+      await memberPage.goto(path);
+      await expect(memberPage.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
+    }
 
     // API and export.
-    expect((await member.request.get("/api/network/lines")).status()).toBe(403);
-    expect((await member.request.get("/api/network/stops/PB20")).status()).toBe(403);
+    expect((await member.request.get("/api/network/lines")).status()).toBe(404);
+    expect((await member.request.get("/api/network/stops/PB20")).status()).toBe(404);
     for (const dataset of ["overview", "routes", "finder", "stops", "operators"]) {
       const response = await member.request.get(`/api/network/export?dataset=${dataset}`);
-      expect(response.status(), dataset).toBe(403);
+      expect(response.status(), dataset).toBe(404);
     }
     expect((await member.request.get("/api/network/export?dataset=compare")).status()).toBe(200);
 
@@ -80,7 +81,7 @@ test("el administrador crea un área y el servidor la limita a sus páginas", as
     await edit.getByLabel("Recorridos", { exact: true }).check();
     await edit.getByRole("button", { name: "Guardar área" }).click();
     await expect(edit.getByRole("status")).toHaveText("Área actualizada.");
-    expect((await member.request.get("/api/network/export?dataset=compare")).status()).toBe(403);
+    expect((await member.request.get("/api/network/export?dataset=compare")).status()).toBe(404);
     expect((await member.request.get("/api/network/export?dataset=finder")).status()).toBe(200);
 
     // Free it and delete it.

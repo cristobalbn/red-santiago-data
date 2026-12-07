@@ -1,13 +1,13 @@
 "use client";
 
 import { ArrowLeftRight, Building2, Scale } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { EChart, type EChartOption } from "@/components/charts/echart";
 import { categoryAxis, chartAnimation, chartLegend, chartTooltip, valueAxis } from "@/components/charts/theme";
 import { useChartTheme } from "@/components/charts/use-chart-theme";
+import { MaybeLink } from "@/components/maybe-link";
 import { Panel } from "@/components/dashboard/panel";
 import { Segmented } from "@/components/dashboard/segmented";
 import { SourceBadge } from "@/components/dashboard/source-badge";
@@ -151,7 +151,7 @@ function ServiceHoursComparisonChart({
   );
 }
 
-export function NetworkComparisonView({ data }: { data: NetworkComparisonData }) {
+export function NetworkComparisonView({ data, canOpenRoutes }: { data: NetworkComparisonData; canOpenRoutes: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -312,13 +312,14 @@ export function NetworkComparisonView({ data }: { data: NetworkComparisonData })
                 <ul className="flex flex-wrap gap-2">
                   {data.sharedRoutes.map((route) => (
                     <li key={route.code}>
-                      <Link
+                      <MaybeLink
+                        enabled={canOpenRoutes}
                         href={`/routes/${encodeURIComponent(route.code)}`}
                         className="inline-flex items-center gap-2 rounded-xl border bg-card px-2.5 py-1.5 text-xs shadow-surface transition-colors hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         <RouteSign code={route.code} color={route.color} size="sm" />
                         <span className="text-muted-foreground">{route.operator ?? "Sin operador"}</span>
-                      </Link>
+                      </MaybeLink>
                     </li>
                   ))}
                 </ul>

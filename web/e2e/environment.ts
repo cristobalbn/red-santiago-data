@@ -1,4 +1,5 @@
-export const appUrl = "http://127.0.0.1:3910";
+// Not 127.0.0.1: Next rewrites it to "localhost" in the proxy and then takes its own rewrites for external ones.
+export const appUrl = "http://localhost:3910";
 export const awsUrl = "http://127.0.0.1:3911";
 
 const postgresPort = Number(process.env.RSD_E2E_POSTGRES_PORT ?? "55432");

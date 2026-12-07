@@ -273,7 +273,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
     const lngLat: LonLat = [stop.lon, stop.lat];
     let stale = false;
     if (stop.code) {
-      void stopPopup(stop.code, route.code).then((content) => {
+      void stopPopup(stop.code, { currentRoute: route.code, linkRoutes: true }).then((content) => {
         // A newer selection (or a re-run of this effect) supersedes this response.
         if (stale) return;
         popup.current?.remove();

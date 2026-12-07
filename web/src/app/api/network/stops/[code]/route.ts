@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/netw
     !hasPermission(user.permissions, VIEW_PERMISSIONS.network) &&
     !hasPermission(user.permissions, VIEW_PERMISSIONS.routes)
   ) {
-    return Response.json({ error: "forbidden" }, { status: 403, headers });
+    return Response.json({ error: "not_found" }, { status: 404, headers });
   }
   const { code } = await params;
   const stop = await getStopDetail(code);

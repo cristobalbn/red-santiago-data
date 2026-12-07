@@ -48,7 +48,8 @@ export async function getDatasetQuality(database: string, name: string): Promise
 export async function getDataset(database: string, name: string): Promise<Dataset | null> {
   await requireView(VIEW_PERMISSIONS.catalog);
   const layer = LAYERS.find((candidate) => candidate.database === database);
-  if (!layer) return null; // only catalog databases owned by the platform are exposed
+  // Only catalog databases owned by the platform are exposed, and only names Glue could hold.
+  if (!layer || !/^[a-z0-9_]{1,255}$/i.test(name)) return null;
   const table = await getTable(database, name);
   return table ? toDataset(layer.layer, database, table) : null;
 }

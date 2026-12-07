@@ -18,7 +18,7 @@ const MODES: { id: Mode; label: string }[] = [
 
 const THRESHOLDS = [1, 5, 10, 20];
 
-export function NetworkMap({ points }: { points: [number, number, number, string][] }) {
+export function NetworkMap({ points, canOpenRoutes }: { points: [number, number, number, string][]; canOpenRoutes: boolean }) {
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mode, setMode] = useState<Mode>("heat");
   const [minRoutes, setMinRoutes] = useState(1);
@@ -98,14 +98,14 @@ export function NetworkMap({ points }: { points: [number, number, number, string
         popup?.remove();
         popup = new maplibre.Popup({ closeButton: true, maxWidth: "300px", className: "board-popup" })
           .setLngLat(event.lngLat)
-          .setDOMContent(await stopPopup(code))
+          .setDOMContent(await stopPopup(code, { linkRoutes: canOpenRoutes }))
           .addTo(map);
       };
       map.on("click", "stops-dots", onClick);
       map.on("mouseenter", "stops-dots", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "stops-dots", () => (map.getCanvas().style.cursor = ""));
     },
-    [applyView, points],
+    [applyView, points, canOpenRoutes],
   );
 
   const [linesState, setLinesState] = useState<"idle" | "loading" | "ready" | "error">("idle");

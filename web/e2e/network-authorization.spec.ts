@@ -57,13 +57,15 @@ for (const accountState of ["inactive", "deleted", "roleless"] as const) {
 
       // APIRequestContext requests go to the origin with the same cookie, independently of the browser cache.
       for (const path of paths) {
-        const response = await context.request.get(path);
-        expect(response.status()).toBe(401);
-        expect(await response.json()).toEqual({ error: "unauthorized" });
-        expect(response.headers()["cache-control"]).toContain("no-store");
+        const response = await context.request.get(path, { maxRedirects: 0 });
+        expect(response.status()).toBe(307);
+        expect(response.headers().location).toContain("/api/auth/login");
       }
 
-      expect((await fetchNetworkData()).map(({ status }) => status)).toEqual([401, 401]);
+      // Nothing cached by the browser answers in the server's place.
+      const cached = await page.evaluate(async (urls) => Promise.all(urls.map(async (url) =>
+        (await fetch(url, { redirect: "manual" })).type)), paths);
+      expect(cached).toEqual(["opaqueredirect", "opaqueredirect"]);
       expect(lines.cacheControl).toContain("no-store");
       expect(stop.cacheControl).toContain("no-store");
     } finally {
@@ -90,7 +92,7 @@ test("network CSV export requires the permission of its page, disables caching a
     expect(anon.status()).toBe(307);
     expect(anon.headers().location).toContain("/api/auth/login");
 
-    // 2. User with routes:view only (no network-routes:view) is forbidden (403) and not audited.
+    // 2. User with routes:view only (no network-routes:view) is forbidden (404) and not audited.
     const [routesOnlyRole] = await db
       .insert(roles)
       .values({ name: roleName, description: "Solo recorridos", permissions: [VIEW_PERMISSIONS.routes] })
@@ -101,7 +103,7 @@ test("network CSV export requires the permission of its page, disables caching a
     await context.addCookies([{ name: SESSION_COOKIE, value, url: appUrl, httpOnly: true }]);
 
     const forbidden = await context.request.get("/api/network/export?dataset=routes&comuna=Recoleta");
-    expect(forbidden.status()).toBe(403);
+    expect(forbidden.status()).toBe(404);
     expect(forbidden.headers()["cache-control"]).toContain("no-store");
     const auditsBefore = await db.select().from(auditLogs).where(eq(auditLogs.userId, user.userId));
     expect(auditsBefore).toHaveLength(0);
@@ -133,11 +135,11 @@ test("network CSV export requires the permission of its page, disables caching a
       }),
     });
 
-    // 4. Deactivating the account causes the export handler itself to deny with 401 and no-store.
+    // 4. Deactivating the account sends the next export to sign in.
     await db.update(users).set({ isActive: false }).where(eq(users.id, user.userId));
-    const revoked = await context.request.get("/api/network/export?dataset=routes&comuna=Recoleta");
-    expect(revoked.status()).toBe(401);
-    expect(revoked.headers()["cache-control"]).toContain("no-store");
+    const revoked = await context.request.get("/api/network/export?dataset=routes&comuna=Recoleta", { maxRedirects: 0 });
+    expect(revoked.status()).toBe(307);
+    expect(revoked.headers().location).toContain("/api/auth/login");
   } finally {
     try {
       await db.delete(auditLogs).where(eq(auditLogs.userId, user.userId));

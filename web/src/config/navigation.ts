@@ -163,6 +163,4 @@ export function findNavItem(href: string): NavItem {
   return item;
 }
 
-export function isActive(pathname: string, href: string): boolean {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
+export { isActive } from "@/lib/is-active";

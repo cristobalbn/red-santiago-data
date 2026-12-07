@@ -4,22 +4,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { MaybeLink } from "@/components/maybe-link";
 import { Panel } from "@/components/dashboard/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RouteSign } from "@/features/network/components/route-sign";
 import { StopMap } from "@/features/network/components/stop-map";
 import { getStopPage } from "@/features/network/server/queries";
+import { safeDecode } from "@/lib/safe-decode";
 import { hasPermission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
-import { getCurrentUser } from "@/server/auth/session";
+import { can, getCurrentUser } from "@/server/auth/session";
 
 export async function generateMetadata(props: PageProps<"/stops/[code]">): Promise<Metadata> {
   const { code } = await props.params;
-  return { title: `Paradero ${decodeURIComponent(code)}` };
+  return { title: `Paradero ${safeDecode(code)}` };
 }
 
 async function StopView({ params }: { params: PageProps<"/stops/[code]">["params"] }) {
   const { code } = await params;
-  const [stop, user] = await Promise.all([getStopPage(decodeURIComponent(code)), getCurrentUser()]);
+  const [stop, user] = await Promise.all([getStopPage(safeDecode(code)), getCurrentUser()]);
+  const canOpenRoutes = await can(VIEW_PERMISSIONS.routes);
   if (!stop) notFound();
   const title = stop.name ?? stop.code;
   const back = user && hasPermission(user.permissions, VIEW_PERMISSIONS.network)
@@ -51,12 +54,13 @@ async function StopView({ params }: { params: PageProps<"/stops/[code]">["params
         <Panel
           id="stop-routes"
           title={`${stop.routes.length} ${stop.routes.length === 1 ? "recorrido pasa" : "recorridos pasan"} por aquí`}
-          description="Haz clic en un recorrido para ver su trazado completo."
+          description={canOpenRoutes ? "Haz clic en un recorrido para ver su trazado completo." : undefined}
         >
           <ul className="grid gap-2 sm:grid-cols-2">
             {stop.routes.map((route) => (
               <li key={route.code}>
-                <Link
+                <MaybeLink
+                  enabled={canOpenRoutes}
                   href={`/routes/${encodeURIComponent(route.code)}`}
                   className="flex h-full items-start gap-3 rounded-xl border p-3 outline-none hover:border-foreground/20 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/25 motion-safe:transition-colors"
                 >
@@ -70,7 +74,7 @@ async function StopView({ params }: { params: PageProps<"/stops/[code]">["params
                     ))}
                     <span className="block truncate text-xs text-muted-foreground">{route.operator ?? "Sin operador"}</span>
                   </span>
-                </Link>
+                </MaybeLink>
               </li>
             ))}
           </ul>

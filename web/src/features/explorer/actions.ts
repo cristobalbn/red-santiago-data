@@ -14,7 +14,8 @@ export type ExplorerState =
   | { status: "ok"; sql: string; result: QueryResult; costUsd: number };
 
 export async function runQueryAction(_prev: ExplorerState, formData: FormData): Promise<ExplorerState> {
-  const sql = String(formData.get("sql") ?? "");
+  // A direct caller may send anything, not only the form.
+  const sql = String((formData instanceof FormData ? formData.get("sql") : null) ?? "");
   let userId: string;
   try {
     userId = (await requirePermission(PERMISSIONS.query)).id;
@@ -43,6 +44,6 @@ export async function runQueryAction(_prev: ExplorerState, formData: FormData): 
   } catch (error) {
     if (error instanceof AthenaQueryError) return { status: "error", sql, message: error.message };
     console.error("Explorer query failed", error);
-    return { status: "error", sql, message: "No se pudo ejecutar la consulta. Revisa las credenciales de AWS." };
+    return { status: "error", sql, message: "No se pudo ejecutar la consulta. Vuelve a intentarlo en unos minutos." };
   }
 }
