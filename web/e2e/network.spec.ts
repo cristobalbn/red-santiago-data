@@ -100,7 +100,7 @@ test("keeps the network views within the mobile viewport in dark mode", async ({
 });
 
 test("persists URL filters across tabs, compares comunas honestly and exposes indicator definitions", async ({ page }) => {
-  await page.goto("/network");
+  await page.goto("/network", { waitUntil: "networkidle" }); // streamed content replaces nodes while loading
 
   // Expand indicator definitions with the keyboard.
   const summary = page.locator("summary", { hasText: "Definiciones de indicadores y alcance" });

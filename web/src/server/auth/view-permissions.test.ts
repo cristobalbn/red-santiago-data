@@ -30,7 +30,7 @@ const connection = {
 const adminPool = new Pool(connection);
 const pool = new Pool({ ...connection, database: databaseName });
 const database = drizzle(pool, { schema });
-const { roles, userRoles, users } = schema;
+const { roles, userRoles } = schema;
 
 const migrationsDir = path.resolve(process.cwd(), "src/server/db/migrations");
 const viewGrants = Object.values(VIEW_PERMISSIONS).sort();

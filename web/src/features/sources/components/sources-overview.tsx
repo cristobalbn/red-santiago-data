@@ -59,7 +59,8 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
             {
               term: "Última ingesta",
               detail: lastRun ? (
-                <span className="flex flex-wrap items-center gap-2">
+                // The board is dark in both themes, so its badges take the dark status colors.
+                <span className="dark flex flex-wrap items-center gap-2">
                   {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={runOutcome(lastRun)} />
                   {isOutdated ? <StatusPill tone="caution">Datos desactualizados</StatusPill> : null}
                 </span>
