@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "../src/server/auth/session-token";
-import { users } from "../src/server/db/schema";
+import { roles, userRoles, users } from "../src/server/db/schema";
 import { appUrl, testEnv } from "./environment";
 
 const cases = [
@@ -15,7 +15,7 @@ const cases = [
   { path: "/quality", data: "quality_fixture_private_rule" },
 ];
 
-for (const state of ["inactive", "deleted"] as const) {
+for (const state of ["inactive", "deleted", "roleless"] as const) {
   test(`catalog and quality streams reject a valid cookie once the account is ${state}`, async ({ context }) => {
     const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
     const db = drizzle(pool);
@@ -24,6 +24,8 @@ for (const state of ["inactive", "deleted"] as const) {
 
     try {
       await db.insert(users).values({ id: account.userId, cognitoSub: account.sub, email: account.email });
+      const [viewer] = await db.select({ id: roles.id }).from(roles).where(eq(roles.name, "viewer"));
+      await db.insert(userRoles).values({ userId: account.userId, roleId: viewer.id });
       const value = await encryptToken(account, testEnv.AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
       await context.addCookies([{ name: SESSION_COOKIE, value, url: appUrl, httpOnly: true }]);
 
@@ -54,13 +56,16 @@ for (const state of ["inactive", "deleted"] as const) {
 
       if (state === "inactive") {
         await db.update(users).set({ isActive: false }).where(accountId);
-      } else {
+      } else if (state === "deleted") {
         await db.delete(users).where(accountId);
+      } else {
+        await db.delete(userRoles).where(eq(userRoles.userId, account.userId));
       }
 
       for (const rsc of [false, true]) {
         for (const { path, data, response, body } of await responses(rsc)) {
           expect(body.includes(data), `${path} should withhold ${data}`).toBe(false);
+          expect(body.includes(account.email), `${path} should withhold user details`).toBe(false);
           // A redirect after streaming has started is encoded in the body instead of the status or Location.
           const redirect = response.headers().location ?? body;
           expect(redirect.includes("/api/auth/login"), `${path} should redirect to login`).toBe(true);

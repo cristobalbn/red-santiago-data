@@ -71,7 +71,7 @@ describe.skipIf(!port)("OAuth callback with PostgreSQL", () => {
     }
   });
 
-  it("grants admin at creation and preserves a later demotion on re-login", async () => {
+  it("grants admin at creation and preserves a later demotion or role removal", async () => {
     expect((await callback()).status).toBe(307);
     const [user] = await database.select().from(users);
     expect((await loadUser(user.id))?.roles).toEqual(["admin"]);
@@ -82,17 +82,42 @@ describe.skipIf(!port)("OAuth callback with PostgreSQL", () => {
     expect((await callback()).status).toBe(307);
     expect(createSession).toHaveBeenLastCalledWith({ userId: user.id, ...adminClaims });
     expect((await loadUser(user.id))?.roles).toEqual(["viewer"]);
+
+    await database.delete(userRoles).where(eq(userRoles.userId, user.id));
+    expect((await callback()).status).toBe(403);
+    expect(createSession).toHaveBeenCalledTimes(2);
+    expect((await loadUser(user.id))?.roles).toEqual([]);
   });
 
-  it("allows an existing active account to sign in with its original access", async () => {
+  it("rejects an existing active account without granting bootstrap or issuing a session", async () => {
     const [user] = await database.insert(users).values({
       cognitoSub: adminClaims.sub,
       email: adminClaims.email,
     }).returning();
 
-    expect((await callback()).status).toBe(307);
-    expect(createSession).toHaveBeenCalledWith({ userId: user.id, ...adminClaims });
+    expect((await callback()).status).toBe(403);
+    expect(createSession).not.toHaveBeenCalled();
     expect((await loadUser(user.id))?.roles).toEqual([]);
+    expect(await database.select().from(auditLogs)).toEqual([]);
+    const [stored] = await database.select().from(users).where(eq(users.id, user.id));
+    expect(stored.lastLoginAt).toBeNull();
+  });
+
+  it("registers a new non-bootstrap identity but waits for a role before issuing a session", async () => {
+    const claims = { sub: "invitee", email: "invitee@example.test", name: "Invitee" };
+    expect((await callback(claims)).status).toBe(403);
+    expect(createSession).not.toHaveBeenCalled();
+    expect(await database.select().from(auditLogs)).toEqual([]);
+    const [user] = await database.select().from(users);
+    expect(user).toMatchObject({ cognitoSub: claims.sub, lastLoginAt: null });
+
+    await database.insert(roles).values({ name: "viewer" }).onConflictDoNothing();
+    const [viewer] = await database.select().from(roles).where(eq(roles.name, "viewer"));
+    await database.insert(userRoles).values({ userId: user.id, roleId: viewer.id });
+
+    expect((await callback(claims)).status).toBe(307);
+    expect(createSession).toHaveBeenCalledWith({ userId: user.id, ...claims });
+    expect((await loadUser(user.id))?.roles).toEqual(["viewer"]);
   });
 
   it("rejects an inactive account before opening a session or recording a successful login", async () => {

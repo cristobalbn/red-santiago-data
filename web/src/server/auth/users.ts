@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, exists } from "drizzle-orm";
 
 import { db } from "@/server/db/client";
 import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
@@ -11,11 +11,13 @@ import { DEFAULT_ROLES } from "./permissions";
 type Claims = { sub: string; email: string; name: string | null };
 
 /**
- * Records an active login and grants bootstrap admin only when the login creates the account.
+ * Records a login for an active user with an assigned role. Bootstrap can grant
+ * the first role only when this login creates the configured administrator.
  */
 export async function upsertUserOnLogin(claims: Claims): Promise<string | null> {
   const bootstrap = env().BOOTSTRAP_ADMIN_EMAIL;
-  const profile = { email: claims.email, displayName: claims.name, lastLoginAt: new Date() };
+  const matchesBootstrap = bootstrap?.toLowerCase() === claims.email.toLowerCase();
+  const profile = { email: claims.email, displayName: claims.name };
 
   return db().transaction(async (tx) => {
     // The unique subject makes exactly one concurrent login eligible for bootstrap.
@@ -25,15 +27,25 @@ export async function upsertUserOnLogin(claims: Claims): Promise<string | null> 
       .onConflictDoNothing({ target: users.cognitoSub })
       .returning({ id: users.id });
 
-    const user = created ?? (await tx
+    // Keep newly registered identities visible to administrators while they await a role.
+    if (created && !matchesBootstrap) return null;
+
+    const assignedRole = tx.select({ roleId: userRoles.roleId })
+      .from(userRoles)
+      .where(eq(userRoles.userId, users.id));
+    const [user] = await tx
       .update(users)
-      .set(profile)
-      .where(and(eq(users.cognitoSub, claims.sub), eq(users.isActive, true)))
-      .returning({ id: users.id }))[0];
+      .set({ ...profile, lastLoginAt: new Date() })
+      .where(and(
+        eq(users.cognitoSub, claims.sub),
+        eq(users.isActive, true),
+        created ? undefined : exists(assignedRole),
+      ))
+      .returning({ id: users.id });
     if (!user) return null;
 
     await tx.insert(roles).values(DEFAULT_ROLES).onConflictDoNothing({ target: roles.name });
-    if (created && bootstrap && bootstrap.toLowerCase() === claims.email.toLowerCase()) {
+    if (created) {
       const [admin] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "admin"));
       await tx.insert(userRoles).values({ userId: user.id, roleId: admin.id });
     }

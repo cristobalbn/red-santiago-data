@@ -25,13 +25,13 @@ export async function destroySession(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-/** The signed-in user with fresh roles/permissions from the database (once per request). */
+/** An active user with an assigned role and fresh permissions (once per request). */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = await decryptToken<SessionData>(token, env().AUTH_SESSION_SECRET);
   if (!session) return null;
   const user = await loadUser(session.userId);
-  return user?.isActive ? user : null;
+  return user?.isActive && user.roles.length > 0 ? user : null;
 });
 
 /** For pages: redirects to login when there is no valid session. */
