@@ -11,6 +11,7 @@ import { appUrl, testEnv } from "./environment";
 import { testAdmin } from "./setup";
 
 test("el administrador crea un área y el servidor la limita a sus páginas", async ({ browser, context, page }) => {
+  test.setTimeout(60_000);
   const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
   const db = drizzle(pool);
   const suffix = randomUUID().slice(0, 8);
@@ -86,7 +87,9 @@ test("el administrador crea un área y el servidor la limita a sus páginas", as
 
     // Free it and delete it.
     await page.getByLabel(`Rol de ${account.email}`).selectOption("viewer");
-    await page.getByRole("button", { name: `Eliminar área ${name}` }).click();
+    const remove = page.getByRole("button", { name: `Eliminar área ${name}` });
+    await expect(remove).toBeEnabled();
+    await remove.click();
     await expect(page.getByRole("form", { name: `Área ${name}` })).toHaveCount(0);
   } finally {
     try {

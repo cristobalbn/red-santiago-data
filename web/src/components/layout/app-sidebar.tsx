@@ -53,6 +53,7 @@ function NavGroups({ groups, pathname }: VisibleNavigation & { pathname: string 
                 render={
                   <Link
                     href={item.link}
+                    prefetch={false}
                     aria-current={pathname === item.link ? "page" : undefined}
                     onNavigate={() => {
                       if (isMobile) setOpenMobile(false);
@@ -89,7 +90,7 @@ export function CurrentSection({ groups }: VisibleNavigation) {
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Link href="/" className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
+      <Link href="/" prefetch={false} className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
         Red Santiago Data
       </Link>
       {section ? (
@@ -112,7 +113,7 @@ export function AppSidebar({ links, footer }: { links: ReactNode; footer?: React
               size="lg"
               className="group-data-[collapsible=icon]:h-12!"
               tooltip="Red Santiago Data"
-              render={<Link href="/" aria-label="Red Santiago Data" />}
+              render={<Link href="/" prefetch={false} aria-label="Red Santiago Data" />}
             >
               <div className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <BusFront className="size-[1.125rem]" aria-hidden />

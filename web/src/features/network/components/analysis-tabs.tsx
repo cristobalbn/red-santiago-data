@@ -40,9 +40,10 @@ export function AnalysisTabs({ pathname, filters = EMPTY_FILTERS, tabs }: {
           <Link
             key={href}
             href={withNetworkFilters(href, filters)}
+            prefetch={false}
             aria-current={active === href ? "page" : undefined}
             className={cn(
-              "group/tab flex items-center gap-2 rounded-t-lg px-3 pt-2 pb-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted motion-safe:transition-colors",
+              "group/tab flex items-center gap-2 rounded-t-lg px-3 pt-2 pb-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors",
               "aria-[current=page]:text-foreground",
             )}
           >

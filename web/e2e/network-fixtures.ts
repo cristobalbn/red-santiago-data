@@ -54,6 +54,11 @@ const lines: ServingLine[] = directions.map(({ direction, path }) => ({
 export const servingFiles = new Map<string, unknown>([
   ["serving/network/meta.json", { builtAt, routes: routes.length, stops: stops.length, meters: 36_000 }],
   ["serving/network/routes.json", { builtAt, routes }],
+  ["serving/network/changes.json", { builtAt, changes: [
+    { routeCode: "101", date: "2026-09-15", type: "new" },
+    { routeCode: "101", date: "2026-11-04", type: "changed" },
+    { routeCode: "101", date: "2026-11-05", type: "changed" },
+  ] }],
   ["serving/network/stops.json", { builtAt, stops }],
   ["serving/network/schedules.json", { builtAt, schedules: [
     { routeCode: "101", direction: "ida", dayType: "saturday", dayTypeRaw: "Sábado", start: "06:00", end: "23:30" },

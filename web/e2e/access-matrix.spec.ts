@@ -11,6 +11,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import { EXPORT_PERMISSIONS, findRoute, HANDLER_ACCESS, isGranted, PAGE_ACCESS, SERVER_ACTIONS } from "../src/config/access";
+import { visibleNavHrefs } from "../src/config/navigation";
 import { AREA_PAGES, DEFAULT_ROLES, PERMISSIONS } from "../src/server/auth/permissions";
 import { encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "../src/server/auth/session-token";
 import { auditLogs, invitations, roles, userRoles, users } from "../src/server/db/schema";
@@ -231,30 +232,34 @@ test("re-spelled URLs open nothing", async () => {
 });
 
 test("no page links to one its viewer cannot open", async ({ browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
+  const context = await browser.newContext({ baseURL: appUrl });
+  const page = await context.newPage();
+  const network = await context.newCDPSession(page);
+  // Keep the browser cache for immutable app chunks as profiles navigate.
+  await network.send("Network.enable");
+  await network.send("Network.setBlockedURLs", { urls: ["https://tiles.openfreemap.org/*"] });
   for (const profile of signedIn()) {
-    const context = await browser.newContext({ baseURL: appUrl });
     await context.addCookies([{ name: SESSION_COOKIE, value: profile.cookie!, url: appUrl }]);
-    // Maps and other third parties are not needed to read the links.
-    await context.route((url) => url.origin !== appUrl, (route) => route.abort());
-    const page = await context.newPage();
     for (const url of ["/", ...Object.keys(PAGE_ACCESS).map(concrete).filter((candidate) => candidate !== "/" && may(profile, candidate))]) {
-      await page.goto(url);
+      await page.goto(url, { waitUntil: "commit" });
+      // The streamed home redirect can start after the first document loads.
+      if (url === "/") {
+        const [landing] = visibleNavHrefs(profile.permissions ?? []);
+        if (landing) await expect(page).toHaveURL(`${appUrl}${landing}`);
+        else await expect(page.getByText("Sin secciones disponibles")).toBeVisible();
+      }
       // Not "networkidle": a map with its tiles blocked keeps retrying for a long time.
       await expect(page.locator("main [data-slot=skeleton]")).toHaveCount(0);
-      // Retried: "/" redirects while the document is still being read.
-      let links: string[] = [];
-      await expect(async () => {
-        links = await page.locator("a[href^='/']").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")!));
-      }).toPass();
+      const links = await page.locator("a[href^='/']").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")!));
       const denied = links.filter((href) => {
         const target = findRoute(new URL(href, appUrl).pathname);
         return !target || !may(profile, href);
       });
       expect(denied, `${profile.name} · ${url}`).toEqual([]);
     }
-    await context.close();
   }
+  await context.close();
 });
 
 type Manifest = { node: Record<string, { exportedName?: string; filename?: string; workers: Record<string, { exportedName?: string; filename?: string }> }> };

@@ -1,5 +1,28 @@
 import { expect, test } from "./fixtures";
 
+test("shows observed monthly trends without filling missing months", async ({ page }) => {
+  await page.goto("/network?comuna=Recoleta");
+  const trends = page.getByRole("table", { name: "Cambios observados por mes" });
+  await expect(trends.getByRole("row").nth(1).getByRole("cell")).toHaveText(["noviembre de 2026", "0", "2"]);
+  await expect(trends.getByRole("row").nth(2).getByRole("cell")).toHaveText(["septiembre de 2026", "1", "0"]);
+  await expect(trends.getByRole("row")).toHaveCount(3);
+});
+
+test("loads charts near the mobile viewport and preserves the summary when the map fails", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://tiles.openfreemap.org/styles/dark", async (route) => {
+    await expect(page.getByText("Cargando mapa…")).toBeVisible();
+    await route.abort();
+  });
+  await page.goto("/network");
+  await expect(page.getByText("No se pudo cargar el mapa base. Revisa tu conexión.")).toBeVisible();
+  await expect(page.getByLabel("La red en cifras")).toBeVisible();
+  const hours = page.getByRole("region", { name: "Recorridos en servicio por hora" });
+  await expect(hours.locator("canvas")).toHaveCount(0);
+  await hours.scrollIntoViewIfNeeded();
+  await expect(hours.locator("canvas")).toHaveCount(1);
+});
+
 test("filters the map, loads route shapes and changes the analysis tab", async ({ page }) => {
   await page.goto("/network");
   const publication = page.getByText(/^Datos de red.cl/);

@@ -152,7 +152,8 @@ export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
 
 export function TabSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
+      <p role="status" className="sr-only">Cargando análisis de la red…</p>
       <Skeleton className="h-14 rounded-2xl" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (

@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServingRoute, ServingSchedule, ServingStop } from "@/server/serving";
 
 import { NetworkOverview } from "./network-overview";
+import { NetworkTrends } from "./network-trends";
 
-const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, readNetworkSchedulesDocument } = vi.hoisted(() => ({
+const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, readNetworkSchedulesDocument, readNetworkChangesDocument } = vi.hoisted(() => ({
   readNetworkMeta: vi.fn(),
   readNetworkRoutesDocument: vi.fn(),
   readNetworkStopsDocument: vi.fn(),
   readNetworkSchedulesDocument: vi.fn(),
+  readNetworkChangesDocument: vi.fn(),
 }));
 
 vi.mock("@/server/auth/session", () => ({ requireView: async () => ({}), can: async () => true }));
@@ -18,6 +20,7 @@ vi.mock("@/server/serving", () => ({
   readNetworkRoutesDocument,
   readNetworkStopsDocument,
   readNetworkSchedulesDocument,
+  readNetworkChangesDocument,
 }));
 vi.mock("./network-map", () => ({ NetworkMap: () => "Mapa de la publicación" }));
 vi.mock("./network-charts", () => ({
@@ -115,5 +118,16 @@ describe("network publication provenance", () => {
     const emptyHtml = renderToStaticMarkup(await NetworkOverview({ filters: { operator: "Inexistente", comuna: null } }));
     expect(emptyHtml.includes("Ningún recorrido coincide con los filtros")).toBe(true);
     expect(emptyHtml.includes("Mapa de la publicación")).toBe(false);
+  });
+
+  it("distinguishes an unavailable history from a confirmed publication with no changes", async () => {
+    readNetworkChangesDocument
+      .mockResolvedValueOnce({ builtAt: earlier, changes: [{ date: "2026-12-06", type: "new" }] })
+      .mockRejectedValueOnce(new Error("fixture unavailable"))
+      .mockResolvedValueOnce({ builtAt, changes: [] });
+
+    expect(renderToStaticMarkup(await NetworkTrends())).toContain("Historial no disponible");
+    expect(renderToStaticMarkup(await NetworkTrends())).toContain("Historial no disponible");
+    expect(renderToStaticMarkup(await NetworkTrends())).toContain("aún no registra versiones");
   });
 });

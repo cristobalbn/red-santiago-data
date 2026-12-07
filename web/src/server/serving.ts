@@ -102,6 +102,11 @@ export const readNetworkRoutesDocument = () => getCachedJson<{ builtAt: string; 
 export const readNetworkStopsDocument = () => getCachedJson<{ builtAt: string; stops: ServingStop[] }>(`${NETWORK}/stops.json`);
 export const readNetworkSchedulesDocument = () => getCachedJson<{ builtAt: string; schedules: ServingSchedule[] }>(`${NETWORK}/schedules.json`);
 
+export const readNetworkChangesDocument = () => getCachedJson<{
+  builtAt: string;
+  changes: { routeCode: string; date: string; type: string }[];
+}>(`${NETWORK}/changes.json`);
+
 export async function readNetworkRoutes(): Promise<ServingRoute[]> {
   return (await readNetworkRoutesDocument())?.routes ?? [];
 }

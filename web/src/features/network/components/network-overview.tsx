@@ -250,7 +250,8 @@ export async function NetworkOverview({ filters = EMPTY_FILTERS }: { filters?: N
 
 export function NetworkOverviewSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
+      <p role="status" className="sr-only">Cargando resumen de la red…</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-36 rounded-2xl" />

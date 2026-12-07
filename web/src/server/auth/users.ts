@@ -84,25 +84,27 @@ export type CurrentUser = {
 };
 
 export async function loadUser(userId: string): Promise<CurrentUser | null> {
-  const [user] = await db()
+  const granted = await db()
     .select({
-      id: users.id,
-      email: users.email,
-      displayName: users.displayName,
-      isActive: users.isActive,
-      sessionVersion: users.sessionVersion,
+      user: {
+        id: users.id,
+        email: users.email,
+        displayName: users.displayName,
+        isActive: users.isActive,
+        sessionVersion: users.sessionVersion,
+      },
+      role: { name: roles.name, permissions: roles.permissions },
     })
     .from(users)
+    .leftJoin(userRoles, eq(userRoles.userId, users.id))
+    .leftJoin(roles, eq(roles.id, userRoles.roleId))
     .where(eq(users.id, userId));
+  const user = granted[0]?.user;
   if (!user) return null;
-  const granted = await db()
-    .select({ name: roles.name, permissions: roles.permissions })
-    .from(userRoles)
-    .innerJoin(roles, eq(roles.id, userRoles.roleId))
-    .where(eq(userRoles.userId, userId));
+  const assigned = granted.flatMap(({ role }) => role ? [role] : []);
   return {
     ...user,
-    roles: granted.map((role) => role.name).sort(),
-    permissions: [...new Set(granted.flatMap((role) => role.permissions))].sort(),
+    roles: assigned.map((role) => role.name).sort(),
+    permissions: [...new Set(assigned.flatMap((role) => role.permissions))].sort(),
   };
 }
