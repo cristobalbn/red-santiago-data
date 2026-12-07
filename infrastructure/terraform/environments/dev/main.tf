@@ -146,4 +146,7 @@ module "web" {
   user_pool_arn          = module.auth.user_pool_arn
   athena_workgroup       = module.processing.athena_workgroup
   glue_job_name          = module.processing.glue_job_name
+  silver_database        = module.processing.silver_database
+  gold_database          = module.processing.gold_database
+  monitored_queue_arns   = [module.ingestion.routes_queue_arn, module.ingestion.dlq_arn]
 }

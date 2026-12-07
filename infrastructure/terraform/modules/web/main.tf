@@ -82,6 +82,19 @@ variable "glue_job_name" {
   type = string
 }
 
+variable "silver_database" {
+  type = string
+}
+
+variable "gold_database" {
+  type = string
+}
+
+variable "monitored_queue_arns" {
+  description = "Queues whose depth the monitoring page reads"
+  type        = list(string)
+}
+
 variable "log_retention_days" {
   type    = number
   default = 14
@@ -95,6 +108,8 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
   enabled    = var.enabled && var.image_tag != ""
   count      = local.enabled ? 1 : 0
+  glue_arn   = "arn:aws:glue:${local.region}:${local.account_id}"
+  databases  = [var.silver_database, var.gold_database]
 }
 
 # ================================================================ persistent
@@ -187,9 +202,22 @@ data "aws_iam_policy_document" "web" {
     resources = ["arn:aws:athena:${local.region}:${local.account_id}:workgroup/${var.athena_workgroup}"]
   }
   statement {
-    sid       = "CatalogRead"
-    actions   = ["glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables", "glue:GetPartitions"]
-    resources = ["arn:aws:glue:${local.region}:${local.account_id}:*"]
+    sid = "CatalogRead"
+    actions = [
+      "glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables",
+      "glue:GetPartition", "glue:GetPartitions", "glue:BatchGetPartition",
+    ]
+    resources = concat(
+      ["${local.glue_arn}:catalog"],
+      [for db in local.databases : "${local.glue_arn}:database/${db}"],
+      [for db in local.databases : "${local.glue_arn}:table/${db}/*"],
+    )
+  }
+  # Athena needs to resolve the default database even when queries never use it.
+  statement {
+    sid       = "CatalogDefaultDatabase"
+    actions   = ["glue:GetDatabase"]
+    resources = ["${local.glue_arn}:catalog", "${local.glue_arn}:database/default"]
   }
   statement {
     sid       = "GlueJobRuns"
@@ -199,7 +227,7 @@ data "aws_iam_policy_document" "web" {
   statement {
     sid       = "QueueDepth"
     actions   = ["sqs:GetQueueUrl", "sqs:GetQueueAttributes"]
-    resources = ["arn:aws:sqs:${local.region}:${local.account_id}:${var.name_prefix}-*"]
+    resources = var.monitored_queue_arns
   }
   statement {
     sid = "ManageUsers"
