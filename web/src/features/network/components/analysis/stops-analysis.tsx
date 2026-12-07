@@ -13,14 +13,15 @@ import { Segmented } from "@/components/dashboard/segmented";
 import { SourceBadge } from "@/components/dashboard/source-badge";
 import { StatTile } from "@/components/dashboard/stat-tile";
 import { StatusPill } from "@/components/dashboard/status-pill";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { downloadCsv } from "@/lib/csv-export";
 import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { type StopMetrics, WEEKDAYS } from "../../demo";
+import { buildExportUrl, type NetworkFilters } from "../../filters";
 
 const KIND_ORDER = ["Intermodal", "Con refugio", "Con tótem", "Simple"] as const;
 const SORTS = [
@@ -91,29 +92,34 @@ function KindDonut({ stops }: { stops: StopMetrics[] }) {
   return <EChart option={option} className="h-96 w-full" ariaLabel="Paraderos por tipo" />;
 }
 
-export function StopsAnalysis({ stops, weekly }: { stops: StopMetrics[]; weekly: { hours: number[]; values: [number, number, number][] } }) {
+export function StopsAnalysis({
+  stops,
+  weekly,
+  filters = { operator: null, comuna: null },
+}: {
+  stops: StopMetrics[];
+  weekly: { hours: number[]; values: [number, number, number][] };
+  filters?: NetworkFilters;
+}) {
   const [query, setQuery] = useState("");
-  const [comuna, setComuna] = useState("");
   const [kind, setKind] = useState("");
   const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("boardings");
   const [page, setPage] = useState(0);
   const deferred = useDeferredValue(query);
 
-  const comunas = useMemo(() => [...new Set(stops.map((s) => s.comuna).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "es")), [stops]);
   const filtered = useMemo(() => {
     const q = deferred.trim().toLowerCase();
     const rows = stops.filter(
       (s) =>
-        (!comuna || s.comuna === comuna) &&
         (!kind || s.kind === kind) &&
         (!q || `${s.name} ${s.code}`.toLowerCase().includes(q)),
     );
     const key = (s: StopMetrics) => (sort === "boardings" ? -s.boardings : sort === "routes" ? -s.routes : s.waitMinutes);
     return rows.toSorted((a, b) => key(a) - key(b));
-  }, [stops, deferred, comuna, kind, sort]);
+  }, [stops, deferred, kind, sort]);
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
   const rows = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const maxBoardings = Math.max(...stops.map((s) => s.boardings));
+  const maxBoardings = Math.max(1, ...stops.map((s) => s.boardings));
 
   const totals = useMemo(() => {
     const boardings = stops.reduce((t, s) => t + s.boardings, 0);
@@ -165,20 +171,13 @@ export function StopsAnalysis({ stops, weekly }: { stops: StopMetrics[]; weekly:
         description="Los recorridos que pasan son reales; el resto de las columnas es simulado."
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                downloadCsv(
-                  "paraderos",
-                  ["Código", "Paradero", "Comuna", "Recorridos", "Validaciones/día (simulado)", "Espera min (simulado)", "Tipo (simulado)"],
-                  filtered.map((s) => [s.code, s.name, s.comuna, s.routes, s.boardings, s.waitMinutes, s.kind]),
-                )
-              }
+            <a
+              href={buildExportUrl("stops", filters, { q: deferred.trim() || null })}
+              download
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
-              <Download aria-hidden /> CSV
-            </Button>
+              <Download aria-hidden /> CSV (datos reales)
+            </a>
             <SourceBadge source="simulated" />
           </>
         }
@@ -190,15 +189,6 @@ export function StopsAnalysis({ stops, weekly }: { stops: StopMetrics[]; weekly:
             <Input type="search" value={query} onChange={(e) => resetPage(setQuery)(e.target.value)} placeholder="Nombre o código" className="pl-9" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <label>
-              <span className="sr-only">Comuna</span>
-              <NativeSelect value={comuna} onChange={(e) => resetPage(setComuna)(e.target.value)}>
-                <option value="">Todas las comunas</option>
-                {comunas.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </NativeSelect>
-            </label>
             <label>
               <span className="sr-only">Tipo de paradero</span>
               <NativeSelect value={kind} onChange={(e) => resetPage(setKind)(e.target.value)}>

@@ -1,22 +1,27 @@
 "use client";
 
-import { Building2, Clock, LayoutGrid, MapPin, Route } from "lucide-react";
+import { Building2, Clock, LayoutGrid, MapPin, Route, Scale } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { type NetworkFilters, parseNetworkFilters, withNetworkFilters } from "../filters";
+
 export const ANALYSIS_TABS = [
   { href: "/network", label: "Resumen", icon: LayoutGrid, simulated: false },
+  { href: "/network/compare", label: "Comparar", icon: Scale, simulated: false },
   { href: "/network/stops", label: "Paraderos", icon: MapPin, simulated: true },
   { href: "/network/routes", label: "Recorridos", icon: Route, simulated: true },
   { href: "/network/operators", label: "Empresas", icon: Building2, simulated: true },
   { href: "/network/times", label: "Tiempos", icon: Clock, simulated: true },
 ] as const;
 
-/** Underlined section tabs; the red indicator slides to the active tab. */
-export function AnalysisTabs({ pathname }: { pathname: string | null }) {
+const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
+
+/** Underlined section tabs; the red indicator slides to the active tab and preserves URL filters. */
+export function AnalysisTabs({ pathname, filters = EMPTY_FILTERS }: { pathname: string | null; filters?: NetworkFilters }) {
   const nav = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const active = ANALYSIS_TABS.find((tab) => tab.href === pathname)?.href ?? null;
@@ -37,7 +42,7 @@ export function AnalysisTabs({ pathname }: { pathname: string | null }) {
         {ANALYSIS_TABS.map(({ href, label, icon: Icon, simulated }) => (
           <Link
             key={href}
-            href={href}
+            href={withNetworkFilters(href, filters)}
             aria-current={active === href ? "page" : undefined}
             className={cn(
               "group/tab flex items-center gap-2 rounded-t-lg px-3 pt-2 pb-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted motion-safe:transition-colors",
@@ -62,5 +67,7 @@ export function AnalysisTabs({ pathname }: { pathname: string | null }) {
 }
 
 export function ActiveAnalysisTabs() {
-  return <AnalysisTabs pathname={usePathname()} />;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  return <AnalysisTabs pathname={pathname} filters={parseNetworkFilters(searchParams)} />;
 }

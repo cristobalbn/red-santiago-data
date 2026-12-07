@@ -7,8 +7,8 @@ export function toCsv(header: string[], rows: (string | number | boolean | null 
   const quote = (value: string | number | boolean | null | undefined) => {
     if (value === null || value === undefined) return "";
     const text = typeof value === "number" ? String(value).replace(".", ",") : String(value);
-    // Guard against formula injection when the file is opened in a spreadsheet.
-    const safe = /^[=+\-@\t\r]/.test(text) && typeof value !== "number" ? `'${text}` : text;
+    // Guard against formula injection (including leading whitespace/control chars) when opened in a spreadsheet.
+    const safe = typeof value !== "number" && /^(?:[\t\r\n]|[ ]*[=+\-@])/.test(text) ? `'${text}` : text;
     return `"${safe.replaceAll('"', '""')}"`;
   };
   const lines = [header, ...rows].map((row) => row.map(quote).join(separator));

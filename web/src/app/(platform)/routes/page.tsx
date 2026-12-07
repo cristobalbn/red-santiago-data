@@ -5,13 +5,21 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PublicationMetaBar } from "@/features/network/components/publication-meta";
 import { RouteFinder } from "@/features/network/components/route-finder";
-import { listNetworkRoutes } from "@/features/network/server/queries";
+import { getNetworkPublicationMeta, listNetworkRoutes } from "@/features/network/server/queries";
+import { formatNumber } from "@/lib/format";
+import { hasPermission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { getCurrentUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Recorridos" };
 
 async function Routes() {
-  const routes = await listNetworkRoutes();
+  const [routes, meta, user] = await Promise.all([
+    listNetworkRoutes(),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.routes),
+    getCurrentUser(),
+  ]);
   if (routes.length === 0) {
     return (
       <EmptyState
@@ -21,7 +29,21 @@ async function Routes() {
       />
     );
   }
-  return <RouteFinder routes={routes} />;
+  const canExport = Boolean(user && hasPermission(user.permissions, VIEW_PERMISSIONS.network));
+  return (
+    <>
+      {meta ? (
+        <div className="mb-3">
+          <PublicationMetaBar
+            publishedAt={meta.publishedAt}
+            isStale={meta.isStale}
+            scope={`Alcance: ${formatNumber(meta.totalListedRoutes)} recorridos listados en la publicación confirmada.`}
+          />
+        </div>
+      ) : null}
+      <RouteFinder routes={routes} canExport={canExport} />
+    </>
+  );
 }
 
 export default function RoutesPage() {

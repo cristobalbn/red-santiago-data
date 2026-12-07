@@ -1,68 +1,148 @@
 import { Route } from "lucide-react";
+import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 import { operatorMetrics, routeMetrics, routeZone, stopMetrics, weeklyBoardings } from "../../demo";
-import { listNetworkRoutes, listOperatorsForAnalysis, listScheduleWindows, listStopsForAnalysis } from "../../server/queries";
+import { buildExportUrl, hasActiveFilters, type NetworkFilters } from "../../filters";
+import {
+  getNetworkPublicationMeta,
+  listNetworkRoutes,
+  listOperatorsForAnalysis,
+  listScheduleWindows,
+  listStopsForAnalysis,
+} from "../../server/queries";
+import { PublicationMetaBar } from "../publication-meta";
 import { DemoNotice } from "./demo-notice";
 import { OperatorsAnalysis } from "./operators-analysis";
 import { RoutesAnalysis } from "./routes-analysis";
 import { StopsAnalysis } from "./stops-analysis";
 import { TimesAnalysis } from "./times-analysis";
 
-function NoData() {
+const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
+
+function describeTabScope(filters: NetworkFilters, label: string, count: number): string {
+  const parts: string[] = [];
+  if (filters.operator) parts.push(`operador «${filters.operator}»`);
+  if (filters.comuna) parts.push(`comuna «${filters.comuna}»`);
+  if (parts.length > 0) {
+    return `Alcance filtrado (${parts.join(" · ")}): ${count.toLocaleString("es-CL")} ${label}.`;
+  }
+  return `Alcance: ${count.toLocaleString("es-CL")} ${label} en la publicación confirmada.`;
+}
+
+function NoData({ filtered, clearHref }: { filtered?: boolean; clearHref?: string }) {
   return (
     <EmptyState
       icon={Route}
-      title="Aún no hay datos de la red"
-      description="La red aparecerá cuando el pipeline diario publique su primera versión."
+      title={filtered ? "Ningún registro coincide con los filtros" : "Aún no hay datos de la red"}
+      description={
+        filtered
+          ? "Prueba quitando el operador o la comuna seleccionados para volver a ver los datos publicados."
+          : "La red aparecerá cuando el pipeline diario publique su primera versión."
+      }
+      action={
+        filtered && clearHref ? (
+          <Link href={clearHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Limpiar filtros
+          </Link>
+        ) : undefined
+      }
     />
   );
 }
 
-export async function StopsTab() {
-  const stops = await listStopsForAnalysis();
-  if (stops.length === 0) return <NoData />;
+export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
+  const [stops, meta] = await Promise.all([
+    listStopsForAnalysis(600, filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+  ]);
+  if (stops.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/stops" />;
   return (
     <>
+      {meta ? (
+        <PublicationMetaBar
+          publishedAt={meta.publishedAt}
+          isStale={meta.isStale}
+          scope={describeTabScope(filters, "paraderos", stops.length)}
+          exportHref={buildExportUrl("stops", filters)}
+          exportLabel="Exportar paraderos CSV"
+        />
+      ) : null}
       <DemoNotice real="Los paraderos, sus comunas y los recorridos que pasan por ellos" />
-      <StopsAnalysis stops={stopMetrics(stops)} weekly={weeklyBoardings()} />
+      <StopsAnalysis stops={stopMetrics(stops)} weekly={weeklyBoardings()} filters={filters} />
     </>
   );
 }
 
-export async function RoutesTab() {
-  const routes = await listNetworkRoutes(VIEW_PERMISSIONS.network);
-  if (routes.length === 0) return <NoData />;
+export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
+  const [routes, meta] = await Promise.all([
+    listNetworkRoutes(VIEW_PERMISSIONS.network, filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+  ]);
+  if (routes.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/routes" />;
   return (
     <>
+      {meta ? (
+        <PublicationMetaBar
+          publishedAt={meta.publishedAt}
+          isStale={meta.isStale}
+          scope={describeTabScope(filters, "recorridos", routes.length)}
+          exportHref={buildExportUrl("routes", filters)}
+          exportLabel="Exportar recorridos CSV"
+        />
+      ) : null}
       <DemoNotice real="Los recorridos, sus empresas, largos y paraderos" />
-      <RoutesAnalysis routes={routeMetrics(routes)} />
+      <RoutesAnalysis routes={routeMetrics(routes)} filters={filters} />
     </>
   );
 }
 
-export async function OperatorsTab() {
-  const operators = await listOperatorsForAnalysis();
-  if (operators.length === 0) return <NoData />;
+export async function OperatorsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
+  const [operators, meta] = await Promise.all([
+    listOperatorsForAnalysis(filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+  ]);
+  if (operators.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/operators" />;
   return (
     <>
+      {meta ? (
+        <PublicationMetaBar
+          publishedAt={meta.publishedAt}
+          isStale={meta.isStale}
+          scope={describeTabScope(filters, "operadores", operators.length)}
+          exportHref={buildExportUrl("operators", filters)}
+          exportLabel="Exportar operadores CSV"
+        />
+      ) : null}
       <DemoNotice real="Las empresas, sus colores, recorridos y kilómetros" />
       <OperatorsAnalysis operators={operatorMetrics(operators)} />
     </>
   );
 }
 
-export async function TimesTab() {
-  const [schedules, routes] = await Promise.all([listScheduleWindows(), listNetworkRoutes(VIEW_PERMISSIONS.network)]);
-  if (schedules.length === 0) return <NoData />;
+export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
+  const [schedules, routes, meta] = await Promise.all([
+    listScheduleWindows(filters),
+    listNetworkRoutes(VIEW_PERMISSIONS.network, filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+  ]);
+  if (schedules.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/times" />;
   const zones = [...new Set(routes.map((r) => routeZone(r.code)))].sort((a, b) =>
     a === "Troncal" ? -1 : b === "Troncal" ? 1 : a.localeCompare(b),
   );
   return (
     <>
+      {meta ? (
+        <PublicationMetaBar
+          publishedAt={meta.publishedAt}
+          isStale={meta.isStale}
+          scope={describeTabScope(filters, "ventanas horarias", schedules.length)}
+        />
+      ) : null}
       <DemoNotice real="Los horarios de primera y última salida" />
       <TimesAnalysis schedules={schedules} zones={zones} />
     </>

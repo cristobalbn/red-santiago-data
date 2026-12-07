@@ -106,4 +106,14 @@ describe("network publication provenance", () => {
       expect(html.includes("<time")).toBe(false);
     }
   });
+
+  it("shows indicator definitions, export link and an honest empty state when filters match no routes", async () => {
+    const html = await renderOverview();
+    expect(html.includes("Definiciones de indicadores y alcance")).toBe(true);
+    expect(html.includes("/api/network/export?dataset=overview")).toBe(true);
+
+    const emptyHtml = renderToStaticMarkup(await NetworkOverview({ filters: { operator: "Inexistente", comuna: null } }));
+    expect(emptyHtml.includes("Ningún recorrido coincide con los filtros")).toBe(true);
+    expect(emptyHtml.includes("Mapa de la publicación")).toBe(false);
+  });
 });

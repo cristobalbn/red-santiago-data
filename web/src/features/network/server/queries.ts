@@ -14,10 +14,29 @@ import {
   readNetworkStopsDocument,
   readRouteDetail,
   type ServingRoute,
+  type ServingSchedule,
   type ServingStop,
 } from "@/server/serving";
 
+import {
+  buildComunaComparisonRows,
+  buildComunaProfile,
+  buildOperatorComparisonRows,
+  buildOperatorProfile,
+  type CompareMode,
+  type ComparisonMetricRow,
+  type ComunaComparisonProfile,
+  type OperatorComparisonProfile,
+  sharedRoutesBetweenComunas,
+} from "../compare";
 import { DAY_TYPES, type DayType, histogram, type LonLat, routesInServiceByHour, serviceWindow } from "../domain";
+import {
+  filterStopsByNetwork,
+  hasActiveFilters,
+  matchesRouteFilters,
+  type NetworkFilters,
+  normalizeOperator,
+} from "../filters";
 
 /*
  * Network data comes from the serving layer the daily pipeline publishes
@@ -29,6 +48,14 @@ import { DAY_TYPES, type DayType, histogram, type LonLat, routesInServiceByHour,
 export type NetworkOverview = {
   publishedAt: Date;
   isStale: boolean;
+  filters: NetworkFilters;
+  scope: {
+    totalListedRoutes: number;
+    totalStops: number | null;
+    totalComunas: number | null;
+    hasStopsData: boolean;
+    hasSchedulesData: boolean;
+  };
   totals: { routes: number; retired: number; stops: number | null; comunas: number | null; operators: number; meters: number; avgStops: number | null };
   operators: { name: string; color: string | null; routes: number; meters: number }[];
   comunas: { comuna: string; stops: number; routes: number }[];
@@ -40,24 +67,19 @@ export type NetworkOverview = {
   serviceByHour: Partial<Record<DayType, number[]>>;
 };
 
+export type ConfirmedNetworkSnapshot = {
+  publishedAt: Date;
+  isStale: boolean;
+  routes: ServingRoute[];
+  stops: ServingStop[] | null;
+  schedules: ServingSchedule[] | null;
+};
+
 const publicationDate = z.iso.datetime({ offset: true });
 const publicationMaxAgeMs = 48 * 60 * 60 * 1000;
+const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
 
-function operatorsOf(routes: ServingRoute[]) {
-  const byName = new Map<string, { name: string; color: string | null; routes: number; meters: number }>();
-  for (const route of routes) {
-    const name = route.operator ?? "Sin operador";
-    const entry = byName.get(name) ?? { name, color: null, routes: 0, meters: 0 };
-    entry.color ??= route.color;
-    entry.routes += 1;
-    entry.meters += route.destinations.reduce((total, d) => total + d.meters, 0);
-    byName.set(name, entry);
-  }
-  return [...byName.values()].sort((a, b) => b.routes - a.routes);
-}
-
-export async function getNetworkOverview(): Promise<NetworkOverview | null> {
-  await requireView(VIEW_PERMISSIONS.network);
+export async function readConfirmedNetworkSnapshot(): Promise<ConfirmedNetworkSnapshot | null> {
   const [metaResult, routesResult, stopsResult, schedulesResult] = await Promise.allSettled([
     readNetworkMeta(),
     readNetworkRoutesDocument(),
@@ -73,17 +95,110 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
   const age = Date.now() - publishedAt.getTime();
   if (!Number.isFinite(age) || age < 0) return null;
 
-  const { routes } = routesDocument;
   const stopsDocument = value(stopsResult);
   const schedulesDocument = value(schedulesResult);
   const stops = stopsDocument?.builtAt === parsed.data && Array.isArray(stopsDocument.stops) ? stopsDocument.stops : null;
   const schedules = schedulesDocument?.builtAt === parsed.data && Array.isArray(schedulesDocument.schedules)
-    ? schedulesDocument.schedules : [];
+    ? schedulesDocument.schedules : null;
+
+  return {
+    publishedAt,
+    isStale: age > publicationMaxAgeMs,
+    routes: routesDocument.routes,
+    stops,
+    schedules,
+  };
+}
+
+function operatorsOf(routes: ServingRoute[]) {
+  const byName = new Map<string, { name: string; color: string | null; routes: number; meters: number }>();
+  for (const route of routes) {
+    const name = normalizeOperator(route.operator);
+    const entry = byName.get(name) ?? { name, color: null, routes: 0, meters: 0 };
+    entry.color ??= route.color;
+    entry.routes += 1;
+    entry.meters += route.destinations.reduce((total, d) => total + d.meters, 0);
+    byName.set(name, entry);
+  }
+  return [...byName.values()].sort((a, b) => b.routes - a.routes);
+}
+
+export async function getNetworkFilterOptions(): Promise<{ operators: string[]; comunas: string[] }> {
+  await requireView(VIEW_PERMISSIONS.network);
+  const snapshot = await readConfirmedNetworkSnapshot();
+  if (!snapshot) return { operators: [], comunas: [] };
+  const operators = [...new Set(snapshot.routes.map((r) => normalizeOperator(r.operator)))].sort((a, b) => a.localeCompare(b, "es"));
+  const comunaSet = new Set<string>();
+  for (const route of snapshot.routes) {
+    for (const c of route.comunas) comunaSet.add(c);
+  }
+  for (const stop of snapshot.stops ?? []) {
+    if (stop.comuna) comunaSet.add(stop.comuna);
+  }
+  const comunas = [...comunaSet].sort((a, b) => a.localeCompare(b, "es"));
+  return { operators, comunas };
+}
+
+export type PublicationMeta = {
+  publishedAt: Date;
+  isStale: boolean;
+  totalListedRoutes: number;
+  totalStops: number | null;
+  totalComunas: number | null;
+  hasStopsData: boolean;
+  hasSchedulesData: boolean;
+};
+
+export async function getNetworkPublicationMeta(
+  permission: typeof VIEW_PERMISSIONS.network | typeof VIEW_PERMISSIONS.routes = VIEW_PERMISSIONS.network,
+): Promise<PublicationMeta | null> {
+  await requireView(permission);
+  const snapshot = await readConfirmedNetworkSnapshot();
+  if (!snapshot) return null;
+  const comunaSet = new Set<string>();
+  for (const stop of snapshot.stops ?? []) {
+    if (stop.comuna) comunaSet.add(stop.comuna);
+  }
+  return {
+    publishedAt: snapshot.publishedAt,
+    isStale: snapshot.isStale,
+    totalListedRoutes: snapshot.routes.filter((r) => r.listed !== false).length,
+    totalStops: snapshot.stops?.length ?? null,
+    totalComunas: snapshot.stops ? comunaSet.size : null,
+    hasStopsData: snapshot.stops !== null,
+    hasSchedulesData: snapshot.schedules !== null,
+  };
+}
+
+export async function getNetworkOverview(filters: NetworkFilters = EMPTY_FILTERS): Promise<NetworkOverview | null> {
+  await requireView(VIEW_PERMISSIONS.network);
+  const snapshot = await readConfirmedNetworkSnapshot();
+  if (!snapshot) return null;
+
+  const { publishedAt, isStale, routes: allRoutes, stops: allStops, schedules: allSchedules } = snapshot;
+  const filtering = hasActiveFilters(filters);
+  const routes = filtering ? allRoutes.filter((r) => matchesRouteFilters(r, filters)) : allRoutes;
+  const allowedRouteCodes = filtering ? new Set(routes.map((r) => r.code)) : null;
+  const stops = allStops === null
+    ? null
+    : filtering
+      ? filterStopsByNetwork(allStops, allowedRouteCodes, filters)
+      : allStops;
+  const schedules = allSchedules === null
+    ? []
+    : allowedRouteCodes
+      ? allSchedules.filter((s) => allowedRouteCodes.has(s.routeCode))
+      : allSchedules;
 
   const directions = routes.flatMap((route) =>
     route.destinations.map((d) => ({ ...d, code: route.code, color: route.color })),
   );
   const directionStops = routes.reduce((total, route) => total + route.stops, 0);
+
+  const allComunas = new Set<string>();
+  for (const stop of allStops ?? []) {
+    if (stop.comuna) allComunas.add(stop.comuna);
+  }
 
   const comunaStops = new Map<string, number>();
   for (const stop of stops ?? []) {
@@ -108,7 +223,15 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
 
   return {
     publishedAt,
-    isStale: age > publicationMaxAgeMs,
+    isStale,
+    filters,
+    scope: {
+      totalListedRoutes: allRoutes.filter((r) => r.listed !== false).length,
+      totalStops: allStops?.length ?? null,
+      totalComunas: allStops ? allComunas.size : null,
+      hasStopsData: allStops !== null,
+      hasSchedulesData: allSchedules !== null,
+    },
     totals: {
       routes: routes.filter((r) => r.listed !== false).length,
       retired: routes.filter((r) => r.listed === false).length,
@@ -125,16 +248,142 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
       .sort((a, b) => b.routes.length - a.routes.length)
       .slice(0, 10)
       .map((s) => ({ code: s.code, name: s.name, comuna: s.comuna, routes: s.routes.length })),
-    lengthBins: histogram(
-      directions.map((d) => d.meters / 1000),
-      4,
-      12,
-    ),
+    lengthBins: directions.length
+      ? histogram(
+        directions.map((d) => d.meters / 1000),
+        4,
+        12,
+      )
+      : [],
     longest: [...directions]
       .sort((a, b) => b.meters - a.meters)
       .slice(0, 8)
       .map((d) => ({ code: d.code, direction: d.direction, destination: d.destination, meters: d.meters, color: d.color })),
     serviceByHour,
+  };
+}
+
+// ------------------------------------------------------------------ comparison
+
+export type NetworkComparison = {
+  publishedAt: Date;
+  isStale: boolean;
+  mode: CompareMode;
+  filters: NetworkFilters;
+  hasStopsData: boolean;
+  hasSchedulesData: boolean;
+  availableOperators: string[];
+  availableComunas: string[];
+  selectedA: string | null;
+  selectedB: string | null;
+  rows: ComparisonMetricRow[];
+  operatorA: OperatorComparisonProfile | null;
+  operatorB: OperatorComparisonProfile | null;
+  comunaA: ComunaComparisonProfile | null;
+  comunaB: ComunaComparisonProfile | null;
+  sharedRoutes: { code: string; operator: string | null; color: string | null }[];
+};
+
+export async function getNetworkComparison(options: {
+  mode: CompareMode;
+  a?: string | null;
+  b?: string | null;
+  filters?: NetworkFilters;
+}): Promise<NetworkComparison | null> {
+  await requireView(VIEW_PERMISSIONS.network);
+  const snapshot = await readConfirmedNetworkSnapshot();
+  if (!snapshot) return null;
+
+  const filters = options.filters ?? EMPTY_FILTERS;
+  const { publishedAt, isStale, routes: allRoutes, stops: allStops, schedules: allSchedules } = snapshot;
+
+  // Scope the comparison by the complementary global filter:
+  // - comparing operators can be scoped to a comuna
+  // - comparing comunas can be scoped to an operator
+  const scopedRoutes = options.mode === "operators"
+    ? (filters.comuna ? allRoutes.filter((r) => r.comunas.includes(filters.comuna!)) : allRoutes)
+    : (filters.operator ? allRoutes.filter((r) => normalizeOperator(r.operator) === filters.operator) : allRoutes);
+  const allowedRouteCodes = new Set(scopedRoutes.map((r) => r.code));
+  const scopedStops = allStops === null
+    ? null
+    : options.mode === "operators"
+      ? (filters.comuna ? allStops.filter((s) => s.comuna === filters.comuna) : allStops)
+      : (filters.operator ? filterStopsByNetwork(allStops, allowedRouteCodes, { operator: filters.operator, comuna: null }) : allStops);
+  const scopedSchedules = allSchedules === null
+    ? null
+    : allSchedules.filter((s) => allowedRouteCodes.has(s.routeCode));
+
+  const availableOperators = [...new Set(scopedRoutes.map((r) => normalizeOperator(r.operator)))].sort((x, y) => x.localeCompare(y, "es"));
+  const comunaSet = new Set<string>();
+  for (const r of scopedRoutes) {
+    for (const c of r.comunas) comunaSet.add(c);
+  }
+  for (const s of scopedStops ?? []) {
+    if (s.comuna) comunaSet.add(s.comuna);
+  }
+  const availableComunas = [...comunaSet].sort((x, y) => x.localeCompare(y, "es"));
+
+  if (options.mode === "operators") {
+    const selectedA = options.a && availableOperators.includes(options.a)
+      ? options.a
+      : availableOperators[0] ?? null;
+    const selectedB = options.b && availableOperators.includes(options.b) && options.b !== selectedA
+      ? options.b
+      : availableOperators.find((name) => name !== selectedA) ?? null;
+
+    const operatorA = selectedA ? buildOperatorProfile(selectedA, scopedRoutes, scopedStops, scopedSchedules) : null;
+    const operatorB = selectedB ? buildOperatorProfile(selectedB, scopedRoutes, scopedStops, scopedSchedules) : null;
+    const rows = operatorA && operatorB ? buildOperatorComparisonRows(operatorA, operatorB) : [];
+
+    return {
+      publishedAt,
+      isStale,
+      mode: "operators",
+      filters,
+      hasStopsData: allStops !== null,
+      hasSchedulesData: allSchedules !== null,
+      availableOperators,
+      availableComunas,
+      selectedA,
+      selectedB,
+      rows,
+      operatorA,
+      operatorB,
+      comunaA: null,
+      comunaB: null,
+      sharedRoutes: [],
+    };
+  }
+
+  const selectedA = options.a && availableComunas.includes(options.a)
+    ? options.a
+    : availableComunas[0] ?? null;
+  const selectedB = options.b && availableComunas.includes(options.b) && options.b !== selectedA
+    ? options.b
+    : availableComunas.find((name) => name !== selectedA) ?? null;
+
+  const comunaA = selectedA ? buildComunaProfile(selectedA, scopedRoutes, scopedStops, scopedSchedules) : null;
+  const comunaB = selectedB ? buildComunaProfile(selectedB, scopedRoutes, scopedStops, scopedSchedules) : null;
+  const rows = comunaA && comunaB ? buildComunaComparisonRows(comunaA, comunaB) : [];
+  const sharedRoutes = selectedA && selectedB ? sharedRoutesBetweenComunas(scopedRoutes, selectedA, selectedB) : [];
+
+  return {
+    publishedAt,
+    isStale,
+    mode: "comunas",
+    filters,
+    hasStopsData: allStops !== null,
+    hasSchedulesData: allSchedules !== null,
+    availableOperators,
+    availableComunas,
+    selectedA,
+    selectedB,
+    rows,
+    operatorA: null,
+    operatorB: null,
+    comunaA,
+    comunaB,
+    sharedRoutes,
   };
 }
 
@@ -153,9 +402,12 @@ export type RouteListItem = {
 
 export async function listNetworkRoutes(
   permission: typeof VIEW_PERMISSIONS.routes | typeof VIEW_PERMISSIONS.network = VIEW_PERMISSIONS.routes,
+  filters: NetworkFilters = EMPTY_FILTERS,
 ): Promise<RouteListItem[]> {
   await requireView(permission);
-  return (await readNetworkRoutes()).map(({ code, operator, color, destinations, meters, stops, comunas, listed }) => ({
+  const all = await readNetworkRoutes();
+  const filtered = hasActiveFilters(filters) ? all.filter((r) => matchesRouteFilters(r, filters)) : all;
+  return filtered.map(({ code, operator, color, destinations, meters, stops, comunas, listed }) => ({
     code,
     operator,
     color,
@@ -269,24 +521,40 @@ export async function getStopDetail(code: string): Promise<StopDetail | null> {
 // ------------------------------------------------------------------ inputs for the analysis tabs (real entities)
 
 /** The most served stops, with how many routes pass through each. */
-export async function listStopsForAnalysis(limit = 600) {
+export async function listStopsForAnalysis(limit = 600, filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.network);
+  const [stops, routes] = hasActiveFilters(filters)
+    ? await Promise.all([readNetworkStops(), readNetworkRoutes()])
+    : [await readNetworkStops(), null];
+  const allowedRouteCodes = routes
+    ? new Set(routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
+    : null;
+  const scoped = hasActiveFilters(filters) ? filterStopsByNetwork(stops, allowedRouteCodes, filters) : stops;
   const served = (s: ServingStop) => s.routes.length;
-  return (await readNetworkStops())
+  return scoped
     .filter((s) => s.routes.length > 0)
     .sort((a, b) => served(b) - served(a) || a.code.localeCompare(b.code))
     .slice(0, limit)
     .map((s) => ({ code: s.code, name: s.name, comuna: s.comuna, routes: served(s) }));
 }
 
-export async function listOperatorsForAnalysis() {
+export async function listOperatorsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.network);
-  return operatorsOf(await readNetworkRoutes());
+  const all = await readNetworkRoutes();
+  const scoped = hasActiveFilters(filters) ? all.filter((r) => matchesRouteFilters(r, filters)) : all;
+  return operatorsOf(scoped);
 }
 
-export async function listScheduleWindows() {
+export async function listScheduleWindows(filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.network);
-  return (await readNetworkSchedules()).map((s) => ({
+  const [schedules, routes] = hasActiveFilters(filters)
+    ? await Promise.all([readNetworkSchedules(), readNetworkRoutes()])
+    : [await readNetworkSchedules(), null];
+  const allowedRouteCodes = routes
+    ? new Set(routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
+    : null;
+  const scoped = allowedRouteCodes ? schedules.filter((s) => allowedRouteCodes.has(s.routeCode)) : schedules;
+  return scoped.map((s) => ({
     routeCode: s.routeCode,
     direction: s.direction,
     dayType: s.dayType,

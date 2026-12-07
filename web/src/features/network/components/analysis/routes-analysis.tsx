@@ -13,14 +13,14 @@ import { Panel } from "@/components/dashboard/panel";
 import { Segmented } from "@/components/dashboard/segmented";
 import { SourceBadge } from "@/components/dashboard/source-badge";
 import { StatTile } from "@/components/dashboard/stat-tile";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { downloadCsv } from "@/lib/csv-export";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import type { RouteMetrics } from "../../demo";
+import { buildExportUrl, type NetworkFilters } from "../../filters";
 import { RouteSign } from "../route-sign";
 
 const SORTS = [
@@ -103,19 +103,23 @@ function ZoneChart({ routes }: { routes: RouteMetrics[] }) {
   return <EChart option={option} className="h-96 w-full" ariaLabel="Recorridos y pasajeros por zona" />;
 }
 
-export function RoutesAnalysis({ routes }: { routes: RouteMetrics[] }) {
-  const [operator, setOperator] = useState("");
+export function RoutesAnalysis({
+  routes,
+  filters = { operator: null, comuna: null },
+}: {
+  routes: RouteMetrics[];
+  filters?: NetworkFilters;
+}) {
   const [zone, setZone] = useState("");
   const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("passengers");
   const [page, setPage] = useState(0);
 
-  const operators = useMemo(() => [...new Set(routes.map((r) => r.operator ?? "Sin operador"))].sort(), [routes]);
   const zones = useMemo(() => [...new Set(routes.map((r) => r.zone))].sort(), [routes]);
   const filtered = useMemo(() => {
-    const rows = routes.filter((r) => (!operator || (r.operator ?? "Sin operador") === operator) && (!zone || r.zone === zone));
+    const rows = routes.filter((r) => !zone || r.zone === zone);
     const key = (r: RouteMetrics) => (sort === "passengers" ? r.passengers : sort === "occupancy" ? r.occupancy : r.speedKmh);
     return rows.toSorted((a, b) => key(b) - key(a));
-  }, [routes, operator, zone, sort]);
+  }, [routes, zone, sort]);
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
   const rows = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
 
@@ -160,34 +164,18 @@ export function RoutesAnalysis({ routes }: { routes: RouteMetrics[] }) {
         description="Operador, largo y paraderos reales; demanda, ocupación y velocidad simuladas."
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                downloadCsv(
-                  "ranking-recorridos",
-                  ["Código", "Empresa", "Zona", "Largo (km)", "Paraderos", "Pasajeros/día (simulado)", "Ocupación % (simulado)", "Velocidad km/h (simulado)"],
-                  filtered.map((r) => [r.code, r.operator, r.zone, km(r.meters), r.stops, r.passengers, r.occupancy, r.speedKmh]),
-                )
-              }
+            <a
+              href={buildExportUrl("routes", filters)}
+              download
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
-              <Download aria-hidden /> CSV
-            </Button>
+              <Download aria-hidden /> CSV (datos reales)
+            </a>
             <SourceBadge source="simulated" />
           </>
         }
       >
         <div className="flex flex-wrap items-center gap-2 border-b px-5 py-4">
-          <label>
-            <span className="sr-only">Empresa</span>
-            <NativeSelect value={operator} onChange={(e) => { setOperator(e.target.value); setPage(0); }}>
-              <option value="">Todas las empresas</option>
-              {operators.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </NativeSelect>
-          </label>
           <label>
             <span className="sr-only">Zona</span>
             <NativeSelect value={zone} onChange={(e) => { setZone(e.target.value); setPage(0); }}>

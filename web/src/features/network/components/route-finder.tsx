@@ -2,17 +2,19 @@
 
 import { ArrowRight, Download, Search, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { Segmented } from "@/components/dashboard/segmented";
 import { StatusPill } from "@/components/dashboard/status-pill";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { downloadCsv } from "@/lib/csv-export";
 import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { formatKm } from "../domain";
+import { buildExportUrl, buildNetworkSearchParams, parseNetworkFilters } from "../filters";
 import type { RouteListItem } from "../server/queries";
 import { RouteSign } from "./route-sign";
 
@@ -26,12 +28,28 @@ type Sort = (typeof SORTS)[number]["id"];
 
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
+export function RouteFinder({ routes, canExport = false }: { routes: RouteListItem[]; canExport?: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlFilters = parseNetworkFilters(searchParams);
+
   const [query, setQuery] = useState("");
-  const [operator, setOperator] = useState("");
-  const [comuna, setComuna] = useState("");
   const [sort, setSort] = useState<Sort>("code");
   const deferredQuery = useDeferredValue(query);
+
+  const operator = urlFilters.operator ?? "";
+  const comuna = urlFilters.comuna ?? "";
+
+  const updateUrlFilters = (patch: { operator?: string | null; comuna?: string | null }) => {
+    const next = {
+      operator: patch.operator !== undefined ? patch.operator : urlFilters.operator,
+      comuna: patch.comuna !== undefined ? patch.comuna : urlFilters.comuna,
+    };
+    const params = buildNetworkSearchParams(next, new URLSearchParams(searchParams.toString()));
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const operators = useMemo(() => [...new Set(routes.map((r) => r.operator ?? "Sin operador"))].sort(), [routes]);
   const comunas = useMemo(() => [...new Set(routes.flatMap((r) => r.comunas))].sort((a, b) => a.localeCompare(b, "es")), [routes]);
@@ -56,9 +74,13 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
   const filtering = Boolean(query || operator || comuna);
   const clear = () => {
     setQuery("");
-    setOperator("");
-    setComuna("");
+    updateUrlFilters({ operator: null, comuna: null });
   };
+  const exportHref = buildExportUrl(
+    "routes",
+    { operator: operator || null, comuna: comuna || null },
+    { q: deferredQuery.trim() || null },
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,7 +101,7 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <label className="min-w-0">
               <span className="sr-only">Empresa operadora</span>
-              <NativeSelect value={operator} onChange={(event) => setOperator(event.target.value)} className="h-10 w-full sm:w-52">
+              <NativeSelect value={operator} onChange={(event) => updateUrlFilters({ operator: event.target.value || null })} className="h-10 w-full sm:w-52">
                 <option value="">Todas las empresas</option>
                 {operators.map((name) => (
                   <option key={name} value={name}>
@@ -90,7 +112,7 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
             </label>
             <label className="min-w-0">
               <span className="sr-only">Comuna</span>
-              <NativeSelect value={comuna} onChange={(event) => setComuna(event.target.value)} className="h-10 w-full sm:w-48">
+              <NativeSelect value={comuna} onChange={(event) => updateUrlFilters({ comuna: event.target.value || null })} className="h-10 w-full sm:w-48">
                 <option value="">Todas las comunas</option>
                 {comunas.map((name) => (
                   <option key={name} value={name}>
@@ -106,36 +128,22 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
             <span className="font-medium text-foreground tabular-nums">{formatNumber(results.length)}</span> de{" "}
             {formatNumber(routes.length)} recorridos
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {filtering ? (
               <Button type="button" variant="ghost" size="sm" onClick={clear}>
                 <X aria-hidden /> Limpiar filtros
               </Button>
             ) : null}
             <Segmented label="Ordenar" options={SORTS} value={sort} onChange={setSort} />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={results.length === 0}
-              onClick={() =>
-                downloadCsv(
-                  "recorridos",
-                  ["Código", "Empresa", "Ida hacia", "Regreso hacia", "Largo (km)", "Paraderos", "Comunas"],
-                  results.map((r) => [
-                    r.code,
-                    r.operator,
-                    r.destinations.find((d) => d.direction === "ida")?.destination,
-                    r.destinations.find((d) => d.direction === "regreso")?.destination,
-                    Math.round(r.meters / 100) / 10,
-                    r.stops,
-                    r.comunas.join(", "),
-                  ]),
-                )
-              }
-            >
-              <Download aria-hidden /> CSV
-            </Button>
+            {canExport && results.length > 0 ? (
+              <a
+                href={exportHref}
+                download
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                <Download aria-hidden /> CSV
+              </a>
+            ) : null}
           </div>
         </div>
       </div>

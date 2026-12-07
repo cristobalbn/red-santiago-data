@@ -21,6 +21,7 @@ const pages = [
   ["/sources", "Fuentes"],
   ["/monitoring", "Monitoreo"],
   ["/network", "Análisis de la red"],
+  ["/network/compare", "Análisis de la red"],
   ["/network/stops", "Análisis de la red"],
   ["/network/routes", "Análisis de la red"],
   ["/network/operators", "Análisis de la red"],

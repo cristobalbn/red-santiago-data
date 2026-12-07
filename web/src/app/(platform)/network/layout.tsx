@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { ActiveAnalysisTabs, AnalysisTabs } from "@/features/network/components/analysis-tabs";
+import { NetworkFilterBarServer } from "@/features/network/components/network-filter-bar-server";
 
 export default function NetworkLayout({ children }: LayoutProps<"/network">) {
   return (
@@ -15,6 +16,11 @@ export default function NetworkLayout({ children }: LayoutProps<"/network">) {
           <ActiveAnalysisTabs />
         </Suspense>
       </PageHeader>
+      <div className="mb-3">
+        <Suspense fallback={null}>
+          <NetworkFilterBarServer />
+        </Suspense>
+      </div>
       {children}
     </>
   );
