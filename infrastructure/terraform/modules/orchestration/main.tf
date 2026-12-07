@@ -537,6 +537,10 @@ output "dbt_image_tag_parameter" {
   value = aws_ssm_parameter.dbt_image_tag.name
 }
 
+output "pipeline_enabled" {
+  value = local.dbt_enabled
+}
+
 output "state_machine_arn" {
   value = local.dbt_enabled ? aws_sfn_state_machine.daily[0].arn : null
 }

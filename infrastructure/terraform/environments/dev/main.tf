@@ -78,6 +78,7 @@ module "monitoring" {
   source                = "../../modules/monitoring"
   name_prefix           = "rsd-${var.environment}"
   alert_email           = var.admin_email
+  pipeline_enabled      = module.orchestration.pipeline_enabled
   state_machine_arn     = module.orchestration.state_machine_arn
   dlq_name              = module.ingestion.dlq_name
   planner_function_name = module.ingestion.planner_function_name

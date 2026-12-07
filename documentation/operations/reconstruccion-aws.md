@@ -31,7 +31,6 @@ aws iam list-roles --query "Roles[?starts_with(RoleName,'rsd-')].RoleName"
 |---|---|---|
 | `terraform init` | Los `.terraform/` del checkout principal recuerdan el backend borrado | Usar `-reconfigure` (§2) |
 | `make tf-init` / `apply` antes del bootstrap | El bucket de estado no existe | Bootstrap primero |
-| Primer `make dbt-image` | **Probable** `Invalid count argument` en `modules/monitoring`: `count` depende del ARN de una máquina de estados aún no creada (análisis estático, no reproducido) | Si ocurre: `terraform -chdir=$TF_DEV apply -target=module.orchestration` y repetir `make dbt-image` |
 | `apply` de dev | Falla si ya existen los log groups `/aws-glue/jobs/{output,error,logs-v2}` (nombres no propios del proyecto) | Detenerse y decidir; importarlos implica que `destroy` los borre |
 | `apply` de `github` | Falla si ya existe el proveedor OIDC de GitHub | No importarlo; cambiar el código para leerlo como `data` |
 | Workflows de GitHub | Fallan hasta aplicar dev y `github` | Ejecutarlos al final |
