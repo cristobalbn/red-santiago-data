@@ -14,6 +14,8 @@ export type SessionData = {
   sub: string;
   email: string;
   name: string | null;
+  /** `users.session_version` at sign-in. */
+  sv: number;
 };
 
 async function keyFrom(secret: string): Promise<Uint8Array> {

@@ -42,6 +42,7 @@ test("scopes menu, home redirect, HTML/RSC streams and APIs to granted view perm
     sub: randomUUID(),
     email: `${randomUUID()}@example.test`,
     name: "Rol acotado",
+    sv: 0,
   };
 
   try {

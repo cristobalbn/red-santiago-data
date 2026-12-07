@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db, type Database } from "@/server/db/client";
 import { auditLogs, users } from "@/server/db/schema";
@@ -89,7 +89,8 @@ export async function deactivateUser(change: Change): Promise<ActivationResult> 
     operation = await db().transaction(async (tx) => {
       const revoked = await tx
         .update(users)
-        .set({ isActive: false })
+        // Reactivating must not revive the sessions that existed before.
+        .set({ isActive: false, sessionVersion: sql`${users.sessionVersion} + 1` })
         .where(eq(users.id, change.userId))
         .returning({ id: users.id });
       return revoked.length ? record(tx, change, "admin.user_disabled", { cognito: "pending" }) : null;

@@ -79,12 +79,15 @@ describe.skipIf(!port)("view permissions migration and revocation with PostgreSQ
     const insertedRoles = await database.select().from(roles);
     const roleIdByName = new Map(insertedRoles.map((role) => [role.name, role.id]));
 
-    const seededUsers = await database.insert(users).values([
-      { cognitoSub: "sub-admin", email: "admin@example.test", displayName: "Admin" },
-      { cognitoSub: "sub-analyst", email: "analyst@example.test", displayName: "Analyst" },
-      { cognitoSub: "sub-viewer", email: "viewer@example.test", displayName: "Viewer" },
-      { cognitoSub: "sub-ops", email: "ops@example.test", displayName: "Ops" },
-    ]).returning();
+    // Raw SQL: at this point the table does not have the columns of later migrations.
+    const { rows: seededUsers } = await pool.query<{ id: string }>(`
+      insert into users (cognito_sub, email, display_name) values
+        ('sub-admin', 'admin@example.test', 'Admin'),
+        ('sub-analyst', 'analyst@example.test', 'Analyst'),
+        ('sub-viewer', 'viewer@example.test', 'Viewer'),
+        ('sub-ops', 'ops@example.test', 'Ops')
+      returning id
+    `);
 
     await database.insert(userRoles).values([
       { userId: seededUsers[0].id, roleId: roleIdByName.get("admin")! },
@@ -129,12 +132,12 @@ describe.skipIf(!port)("view permissions migration and revocation with PostgreSQ
       VIEW_PERMISSIONS.overview,
     ]);
 
-    const loggedInId = await upsertUserOnLogin({
+    const login = await upsertUserOnLogin({
       sub: "sub-viewer",
       email: "viewer@example.test",
       name: "Viewer",
     });
-    expect(loggedInId).toBe(seededUsers[2].id);
+    expect(login).toEqual({ userId: seededUsers[2].id, sessionVersion: 0 });
     expect((await loadUser(seededUsers[2].id))?.permissions).toEqual([
       VIEW_PERMISSIONS.catalog,
       VIEW_PERMISSIONS.overview,

@@ -80,7 +80,7 @@ describe.skipIf(!port)("OAuth callback with PostgreSQL", () => {
     await database.update(userRoles).set({ roleId: viewer.id }).where(eq(userRoles.userId, user.id));
 
     expect((await callback()).status).toBe(307);
-    expect(createSession).toHaveBeenLastCalledWith({ userId: user.id, ...adminClaims });
+    expect(createSession).toHaveBeenLastCalledWith({ userId: user.id, ...adminClaims, sv: 0 });
     expect((await loadUser(user.id))?.roles).toEqual(["viewer"]);
 
     await database.delete(userRoles).where(eq(userRoles.userId, user.id));
@@ -116,7 +116,7 @@ describe.skipIf(!port)("OAuth callback with PostgreSQL", () => {
     await database.insert(userRoles).values({ userId: user.id, roleId: viewer.id });
 
     expect((await callback(claims)).status).toBe(307);
-    expect(createSession).toHaveBeenCalledWith({ userId: user.id, ...claims });
+    expect(createSession).toHaveBeenCalledWith({ userId: user.id, ...claims, sv: 0 });
     expect((await loadUser(user.id))?.roles).toEqual(["viewer"]);
   });
 
@@ -146,8 +146,8 @@ describe.skipIf(!port)("OAuth callback with PostgreSQL", () => {
     expect(await database.select().from(userRoles)).toHaveLength(1);
     expect((await loadUser(accounts[0].id))?.roles).toEqual(["admin"]);
     expect(createSession.mock.calls).toEqual([
-      [{ userId: accounts[0].id, ...adminClaims }],
-      [{ userId: accounts[0].id, ...adminClaims }],
+      [{ userId: accounts[0].id, ...adminClaims, sv: 0 }],
+      [{ userId: accounts[0].id, ...adminClaims, sv: 0 }],
     ]);
   });
 

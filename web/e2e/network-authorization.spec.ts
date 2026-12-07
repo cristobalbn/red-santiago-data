@@ -16,7 +16,7 @@ for (const accountState of ["inactive", "deleted", "roleless"] as const) {
   test(`network handlers deny a session once its account becomes ${accountState}`, async ({ page, context }) => {
     const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
     const db = drizzle(pool);
-    const user = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null };
+    const user = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null, sv: 0 };
 
     try {
       await db.insert(users).values({ id: user.userId, cognitoSub: user.sub, email: user.email });

@@ -19,7 +19,7 @@ for (const state of ["inactive", "deleted", "roleless"] as const) {
   test(`catalog and quality streams reject a valid cookie once the account is ${state}`, async ({ context }) => {
     const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
     const db = drizzle(pool);
-    const account = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null };
+    const account = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null, sv: 0 };
     const accountId = eq(users.id, account.userId);
 
     try {

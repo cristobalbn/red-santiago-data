@@ -11,6 +11,7 @@ import { UserRowActions } from "./user-row-actions";
 
 const ACTION_LABEL: Record<string, string> = {
   "auth.login": "Inicio de sesión",
+  "auth.logout": "Cierre de sesión",
   "platform.sync": "Sincronización",
   "explorer.query": "Consulta SQL",
   "admin.user_invited": "Usuario invitado",

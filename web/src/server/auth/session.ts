@@ -8,7 +8,7 @@ import { env } from "@/server/env";
 
 import { hasPermission, type Permission, type ViewPermission } from "./permissions";
 import { decryptToken, encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS, type SessionData } from "./session-token";
-import { type CurrentUser, loadUser } from "./users";
+import { type CurrentUser, loadUser, revokeSessions } from "./users";
 
 export async function createSession(data: SessionData): Promise<void> {
   const token = await encryptToken(data, env().AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
@@ -21,17 +21,24 @@ export async function createSession(data: SessionData): Promise<void> {
   });
 }
 
+async function readSession(): Promise<SessionData | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return decryptToken<SessionData>(token, env().AUTH_SESSION_SECRET);
+}
+
+/** Revokes on the server first: if that fails the cookie stays, so signing out can be retried. */
 export async function destroySession(): Promise<void> {
+  const session = await readSession();
+  if (session && Number.isInteger(session.sv)) await revokeSessions(session.userId, session.sv);
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-/** An active user with an assigned role and fresh permissions (once per request). */
+/** An active user with a role, fresh permissions and a session not revoked since (once per request). */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const session = await decryptToken<SessionData>(token, env().AUTH_SESSION_SECRET);
+  const session = await readSession();
   if (!session) return null;
   const user = await loadUser(session.userId);
-  return user?.isActive && user.roles.length > 0 ? user : null;
+  return user?.isActive && user.roles.length > 0 && user.sessionVersion === session.sv ? user : null;
 });
 
 /** For pages: redirects to login when there is no valid session. */

@@ -26,10 +26,12 @@ export async function GET(request: NextRequest) {
     if (!claims?.sub || typeof claims.email !== "string") throw new Error("ID token without sub/email");
 
     const name = typeof claims.name === "string" ? claims.name : null;
-    const userId = await upsertUserOnLogin({ sub: claims.sub, email: claims.email, name });
-    if (userId) await createSession({ userId, sub: claims.sub, email: claims.email, name });
+    const login = await upsertUserOnLogin({ sub: claims.sub, email: claims.email, name });
+    if (login) {
+      await createSession({ userId: login.userId, sub: claims.sub, email: claims.email, name, sv: login.sessionVersion });
+    }
 
-    const response = userId
+    const response = login
       ? NextResponse.redirect(new URL(safeReturnTo(pending.returnTo), env().APP_URL))
       : new NextResponse("No se pudo completar el inicio de sesión.", { status: 403 });
     response.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth" });
