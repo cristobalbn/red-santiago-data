@@ -12,8 +12,8 @@ publicTest("unauthenticated pages redirect through the login proxy", async ({ re
 
 test("filters the activity chart, honors reduced motion and navigates from the sidebar", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Red de buses.*de Santiago/);
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Actividad de ingesta");
   await expect(page.locator(".page-enter")).toHaveCSS("animation-name", "none");
   const changes = page.getByRole("button", { name: "Cambios", exact: true });
   await changes.click();
@@ -58,4 +58,12 @@ test("navigates from the mobile menu and retains the theme", async ({ page }) =>
   await expect(menu).toBeHidden();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+});
+
+test("shows the source's own runs and does not assume missing route detail", async ({ page }) => {
+  await page.goto("/sources");
+  const source = page.getByRole("region", { name: "Red Movilidad (red.cl)" });
+  await expect(source.getByRole("table").getByText("Exitosa")).toBeVisible();
+  // The fixture run reports no failedRoutes, so "no problems" cannot be claimed.
+  await expect(source.getByText("Estado desconocido: la última ingesta no informa el detalle por recorrido.")).toBeVisible();
 });

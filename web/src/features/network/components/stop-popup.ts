@@ -18,7 +18,7 @@ export async function stopPopup(code: string, currentRoute?: string): Promise<HT
 
   let stop: StopDetail | null = null;
   try {
-    const response = await fetch(`/api/network/stops/${encodeURIComponent(code)}`);
+    const response = await fetch(`/api/network/stops/${encodeURIComponent(code)}`, { cache: "no-store" });
     if (response.ok) stop = (await response.json()) as StopDetail;
   } catch {
     stop = null;

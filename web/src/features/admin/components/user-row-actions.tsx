@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 
 import { type AdminActionState, changeRoleAction, setActiveAction } from "../actions";
-import { ROLE_NAMES } from "../domain";
 import { ActionMessage } from "./form-parts";
+import { type Area, RoleOptions } from "./role-options";
 
-type Props = { userId: string; email: string; role: string | null; isActive: boolean; isSelf: boolean };
+type Props = { userId: string; email: string; areas: Area[]; role: string | null; isActive: boolean; cognitoUnknown: boolean; isSelf: boolean };
 
-export function UserRowActions({ userId, email, role, isActive, isSelf }: Props) {
+export function UserRowActions({ userId, email, areas, role, isActive, cognitoUnknown, isSelf }: Props) {
   const [roleState, roleAction, rolePending] = useActionState<AdminActionState, FormData>(changeRoleAction, {
     status: "idle",
   });
@@ -34,11 +34,7 @@ export function UserRowActions({ userId, email, role, isActive, isSelf }: Props)
           title={isSelf ? "No puedes cambiar tu propio rol" : undefined}
           onChange={(event) => event.currentTarget.form?.requestSubmit()}
         >
-          {ROLE_NAMES.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
+          <RoleOptions areas={areas} />
         </NativeSelect>
       </form>
       <form action={activeAction}>
@@ -48,7 +44,16 @@ export function UserRowActions({ userId, email, role, isActive, isSelf }: Props)
           {isActive ? "Desactivar" : "Activar"}
         </Button>
       </form>
-      <ActionMessage state={roleState.status === "error" ? roleState : activeState} className="basis-full text-right" />
+      {cognitoUnknown && !isActive ? (
+        <form action={activeAction}>
+          <input type="hidden" name="userId" value={userId} />
+          <input type="hidden" name="active" value="false" />
+          <Button type="submit" variant="outline" size="sm" disabled={activePending || isSelf}>
+            Reintentar baja en Cognito
+          </Button>
+        </form>
+      ) : null}
+      <ActionMessage state={roleState.status === "error" && activeState.status !== "partial" ? roleState : activeState} className="basis-full text-right" />
     </div>
   );
 }

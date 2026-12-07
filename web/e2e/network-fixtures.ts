@@ -53,13 +53,13 @@ const lines: ServingLine[] = directions.map(({ direction, path }) => ({
 
 export const servingFiles = new Map<string, unknown>([
   ["serving/network/meta.json", { builtAt, routes: routes.length, stops: stops.length, meters: 36_000 }],
-  ["serving/network/routes.json", { routes }],
-  ["serving/network/stops.json", { stops }],
-  ["serving/network/schedules.json", { schedules: [
-    { routeCode: "101", direction: "ida", dayType: "sabado", dayTypeRaw: "Sábado", start: "06:00", end: "23:30" },
+  ["serving/network/routes.json", { builtAt, routes }],
+  ["serving/network/stops.json", { builtAt, stops }],
+  ["serving/network/schedules.json", { builtAt, schedules: [
+    { routeCode: "101", direction: "ida", dayType: "saturday", dayTypeRaw: "Sábado", start: "06:00", end: "23:30" },
   ] }],
   ["serving/network/route/101.json", detail],
-  ["serving/network/lines.json", { lines }],
+  ["serving/network/lines.json", { builtAt, lines }],
   ["serving/runs.json", { generatedAt: builtAt, runs: [{
     id: "daily-fixture",
     pipeline: "redcl_daily_sweep",

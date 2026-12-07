@@ -4,9 +4,11 @@ import { EmptyState } from "@/components/empty-state";
 import { Panel } from "@/components/dashboard/panel";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { isStale, runOutcome } from "@/features/pipelines/domain";
 import { RunStatusBadge } from "@/features/pipelines/components/run-status-badge";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
 
+import { describeNoProblems } from "../domain";
 import { listSourcesOverview, type SourceOverview } from "../server/queries";
 
 const PROBLEM_LABEL: Record<string, string> = {
@@ -16,9 +18,14 @@ const PROBLEM_LABEL: Record<string, string> = {
 };
 
 function SourceSection({ overview }: { overview: SourceOverview }) {
-  const { source, lastRun, recentRuns } = overview;
+  const { source, lastRun, recentRuns, canDiagnose } = overview;
+  const isOutdated = lastRun !== null && isStale(lastRun.finishedAt ?? lastRun.startedAt);
   const problems = lastRun?.stats.failedRoutes ?? [];
   const errorCount = problems.filter((p) => p.status !== "no_data").length;
+  const isUnreadable = recentRuns === null;
+  const noProblemsState = isUnreadable
+    ? { isClean: false, message: "Estado desconocido: no se pudo leer el historial publicado." }
+    : describeNoProblems(lastRun);
 
   return (
     <section aria-labelledby={`source-${source.key}`} className="flex flex-col gap-3">
@@ -37,7 +44,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
               aria-hidden
               className={source.isEnabled ? "status-dot-live size-1.5 rounded-full bg-signal text-signal" : "size-1.5 rounded-full bg-board-muted"}
             />
-            {source.isEnabled ? "Activa" : "Deshabilitada"}
+            {source.isEnabled ? "Habilitada" : "Deshabilitada"}
           </span>
         </div>
         <dl className="mt-6 grid gap-px overflow-hidden rounded-xl border border-board-line bg-board-line sm:grid-cols-2 lg:grid-cols-3">
@@ -46,14 +53,21 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
             { term: "Recursos", detail: <span className="font-mono">{source.endpoints.join(", ")}</span> },
             { term: "Ritmo máximo", detail: `1 llamada cada ${source.rateLimitSeconds} s` },
             { term: "Frecuencia", detail: source.schedule },
+            { term: "Conector", detail: source.connector },
+            { term: "Propietario", detail: source.owner ?? "Sin asignar" },
+            { term: "Disponibilidad de la API", detail: "No se comprueba aparte; solo se ve el resultado de cada ingesta" },
             {
               term: "Última ingesta",
               detail: lastRun ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={lastRun.status} />
+                // The board is dark in both themes, so its badges take the dark status colors.
+                <span className="dark flex flex-wrap items-center gap-2">
+                  {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={runOutcome(lastRun)} />
+                  {isOutdated ? <StatusPill tone="caution">Datos desactualizados</StatusPill> : null}
                 </span>
+              ) : isUnreadable ? (
+                "Desconocida: no se pudo leer el historial publicado"
               ) : (
-                "Sin ejecuciones"
+                "Desconocida: sin ejecuciones registradas"
               ),
             },
             {
@@ -74,15 +88,18 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
           id={`problems-${source.key}`}
           flush={problems.length > 0}
           title="Recorridos con problemas"
-          description="Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze."
+          description={`Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze.${canDiagnose ? "" : " El detalle requiere la vista de Monitoreo."}`}
           actions={
             errorCount > 0 ? <StatusPill tone="critical">{formatNumber(errorCount)}</StatusPill> : null
           }
         >
           {problems.length === 0 ? (
             <p className="flex items-center gap-2 rounded-xl border bg-muted/35 px-3.5 py-3 text-sm text-muted-foreground">
-              <span aria-hidden className="size-1.5 rounded-full bg-positive" />
-              Sin problemas en la última ingesta.
+              <span
+                aria-hidden
+                className={noProblemsState.isClean ? "size-1.5 rounded-full bg-positive" : "size-1.5 rounded-full bg-muted-foreground"}
+              />
+              {noProblemsState.message}
             </p>
           ) : (
             <Table>
@@ -100,7 +117,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                     <TableCell>
                       <StatusPill tone={problem.status === "no_data" ? "neutral" : "critical"}>{PROBLEM_LABEL[problem.status] ?? problem.status}</StatusPill>
                     </TableCell>
-                    <TableCell className="whitespace-normal text-muted-foreground">{problem.detail ?? "—"}</TableCell>
+                    <TableCell className="whitespace-normal text-muted-foreground">{canDiagnose ? (problem.detail ?? "—") : "Restringido"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -109,36 +126,44 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
         </Panel>
 
         <Panel id={`history-${source.key}`} flush title="Historial de cargas" description="Últimas 10 ingestas de esta fuente.">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Inicio</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Procesados</TableHead>
-                <TableHead className="text-right">Nuevos o cambiados</TableHead>
-                <TableHead className="text-right">Duración</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentRuns.map((run) => (
-                <TableRow key={run.id}>
-                  <TableCell className="whitespace-nowrap">{formatDateTime(run.startedAt)}</TableCell>
-                  <TableCell>
-                    <RunStatusBadge status={run.status} />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber(run.stats.routesProcessed ?? 0)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber((run.stats.new ?? 0) + (run.stats.changed ?? 0))}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {formatDuration(run.startedAt, run.finishedAt)}
-                  </TableCell>
+          {!recentRuns?.length ? (
+            <p className="px-5 py-4 text-sm text-muted-foreground">
+              {isUnreadable ? "No se pudo leer el historial publicado." : "No hay ejecuciones registradas para esta fuente."}
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Inicio</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Procesados</TableHead>
+                  <TableHead className="text-right">Nuevos o cambiados</TableHead>
+                  <TableHead className="text-right">Duración</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {recentRuns.map((run) => (
+                  <TableRow key={run.id}>
+                    <TableCell className="whitespace-nowrap">{formatDateTime(run.startedAt)}</TableCell>
+                    <TableCell>
+                      <RunStatusBadge status={runOutcome(run)} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {run.stats.routesProcessed === undefined ? "—" : formatNumber(run.stats.routesProcessed)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {run.stats.new === undefined || run.stats.changed === undefined
+                        ? "—"
+                        : formatNumber(run.stats.new + run.stats.changed)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatDuration(run.startedAt, run.finishedAt)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </Panel>
       </div>
     </section>

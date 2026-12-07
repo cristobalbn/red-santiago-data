@@ -1,23 +1,29 @@
+import { LockKeyhole } from "lucide-react";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import {
-  OverviewActivity,
-  OverviewDashboard,
-  OverviewDashboardSkeleton,
-  OverviewIntro,
-} from "@/features/overview/components/overview-dashboard";
+import { EmptyState } from "@/components/empty-state";
+import { visibleNavHrefs } from "@/config/navigation";
+import { requireUser } from "@/server/auth/session";
 
-export default function OverviewPage() {
+async function HomeDestination() {
+  const user = await requireUser();
+  const [firstView] = visibleNavHrefs(user.permissions);
+  if (firstView) redirect(firstView);
+
   return (
-    <>
-      <OverviewIntro activity={
-        <Suspense fallback={<div className="h-42" />}>
-          <OverviewActivity />
-        </Suspense>
-      } />
-      <Suspense fallback={<OverviewDashboardSkeleton />}>
-        <OverviewDashboard />
-      </Suspense>
-    </>
+    <EmptyState
+      icon={LockKeyhole}
+      title="Sin secciones disponibles"
+      description="Pide a un administrador que revise los permisos de tu rol."
+    />
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomeDestination />
+    </Suspense>
   );
 }

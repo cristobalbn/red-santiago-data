@@ -5,11 +5,22 @@ import { EmptyState } from "@/components/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
 
-import { listRecentRuns } from "../server/queries";
+import { runOutcome } from "../domain";
+import { getPipelineOperations } from "../server/operations";
 import { RunStatusBadge } from "./run-status-badge";
 
 export async function RunsTable() {
-  const runs = await listRecentRuns();
+  const { runs } = await getPipelineOperations();
+
+  if (runs === null) {
+    return (
+      <EmptyState
+        icon={Workflow}
+        title="Historial no disponible"
+        description="No se pudo leer el historial publicado; no se sabe qué ejecuciones hubo."
+      />
+    );
+  }
 
   if (runs.length === 0) {
     return (
@@ -55,7 +66,7 @@ export async function RunsTable() {
                 </TableCell>
                 <TableCell className="font-medium">{run.pipelineName}</TableCell>
                 <TableCell>
-                  <RunStatusBadge status={run.status} />
+                  <RunStatusBadge status={runOutcome(run)} />
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatNumber(s.routesProcessed ?? 0)} / {formatNumber(s.routesEnqueued ?? 0)}

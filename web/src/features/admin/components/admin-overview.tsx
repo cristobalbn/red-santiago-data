@@ -3,22 +3,44 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 
-import { listAuditLog, listUsers } from "../server/queries";
+import { listAreas, listAuditLog, listEditableRoles, listOpenInvitations, listUsers } from "../server/queries";
+import { Areas } from "./areas";
 import { InviteUserForm } from "./invite-user-form";
+import { OpenInvitations } from "./open-invitations";
+import { RoleViewsForm } from "./role-views-form";
 import { UserRowActions } from "./user-row-actions";
 
 const ACTION_LABEL: Record<string, string> = {
   "auth.login": "Inicio de sesión",
+  "auth.logout": "Cierre de sesión",
   "platform.sync": "Sincronización",
   "explorer.query": "Consulta SQL",
   "admin.user_invited": "Usuario invitado",
   "admin.role_changed": "Rol cambiado",
   "admin.user_disabled": "Usuario desactivado",
   "admin.user_enabled": "Usuario activado",
+  "admin.user_enable_requested": "Reactivación solicitada",
+  "admin.cognito_disabled": "Baja confirmada en Cognito",
+  "admin.cognito_disable_failed": "Baja sin confirmar en Cognito",
+  "admin.cognito_enabled": "Alta confirmada en Cognito",
+  "admin.cognito_enable_failed": "Reactivación sin confirmar en Cognito",
+  "admin.invitation_requested": "Invitación registrada",
+  "admin.invitation_retried": "Invitación reintentada",
+  "admin.invitation_discarded": "Invitación descartada",
+  "admin.role_permissions_changed": "Permisos de rol cambiados",
+  "admin.area_created": "Área creada",
+  "admin.area_updated": "Área modificada",
+  "admin.area_deleted": "Área eliminada",
 };
 
 export async function AdminOverview() {
-  const [{ actorId, users }, audit] = await Promise.all([listUsers(), listAuditLog()]);
+  const [{ actorId, users }, audit, invitations, editableRoles, areas] = await Promise.all([
+    listUsers(),
+    listAuditLog(),
+    listOpenInvitations(),
+    listEditableRoles(),
+    listAreas(),
+  ]);
 
   return (
     <>
@@ -27,14 +49,25 @@ export async function AdminOverview() {
         title="Invitar usuario"
         description="El registro es solo por invitación: Cognito envía una contraseña temporal al correo indicado."
       >
-        <InviteUserForm />
+        <InviteUserForm areas={areas} />
       </Panel>
+
+      {invitations.length ? (
+        <Panel
+          id="open-invitations"
+          flush
+          title="Invitaciones sin confirmar"
+          description="No conceden acceso. Reintentar solo da de alta si Cognito demuestra que la identidad es de esta invitación."
+        >
+          <OpenInvitations invitations={invitations} />
+        </Panel>
+      ) : null}
 
       <Panel
         id="users"
         flush
         title="Usuarios"
-        description="Roles: admin (todo), analyst (consultas SQL), viewer (solo lectura)."
+        description="Un rol por usuario: admin (todo), analyst (consultas SQL), viewer (solo lectura) o un área."
       >
           <Table>
             <TableHeader>
@@ -64,6 +97,7 @@ export async function AdminOverview() {
                   </TableCell>
                   <TableCell>
                     <StatusPill tone={user.isActive ? "positive" : "neutral"}>{user.isActive ? "Activo" : "Inactivo"}</StatusPill>
+                    {user.cognitoUnknown ? <div className="mt-1 text-xs text-destructive">Cognito: estado desconocido</div> : null}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : "Nunca (invitado)"}
@@ -72,8 +106,10 @@ export async function AdminOverview() {
                     <UserRowActions
                       userId={user.id}
                       email={user.email}
-                      role={user.role}
+                      areas={areas}
+                      role={user.roleValue}
                       isActive={user.isActive}
+                      cognitoUnknown={user.cognitoUnknown}
                       isSelf={user.id === actorId}
                     />
                   </TableCell>
@@ -81,6 +117,26 @@ export async function AdminOverview() {
               ))}
             </TableBody>
           </Table>
+      </Panel>
+
+      <Panel
+        id="areas"
+        title="Áreas de analistas"
+        description="Cada área ve solo las páginas marcadas, desde la siguiente petición. Se asigna a usuarios e invitaciones como un rol."
+      >
+        <Areas areas={areas} />
+      </Panel>
+
+      <Panel
+        id="role-views"
+        title="Permisos de vista por rol"
+        description="Se aplican desde la siguiente petición. No cambian acciones: analyst conserva las consultas SQL aunque pierda vistas, y admin no se edita."
+      >
+        <div className="grid gap-6 md:grid-cols-2">
+          {editableRoles.map((role) => (
+            <RoleViewsForm key={role.name} role={role.name} permissions={role.permissions} />
+          ))}
+        </div>
       </Panel>
 
       <Panel id="audit" flush title="Auditoría" description="Últimas 100 acciones registradas.">

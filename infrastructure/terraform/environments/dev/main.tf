@@ -78,6 +78,7 @@ module "monitoring" {
   source                = "../../modules/monitoring"
   name_prefix           = "rsd-${var.environment}"
   alert_email           = var.admin_email
+  pipeline_enabled      = module.orchestration.pipeline_enabled
   state_machine_arn     = module.orchestration.state_machine_arn
   dlq_name              = module.ingestion.dlq_name
   planner_function_name = module.ingestion.planner_function_name
@@ -146,4 +147,7 @@ module "web" {
   user_pool_arn          = module.auth.user_pool_arn
   athena_workgroup       = module.processing.athena_workgroup
   glue_job_name          = module.processing.glue_job_name
+  silver_database        = module.processing.silver_database
+  gold_database          = module.processing.gold_database
+  monitored_queue_arns   = [module.ingestion.routes_queue_arn, module.ingestion.dlq_arn]
 }

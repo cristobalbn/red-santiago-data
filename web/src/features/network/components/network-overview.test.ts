@@ -1,0 +1,119 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ServingRoute, ServingSchedule, ServingStop } from "@/server/serving";
+
+import { NetworkOverview } from "./network-overview";
+
+const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, readNetworkSchedulesDocument } = vi.hoisted(() => ({
+  readNetworkMeta: vi.fn(),
+  readNetworkRoutesDocument: vi.fn(),
+  readNetworkStopsDocument: vi.fn(),
+  readNetworkSchedulesDocument: vi.fn(),
+}));
+
+vi.mock("@/server/auth/session", () => ({ requireView: async () => ({}) }));
+vi.mock("@/server/serving", () => ({
+  readNetworkMeta,
+  readNetworkRoutesDocument,
+  readNetworkStopsDocument,
+  readNetworkSchedulesDocument,
+}));
+vi.mock("./network-map", () => ({ NetworkMap: () => "Mapa de la publicación" }));
+vi.mock("./network-charts", () => ({
+  ComunaChart: () => null,
+  LengthHistogram: () => null,
+  OperatorChart: () => null,
+  ServiceHoursChart: ({ byHour }: { byHour: Record<string, number[]> }) => `Horarios: ${Object.keys(byHour).join(", ")}`,
+}));
+
+const builtAt = "2026-12-07T07:30:00+00:00";
+const earlier = "2026-12-06T07:30:00+00:00";
+const route: ServingRoute = {
+  code: "101", operator: "Operador de prueba", color: null, stops: 2, meters: 1000,
+  destinations: [{ direction: "ida", destination: "Terminal", meters: 1000 }],
+  comunas: ["Santiago"], validFrom: null, firstSeen: null, versionCount: 1,
+};
+const stop: ServingStop = {
+  code: "PA10", name: "Paradero de prueba", comuna: "Santiago", axis: null,
+  lon: -70.65, lat: -33.45, routes: ["101"],
+};
+const schedule: ServingSchedule = {
+  routeCode: "101", direction: "ida", dayType: "saturday", dayTypeRaw: "Sábado", start: "06:00", end: "23:30",
+};
+
+async function renderOverview() {
+  return renderToStaticMarkup(await NetworkOverview());
+}
+
+describe("network publication provenance", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T09:00:00Z"));
+    readNetworkMeta.mockResolvedValue({ builtAt });
+    readNetworkRoutesDocument.mockResolvedValue({ builtAt, routes: [route] });
+    readNetworkStopsDocument.mockResolvedValue({ builtAt, stops: [stop] });
+    readNetworkSchedulesDocument.mockResolvedValue({ builtAt, schedules: [schedule] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("attributes the figures to the confirmed publication and shows only available day types", async () => {
+    const html = await renderOverview();
+    expect(html.includes("Datos de red.cl")).toBe(true);
+    expect(html.includes('dateTime="2026-12-07T07:30:00.000Z"')).toBe(true);
+    expect(html.includes("Publicación desactualizada")).toBe(false);
+    expect(html.includes("Mapa de la publicación")).toBe(true);
+    expect(html.includes("Horarios: saturday")).toBe(true);
+    expect(html.includes("weekday")).toBe(false);
+  });
+
+  it("keeps older published figures visible, with a stale publication label", async () => {
+    vi.setSystemTime(new Date("2026-12-09T07:30:01Z"));
+    const html = await renderOverview();
+    expect(html.includes("Publicación desactualizada")).toBe(true);
+    expect(html.includes('dateTime="2026-12-07T07:30:00.000Z"')).toBe(true);
+    expect(html.includes("Recorridos listados")).toBe(true);
+  });
+
+  it("withholds the figures when the routes do not match the completed publication", async () => {
+    readNetworkRoutesDocument.mockResolvedValue({ builtAt: earlier, routes: [route] });
+    const html = await renderOverview();
+    expect(html.includes("Datos de la red no disponibles")).toBe(true);
+    expect(html.includes("Recorridos listados")).toBe(false);
+    expect(html.includes("<time")).toBe(false);
+  });
+
+  it("keeps confirmed routes while withholding unavailable stops and schedules", async () => {
+    readNetworkStopsDocument.mockResolvedValue({ builtAt: earlier, stops: [stop] });
+    readNetworkSchedulesDocument.mockRejectedValue(new Error("fixture unavailable"));
+    const html = await renderOverview();
+    expect(html.includes("Recorridos listados")).toBe(true);
+    expect(html.includes("Paraderos no disponibles para esta publicación.")).toBe(true);
+    expect(html.includes("Horarios no disponibles para esta publicación.")).toBe(true);
+    expect(html.includes("Mapa de la publicación")).toBe(false);
+    expect(html.includes("Horarios:")).toBe(false);
+  });
+
+  it("rejects a date-only or missing publication marker", async () => {
+    readNetworkMeta.mockResolvedValueOnce({ builtAt: "2026-12-07" }).mockResolvedValueOnce(null);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const html = await renderOverview();
+      expect(html.includes("Datos de la red no disponibles")).toBe(true);
+      expect(html.includes("<time")).toBe(false);
+    }
+  });
+
+  it("shows indicator definitions, export link and an honest empty state when filters match no routes", async () => {
+    const html = await renderOverview();
+    expect(html.includes("Definiciones de indicadores y alcance")).toBe(true);
+    expect(html.includes("/api/network/export?dataset=overview")).toBe(true);
+
+    const emptyHtml = renderToStaticMarkup(await NetworkOverview({ filters: { operator: "Inexistente", comuna: null } }));
+    expect(emptyHtml.includes("Ningún recorrido coincide con los filtros")).toBe(true);
+    expect(emptyHtml.includes("Mapa de la publicación")).toBe(false);
+  });
+});

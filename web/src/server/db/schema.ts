@@ -8,7 +8,9 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -37,6 +39,8 @@ export const users = pgTable(
     displayName: text("display_name"),
     isActive: boolean("is_active").notNull().default(true),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    /** A session cookie is valid only while it carries this value (decision 025). */
+    sessionVersion: integer("session_version").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -52,8 +56,14 @@ export const roles = pgTable("roles", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+  /** "analyst" marks an area created from Administration; null for the other roles (decision 026). */
+  baseRole: text("base_role", { enum: ["analyst"] }),
   createdAt: createdAt(),
-});
+}, (t) => [
+  uniqueIndex("roles_area_name_uq").on(sql`lower(${t.name})`).where(sql`${t.baseRole} is not null`),
+  check("roles_base_role_ck", sql`${t.baseRole} = 'analyst'`),
+  check("roles_area_not_admin_ck", sql`${t.baseRole} is null or not (${t.permissions} && array['admin:users', 'admin:audit'])`),
+]);
 
 export const userRoles = pgTable(
   "user_roles",
@@ -67,6 +77,33 @@ export const userRoles = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.roleId] })],
+);
+
+/**
+ * Intent to invite, written before Cognito is called (decision 024). It grants
+ * nothing: access exists only once `users` and `user_roles` are written.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Lowercase. */
+    email: text("email").notNull(),
+    /** Null only in a closed invitation whose area was deleted. */
+    roleId: uuid("role_id").references(() => roles.id, { onDelete: "set null" }),
+    invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["open", "completed", "discarded"] }).notNull().default("open"),
+    /** Set only from the answer to this invitation's own AdminCreateUser call. */
+    cognitoSub: text("cognito_sub"),
+    /** Why it is still open; null while no outcome has been stored. */
+    problem: text("problem", { enum: ["no_confirmation", "already_exists", "local_failed"] }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("invitations_open_email_uq").on(t.email).where(sql`${t.status} = 'open'`),
+    check("invitations_open_role_ck", sql`${t.status} <> 'open' or ${t.roleId} is not null`),
+  ],
 );
 
 // ------------------------------------------------------------------ audit

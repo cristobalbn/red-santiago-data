@@ -46,7 +46,11 @@ export async function setCognitoUserEnabled(email: string, enabled: boolean): Pr
   if (enabled) {
     await cognito().send(new AdminEnableUserCommand(input));
   } else {
-    await cognito().send(new AdminDisableUserCommand(input));
-    await cognito().send(new AdminUserGlobalSignOutCommand(input));
+    try {
+      await cognito().send(new AdminDisableUserCommand(input));
+    } finally {
+      // Revoke tokens even if disabling failed; either failure still reaches the caller.
+      await cognito().send(new AdminUserGlobalSignOutCommand(input));
+    }
   }
 }

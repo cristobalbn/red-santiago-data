@@ -2,6 +2,8 @@ import { expect, test } from "./fixtures";
 
 test("filters the map, loads route shapes and changes the analysis tab", async ({ page }) => {
   await page.goto("/network");
+  const publication = page.getByText(/^Datos de red.cl/);
+  await expect(publication.locator("time")).toHaveAttribute("datetime", "2026-11-22T07:35:00.000Z");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByText("Cargando mapa…")).toBeHidden();
   await page.getByRole("group", { name: "Vista del mapa" }).getByRole("button", { name: "Paraderos" }).click();
@@ -14,6 +16,7 @@ test("filters the map, loads route shapes and changes the analysis tab", async (
   await expect(page.getByText(/Trazados de todos los recorridos/)).toBeVisible();
 
   const saturday = page.getByRole("button", { name: "Sábado", exact: true });
+  await expect(page.getByRole("group", { name: "Tipo de día" }).getByRole("button")).toHaveText(["Sábado"]);
   await saturday.click();
   await expect(saturday).toHaveAttribute("aria-pressed", "true");
   const distance = page.getByRole("button", { name: "Kilómetros", exact: true });
@@ -85,6 +88,7 @@ test("keeps the network views within the mobile viewport in dark mode", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   for (const [path, content] of [
     ["/network", "Intensidad de servicio"],
+    ["/network/compare", "Tabla comparativa y definiciones"],
     ["/routes", "5 de 5 recorridos"],
     ["/routes/101", "Paraderos"],
   ]) {
@@ -93,4 +97,40 @@ test("keeps the network views within the mobile viewport in dark mode", async ({
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
+});
+
+test("persists URL filters across tabs, compares comunas honestly and exposes indicator definitions", async ({ page }) => {
+  await page.goto("/network", { waitUntil: "networkidle" }); // streamed content replaces nodes while loading
+
+  // Expand indicator definitions with the keyboard.
+  const summary = page.locator("summary", { hasText: "Definiciones de indicadores y alcance" });
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Cantidad de recorridos vigentes publicados por red\.cl/)).toBeVisible();
+
+  // Filter by comuna and verify URL + scope update.
+  await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
+  await expect(page).toHaveURL(/\/network\?comuna=Recoleta/);
+  await expect(page.getByText(/Alcance filtrado \(comuna «Recoleta»\): 1 de 5 recorridos listados/)).toBeVisible();
+
+  // Filters persist when switching tabs.
+  const tabs = page.getByRole("navigation", { name: "Secciones del análisis" });
+  await tabs.getByRole("link", { name: /Comparar/ }).click();
+  await expect(page).toHaveURL(/\/network\/compare\?comuna=Recoleta/);
+  await expect(page.getByRole("heading", { name: "Tabla comparativa y definiciones" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recorridos que conectan ambas comunas" })).toBeVisible();
+
+  // Honest single-operator state when only one operator exists in fixtures.
+  await page.getByRole("group", { name: "Dimensión a comparar" }).getByRole("button", { name: "Operadores" }).click();
+  await expect(page.getByText("Solo hay un operador en esta selección")).toBeVisible();
+
+  // Switch to stops tab: comuna filter is still in URL and applied.
+  await tabs.getByRole("link", { name: /Paraderos/ }).click();
+  await expect(page).toHaveURL(/\/network\/stops\?comuna=Recoleta/);
+  await expect(page.getByRole("navigation", { name: "Paginación" })).toContainText("1–1 de 1");
+
+  // Clearing filters removes URL params and restores full list.
+  await page.getByRole("button", { name: "Limpiar filtros" }).click();
+  await expect(page).toHaveURL("/network/stops");
+  await expect(page.getByRole("navigation", { name: "Paginación" })).toContainText("1–12 de 14");
 });

@@ -115,7 +115,7 @@ export function NetworkMap({ points }: { points: [number, number, number, string
     if (map.getSource("lines") || linesState === "loading") return;
     setLinesState("loading");
     try {
-      const response = await fetch("/api/network/lines");
+      const response = await fetch("/api/network/lines", { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
       const lines = (await response.json()) as { code: string; color: string | null; path: [number, number][] }[];
       map.addSource("lines", {

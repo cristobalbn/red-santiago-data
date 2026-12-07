@@ -74,6 +74,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Install, lint, typecheck and test
+        env:
+          RSD_AUTH_TEST_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
         run: make web-install web-check
 
       - name: Build the application

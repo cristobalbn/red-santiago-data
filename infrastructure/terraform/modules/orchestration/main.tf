@@ -262,7 +262,21 @@ data "aws_iam_policy_document" "dbt" {
     resources = [local.workgroup]
   }
   statement {
-    sid = "Catalog"
+    sid = "SilverCatalogRead"
+    actions = [
+      "glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables",
+      "glue:GetPartition", "glue:GetPartitions", "glue:BatchGetPartition",
+    ]
+    resources = [
+      "${local.catalog_arn}:catalog",
+      "${local.catalog_arn}:database/${local.db_silver}",
+      "${local.catalog_arn}:table/${local.db_silver}/*",
+    ]
+  }
+  # The catalog ARN is required as an ancestor. It does not open writes on Silver:
+  # Glue also checks the database and table ARNs, which are not listed here.
+  statement {
+    sid = "ModelCatalogWrite"
     actions = [
       "glue:GetDatabase", "glue:GetDatabases", "glue:CreateDatabase",
       "glue:GetTable", "glue:GetTables", "glue:CreateTable", "glue:UpdateTable", "glue:DeleteTable", "glue:BatchDeleteTable",
@@ -271,10 +285,8 @@ data "aws_iam_policy_document" "dbt" {
     ]
     resources = [
       "${local.catalog_arn}:catalog",
-      "${local.catalog_arn}:database/${local.db_silver}",
       "${local.catalog_arn}:database/${local.db_staging}",
       "${local.catalog_arn}:database/${local.db_gold}",
-      "${local.catalog_arn}:table/${local.db_silver}/*",
       "${local.catalog_arn}:table/${local.db_staging}/*",
       "${local.catalog_arn}:table/${local.db_gold}/*",
     ]
@@ -523,6 +535,10 @@ output "dbt_repository_url" {
 
 output "dbt_image_tag_parameter" {
   value = aws_ssm_parameter.dbt_image_tag.name
+}
+
+output "pipeline_enabled" {
+  value = local.dbt_enabled
 }
 
 output "state_machine_arn" {

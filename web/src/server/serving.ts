@@ -25,9 +25,12 @@ export type ServingRun = {
   error: string | null;
 };
 
+export function readRunsSnapshot() {
+  return getCachedJson<{ generatedAt: string; runs: ServingRun[] }>("serving/runs.json", 60_000);
+}
+
 export async function readRuns(): Promise<ServingRun[]> {
-  const doc = await getCachedJson<{ generatedAt: string; runs: ServingRun[] }>("serving/runs.json", 60_000);
-  return doc?.runs ?? [];
+  return (await readRunsSnapshot())?.runs ?? [];
 }
 
 // ------------------------------------------------------------------ network
@@ -95,16 +98,20 @@ const NETWORK = "serving/network";
 
 export const readNetworkMeta = () => getCachedJson<NetworkMeta>(`${NETWORK}/meta.json`);
 
+export const readNetworkRoutesDocument = () => getCachedJson<{ builtAt: string; routes: ServingRoute[] }>(`${NETWORK}/routes.json`);
+export const readNetworkStopsDocument = () => getCachedJson<{ builtAt: string; stops: ServingStop[] }>(`${NETWORK}/stops.json`);
+export const readNetworkSchedulesDocument = () => getCachedJson<{ builtAt: string; schedules: ServingSchedule[] }>(`${NETWORK}/schedules.json`);
+
 export async function readNetworkRoutes(): Promise<ServingRoute[]> {
-  return (await getCachedJson<{ routes: ServingRoute[] }>(`${NETWORK}/routes.json`))?.routes ?? [];
+  return (await readNetworkRoutesDocument())?.routes ?? [];
 }
 
 export async function readNetworkStops(): Promise<ServingStop[]> {
-  return (await getCachedJson<{ stops: ServingStop[] }>(`${NETWORK}/stops.json`))?.stops ?? [];
+  return (await readNetworkStopsDocument())?.stops ?? [];
 }
 
 export async function readNetworkSchedules(): Promise<ServingSchedule[]> {
-  return (await getCachedJson<{ schedules: ServingSchedule[] }>(`${NETWORK}/schedules.json`))?.schedules ?? [];
+  return (await readNetworkSchedulesDocument())?.schedules ?? [];
 }
 
 export type ServingLine = { code: string; direction: string; color: string | null; path: [number, number][] };

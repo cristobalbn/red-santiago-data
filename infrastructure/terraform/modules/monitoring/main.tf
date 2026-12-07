@@ -21,6 +21,11 @@ variable "alert_email" {
   sensitive   = true
 }
 
+variable "pipeline_enabled" {
+  description = "Whether the daily pipeline exists; must be known at plan time (the ARN is not on first apply)"
+  type        = bool
+}
+
 variable "state_machine_arn" {
   description = "Daily pipeline; null while the orchestration is not deployed"
   type        = string
@@ -69,7 +74,7 @@ locals {
 # Failed, timed out or aborted executions of the daily pipeline (including a
 # sweep that ended failed/aborted: the state machine fails on purpose).
 resource "aws_cloudwatch_metric_alarm" "pipeline" {
-  count               = var.state_machine_arn == null ? 0 : 1
+  count               = var.pipeline_enabled ? 1 : 0
   alarm_name          = "${var.name_prefix}-daily-pipeline-failed"
   alarm_description   = "The daily pipeline (Step Functions) did not finish. Open its execution history."
   evaluation_periods  = local.alarm_defaults.evaluation_periods

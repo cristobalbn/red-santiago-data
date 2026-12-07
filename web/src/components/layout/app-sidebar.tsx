@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusFront, ChevronRight } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, useId } from "react";
 
 import {
   Sidebar,
@@ -19,15 +19,27 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, navItems, navigation } from "@/config/navigation";
+import { isActive, landingHref, navItems, navigation } from "@/config/navigation";
+
+type VisibleNavigation = { hrefs: readonly string[] };
 
 /** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
-function NavGroups({ pathname }: { pathname: string | null }) {
+function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string | null }) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const groupId = useId();
+  const groups = navigation.map((group) => ({
+    ...group,
+    items: group.items.flatMap((item) => {
+      const link = landingHref(item, hrefs);
+      return link ? [{ ...item, link }] : [];
+    }),
+  })).filter(({ items }) => items.length > 0);
 
-  return navigation.map((group) => (
-    <SidebarGroup key={group.label} className="py-2.5">
-        <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
+  return groups.map((group, index) => (
+    <SidebarGroup key={group.label} className="py-2.5" role="group" aria-labelledby={`${groupId}-${index}`}>
+      <SidebarGroupLabel id={`${groupId}-${index}`} className="text-[0.75rem] font-medium text-muted-foreground">
+        {group.label}
+      </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
           {group.items.map((item) => (
@@ -38,8 +50,8 @@ function NavGroups({ pathname }: { pathname: string | null }) {
                 className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
                 render={
                   <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
+                    href={item.link}
+                    aria-current={pathname === item.link ? "page" : undefined}
                     onNavigate={() => {
                       if (isMobile) setOpenMobile(false);
                     }}
@@ -57,13 +69,21 @@ function NavGroups({ pathname }: { pathname: string | null }) {
   ));
 }
 
-function ActiveNavGroups() {
-  return <NavGroups pathname={usePathname()} />;
+function ActiveNavGroups({ hrefs }: VisibleNavigation) {
+  return <NavGroups hrefs={hrefs} pathname={usePathname()} />;
 }
 
-export function CurrentSection() {
+export function SidebarLinks({ hrefs }: VisibleNavigation) {
+  return (
+    <Suspense fallback={<NavGroups hrefs={hrefs} pathname={null} />}>
+      <ActiveNavGroups hrefs={hrefs} />
+    </Suspense>
+  );
+}
+
+export function CurrentSection({ hrefs }: VisibleNavigation) {
   const pathname = usePathname();
-  const section = navItems.find(({ href }) => isActive(pathname, href));
+  const section = navItems.find((item) => landingHref(item, hrefs) && isActive(pathname, item.href));
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -80,7 +100,7 @@ export function CurrentSection() {
   );
 }
 
-export function AppSidebar({ footer }: { footer?: ReactNode }) {
+export function AppSidebar({ links, footer }: { links: ReactNode; footer?: ReactNode }) {
   return (
     <Sidebar collapsible="icon" expandOnHover>
       <SidebarHeader className="py-3">
@@ -106,10 +126,7 @@ export function AppSidebar({ footer }: { footer?: ReactNode }) {
 
       <SidebarContent>
         <nav aria-label="Navegación principal">
-          {/* The active item depends on the URL; the shell prerenders without it. */}
-          <Suspense fallback={<NavGroups pathname={null} />}>
-            <ActiveNavGroups />
-          </Suspense>
+          {links}
         </nav>
       </SidebarContent>
 

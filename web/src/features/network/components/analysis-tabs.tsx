@@ -1,22 +1,36 @@
 "use client";
 
-import { Building2, Clock, LayoutGrid, MapPin, Route } from "lucide-react";
+import { Building2, Clock, LayoutGrid, MapPin, Route, Scale } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { NETWORK_PAGES } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
-export const ANALYSIS_TABS = [
-  { href: "/network", label: "Resumen", icon: LayoutGrid, simulated: false },
-  { href: "/network/stops", label: "Paraderos", icon: MapPin, simulated: true },
-  { href: "/network/routes", label: "Recorridos", icon: Route, simulated: true },
-  { href: "/network/operators", label: "Empresas", icon: Building2, simulated: true },
-  { href: "/network/times", label: "Tiempos", icon: Clock, simulated: true },
-] as const;
+import { type NetworkFilters, parseNetworkFilters, withNetworkFilters } from "../filters";
 
-/** Underlined section tabs; the red indicator slides to the active tab. */
-export function AnalysisTabs({ pathname }: { pathname: string | null }) {
+const TAB_STYLE = {
+  "/network": { icon: LayoutGrid, simulated: false },
+  "/network/compare": { icon: Scale, simulated: false },
+  "/network/stops": { icon: MapPin, simulated: true },
+  "/network/routes": { icon: Route, simulated: true },
+  "/network/operators": { icon: Building2, simulated: true },
+  "/network/times": { icon: Clock, simulated: true },
+} as const;
+
+export const ANALYSIS_TABS = NETWORK_PAGES.map((page) => ({ ...page, ...TAB_STYLE[page.href] }));
+
+const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
+
+/** Underlined section tabs; the red indicator slides to the active tab and preserves URL filters. */
+export function AnalysisTabs({ pathname, filters = EMPTY_FILTERS, allowed }: {
+  pathname: string | null;
+  filters?: NetworkFilters;
+  /** Hrefs the user may open; every tab when omitted. */
+  allowed?: readonly string[];
+}) {
+  const tabs = allowed ? ANALYSIS_TABS.filter((tab) => allowed.includes(tab.href)) : ANALYSIS_TABS;
   const nav = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const active = ANALYSIS_TABS.find((tab) => tab.href === pathname)?.href ?? null;
@@ -34,10 +48,10 @@ export function AnalysisTabs({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="Secciones del análisis" className="-mb-px overflow-x-auto [scrollbar-width:none]">
       <div ref={nav} className="relative flex w-max gap-1">
-        {ANALYSIS_TABS.map(({ href, label, icon: Icon, simulated }) => (
+        {tabs.map(({ href, label, icon: Icon, simulated }) => (
           <Link
             key={href}
-            href={href}
+            href={withNetworkFilters(href, filters)}
             aria-current={active === href ? "page" : undefined}
             className={cn(
               "group/tab flex items-center gap-2 rounded-t-lg px-3 pt-2 pb-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted motion-safe:transition-colors",
@@ -61,6 +75,8 @@ export function AnalysisTabs({ pathname }: { pathname: string | null }) {
   );
 }
 
-export function ActiveAnalysisTabs() {
-  return <AnalysisTabs pathname={usePathname()} />;
+export function ActiveAnalysisTabs({ allowed }: { allowed: readonly string[] }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  return <AnalysisTabs pathname={pathname} filters={parseNetworkFilters(searchParams)} allowed={allowed} />;
 }

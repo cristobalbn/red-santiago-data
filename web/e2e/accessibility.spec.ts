@@ -15,11 +15,13 @@ async function violations(page: import("@playwright/test").Page) {
 }
 
 const pages = [
-  ["/", /Red de buses/],
+  ["/", "Análisis de la red"],
+  ["/overview", "Actividad de ingesta"],
   ["/pipelines", "Pipelines"],
   ["/sources", "Fuentes"],
   ["/monitoring", "Monitoreo"],
   ["/network", "Análisis de la red"],
+  ["/network/compare", "Análisis de la red"],
   ["/network/stops", "Análisis de la red"],
   ["/network/routes", "Análisis de la red"],
   ["/network/operators", "Análisis de la red"],
@@ -40,7 +42,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto(path, { waitUntil: "networkidle" });
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      if (["/network", "/routes/101", "/stops/PB20"].includes(path)) {
+      if (["/", "/network", "/routes/101", "/stops/PB20"].includes(path)) {
         await expect(page.getByRole("button", { name: "Acercar mapa" })).toBeVisible();
         await expect(page.getByText("Cargando mapa…")).toBeHidden();
       }
@@ -50,7 +52,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   const skip = page.getByRole("link", { name: "Saltar al contenido" });
   await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
@@ -67,12 +69,14 @@ test("skips navigation with the keyboard and exposes the activity data as a tabl
 
 test("opens the mobile navigation with the keyboard and restores focus on Escape", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/routes");
+  await page.goto("/");
+  await expect(page).toHaveURL("/network");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   const trigger = page.getByRole("button", { name: "Abrir o fijar el menú de navegación" });
   await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
   await trigger.press("Enter");
   const menu = page.getByRole("dialog", { name: "Menú de navegación" });
-  await expect(menu.getByRole("link", { name: "Recorridos" })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("link", { name: "Análisis de la red" })).toHaveAttribute("aria-current", "page");
   const close = menu.getByRole("button", { name: "Cerrar menú" });
   await expect(close).toBeVisible();
   await expect.poll(() => menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);

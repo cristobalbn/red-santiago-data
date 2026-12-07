@@ -1,12 +1,14 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 type EmptyStateProps = {
   icon: LucideIcon;
   title: string;
   description: string;
+  action?: ReactNode;
 };
 
-export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
     <div className="relative flex min-h-72 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border border-dashed bg-card/60 p-8 text-center">
       <div
@@ -21,6 +23,7 @@ export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) 
         <p className="text-base font-semibold tracking-tight">{title}</p>
         <p className="max-w-sm text-sm text-pretty text-muted-foreground">{description}</p>
       </div>
+      {action ? <div className="relative">{action}</div> : null}
     </div>
   );
 }

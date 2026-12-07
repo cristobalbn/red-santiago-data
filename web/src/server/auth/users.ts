@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, exists, sql } from "drizzle-orm";
 
 import { db } from "@/server/db/client";
 import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
@@ -8,39 +8,69 @@ import { env } from "@/server/env";
 
 import { DEFAULT_ROLES } from "./permissions";
 
-/** Creates the default roles if missing (idempotent). */
-export async function ensureDefaultRoles(): Promise<void> {
-  await db()
-    .insert(roles)
-    .values(DEFAULT_ROLES)
-    .onConflictDoNothing({ target: roles.name });
-}
-
 type Claims = { sub: string; email: string; name: string | null };
 
 /**
- * Mirrors the Cognito identity into `users` on every login and assigns the
- * admin role to BOOTSTRAP_ADMIN_EMAIL the first time it signs in.
+ * Records a login for an active user with an assigned role. Bootstrap can grant
+ * the first role only when this login creates the configured administrator.
  */
-export async function upsertUserOnLogin(claims: Claims): Promise<string> {
-  await ensureDefaultRoles();
-  const [user] = await db()
-    .insert(users)
-    .values({ cognitoSub: claims.sub, email: claims.email, displayName: claims.name, lastLoginAt: new Date() })
-    .onConflictDoUpdate({
-      target: users.cognitoSub,
-      set: { email: claims.email, displayName: claims.name, lastLoginAt: new Date() },
-    })
-    .returning({ id: users.id, isActive: users.isActive });
-
+export async function upsertUserOnLogin(claims: Claims): Promise<{ userId: string; sessionVersion: number } | null> {
   const bootstrap = env().BOOTSTRAP_ADMIN_EMAIL;
-  if (bootstrap && bootstrap.toLowerCase() === claims.email.toLowerCase()) {
-    const [admin] = await db().select({ id: roles.id }).from(roles).where(eq(roles.name, "admin"));
-    await db().insert(userRoles).values({ userId: user.id, roleId: admin.id }).onConflictDoNothing();
-  }
+  const matchesBootstrap = bootstrap?.toLowerCase() === claims.email.toLowerCase();
+  const profile = { email: claims.email, displayName: claims.name };
 
-  await db().insert(auditLogs).values({ userId: user.id, action: "auth.login", entity: "user", entityId: user.id });
-  return user.id;
+  return db().transaction(async (tx) => {
+    // The unique subject makes exactly one concurrent login eligible for bootstrap.
+    const [created] = await tx
+      .insert(users)
+      .values({ cognitoSub: claims.sub, ...profile })
+      .onConflictDoNothing({ target: users.cognitoSub })
+      .returning({ id: users.id });
+
+    // Keep newly registered identities visible to administrators while they await a role.
+    if (created && !matchesBootstrap) return null;
+
+    const assignedRole = tx.select({ roleId: userRoles.roleId })
+      .from(userRoles)
+      .where(eq(userRoles.userId, users.id));
+    const [user] = await tx
+      .update(users)
+      .set({ ...profile, lastLoginAt: new Date() })
+      .where(and(
+        eq(users.cognitoSub, claims.sub),
+        eq(users.isActive, true),
+        created ? undefined : exists(assignedRole),
+      ))
+      // Read with the active check: a deactivation committed later outdates this session.
+      .returning({ id: users.id, sessionVersion: users.sessionVersion });
+    if (!user) return null;
+
+    await tx.insert(roles).values(DEFAULT_ROLES).onConflictDoNothing({ target: roles.name });
+    if (created) {
+      const [admin] = await tx.select({ id: roles.id }).from(roles).where(eq(roles.name, "admin"));
+      await tx.insert(userRoles).values({ userId: user.id, roleId: admin.id });
+    }
+
+    await tx.insert(auditLogs).values({ userId: user.id, action: "auth.login", entity: "user", entityId: user.id });
+    return { userId: user.id, sessionVersion: user.sessionVersion };
+  });
+}
+
+/**
+ * Signs the user out everywhere: every cookie issued so far stops working. Only a
+ * current session may do it, so an old cookie cannot end newer ones.
+ */
+export async function revokeSessions(userId: string, version: number): Promise<void> {
+  await db().transaction(async (tx) => {
+    const revoked = await tx
+      .update(users)
+      .set({ sessionVersion: sql`${users.sessionVersion} + 1` })
+      .where(and(eq(users.id, userId), eq(users.sessionVersion, version)))
+      .returning({ id: users.id });
+    if (revoked.length) {
+      await tx.insert(auditLogs).values({ userId, action: "auth.logout", entity: "user", entityId: userId });
+    }
+  });
 }
 
 export type CurrentUser = {
@@ -48,13 +78,20 @@ export type CurrentUser = {
   email: string;
   displayName: string | null;
   isActive: boolean;
+  sessionVersion: number;
   roles: string[];
   permissions: string[];
 };
 
 export async function loadUser(userId: string): Promise<CurrentUser | null> {
   const [user] = await db()
-    .select({ id: users.id, email: users.email, displayName: users.displayName, isActive: users.isActive })
+    .select({
+      id: users.id,
+      email: users.email,
+      displayName: users.displayName,
+      isActive: users.isActive,
+      sessionVersion: users.sessionVersion,
+    })
     .from(users)
     .where(eq(users.id, userId));
   if (!user) return null;
