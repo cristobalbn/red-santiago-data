@@ -38,10 +38,10 @@ export function OverviewIntro({ activity }: { activity: ReactNode }) {
           id="overview-title"
           className="text-[clamp(2.65rem,5.2vw,4.75rem)] leading-[0.99] font-semibold tracking-[-0.055em] text-balance"
         >
-          Red de buses<br className="hidden sm:block" /> de Santiago
+          Actividad de ingesta
         </h1>
         <p className="max-w-[38ch] text-base leading-relaxed text-muted-foreground">
-          Consulta los cambios de la red y revisa cómo resultó cada barrido.
+          Revisa los cambios de la red y los resultados de cada barrido.
         </p>
         <Link
           href="/pipelines"

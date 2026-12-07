@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BusFront, ChevronRight } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, useId } from "react";
 
 import {
   Sidebar,
@@ -19,21 +19,24 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, navItems, navigation } from "@/config/navigation";
+import { HOME_HREF, isActive, navItems, navigation } from "@/config/navigation";
 
 type VisibleNavigation = { hrefs: readonly string[] };
 
 /** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
 function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string | null }) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const groupId = useId();
   const groups = navigation.map((group) => ({
     ...group,
     items: group.items.filter(({ href }) => hrefs.includes(href)),
   })).filter(({ items }) => items.length > 0);
 
-  return groups.map((group) => (
-    <SidebarGroup key={group.label} className="py-2.5">
-      <SidebarGroupLabel className="text-[0.75rem] font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>
+  return groups.map((group, index) => (
+    <SidebarGroup key={group.label} className="py-2.5" role="group" aria-labelledby={`${groupId}-${index}`}>
+      <SidebarGroupLabel id={`${groupId}-${index}`} className="text-[0.75rem] font-medium text-muted-foreground">
+        {group.label}
+      </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
           {group.items.map((item) => (
@@ -81,7 +84,7 @@ export function CurrentSection({ hrefs }: VisibleNavigation) {
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Link href="/" className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
+      <Link href={HOME_HREF} className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
         Red Santiago Data
       </Link>
       {section ? (
@@ -104,7 +107,7 @@ export function AppSidebar({ links, footer }: { links: ReactNode; footer?: React
               size="lg"
               className="group-data-[collapsible=icon]:h-12!"
               tooltip="Red Santiago Data"
-              render={<Link href="/" aria-label="Red Santiago Data" />}
+              render={<Link href={HOME_HREF} aria-label="Red Santiago Data" />}
             >
               <div className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <BusFront className="size-[1.125rem]" aria-hidden />

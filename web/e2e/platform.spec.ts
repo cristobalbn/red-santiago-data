@@ -12,8 +12,8 @@ publicTest("unauthenticated pages redirect through the login proxy", async ({ re
 
 test("filters the activity chart, honors reduced motion and navigates from the sidebar", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Red de buses.*de Santiago/);
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Actividad de ingesta");
   await expect(page.locator(".page-enter")).toHaveCSS("animation-name", "none");
   const changes = page.getByRole("button", { name: "Cambios", exact: true });
   await changes.click();

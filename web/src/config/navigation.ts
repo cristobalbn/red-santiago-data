@@ -27,42 +27,15 @@ export type NavGroup = {
   items: NavItem[];
 };
 
+export const HOME_HREF = "/network";
+
 export const navigation: NavGroup[] = [
   {
-    label: "Plataforma",
-    items: [
-      {
-        title: "Resumen",
-        href: "/",
-        icon: LayoutDashboard,
-        description: "Estado general de la plataforma de datos.",
-      },
-      {
-        title: "Pipelines",
-        href: "/pipelines",
-        icon: Workflow,
-        description: "Definiciones, ejecuciones e historial de los pipelines.",
-      },
-      {
-        title: "Fuentes",
-        href: "/sources",
-        icon: Database,
-        description: "Fuentes de datos conectadas y su última ingesta.",
-      },
-      {
-        title: "Monitoreo",
-        href: "/monitoring",
-        icon: Activity,
-        description: "Duraciones, errores y actividad reciente.",
-      },
-    ],
-  },
-  {
-    label: "Red",
+    label: "Transporte",
     items: [
       {
         title: "Análisis de la red",
-        href: "/network",
+        href: HOME_HREF,
         icon: MapIcon,
         description: "Intensidad de servicio, operadores, comunas y horarios de la red vigente.",
       },
@@ -84,12 +57,6 @@ export const navigation: NavGroup[] = [
         description: "Datasets por capa, esquemas y ubicación en el data lake.",
       },
       {
-        title: "Calidad",
-        href: "/quality",
-        icon: ShieldCheck,
-        description: "Reglas de calidad, resultados y tendencias.",
-      },
-      {
         title: "Explorador",
         href: "/explorer",
         icon: Table2,
@@ -99,10 +66,45 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
-    label: "Sistema",
+    label: "Operación",
     items: [
       {
-        title: "Administración",
+        title: "Actividad de ingesta",
+        href: "/overview",
+        icon: LayoutDashboard,
+        description: "Actividad, cambios y antigüedad de los barridos.",
+      },
+      {
+        title: "Pipelines",
+        href: "/pipelines",
+        icon: Workflow,
+        description: "Definiciones, ejecuciones e historial de los pipelines.",
+      },
+      {
+        title: "Fuentes",
+        href: "/sources",
+        icon: Database,
+        description: "Fuentes de datos conectadas y su última ingesta.",
+      },
+      {
+        title: "Monitoreo",
+        href: "/monitoring",
+        icon: Activity,
+        description: "Duraciones, errores y actividad reciente.",
+      },
+      {
+        title: "Calidad",
+        href: "/quality",
+        icon: ShieldCheck,
+        description: "Reglas de calidad, resultados y tendencias.",
+      },
+    ],
+  },
+  {
+    label: "Administración",
+    items: [
+      {
+        title: "Usuarios y auditoría",
         href: "/admin",
         icon: Settings,
         permission: PERMISSIONS.manageUsers,

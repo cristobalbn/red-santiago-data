@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { findNavItem, isActive, navItems } from "./navigation";
+import { findNavItem, HOME_HREF, isActive, navItems, navigation, visibleNavHrefs } from "./navigation";
 
 describe("navigation", () => {
   it("has unique hrefs", () => {
     const hrefs = navItems.map((item) => item.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("starts with transport analysis and retains the ingestion dashboard and tools", () => {
+    expect(navigation.map(({ label, items }) => [label, items.map(({ href }) => href)])).toEqual([
+      ["Transporte", [HOME_HREF, "/routes"]],
+      ["Datos", ["/catalog", "/explorer"]],
+      ["Operación", ["/overview", "/pipelines", "/sources", "/monitoring", "/quality"]],
+      ["Administración", ["/admin"]],
+    ]);
+    expect(visibleNavHrefs([])).toEqual([
+      HOME_HREF, "/routes", "/catalog", "/overview", "/pipelines", "/sources", "/monitoring", "/quality",
+    ]);
   });
 
   it("marks the root only on an exact match", () => {
