@@ -6,7 +6,23 @@ import { servingFiles } from "./network-fixtures";
 
 const table = {
   Name: "dim_route",
+  Description: "catalog_fixture_dataset_description",
   StorageDescriptor: { Columns: [{ Name: "route_code", Type: "string" }], Location: "s3://browser-fixtures/gold/dim_route/" },
+};
+const qualityKey = "ops/data_quality/fixture.json";
+const qualityDocument = {
+  invocation_id: "fixture",
+  generated_at: "2026-11-22T07:35:00Z",
+  results: [{
+    test_id: "fixture.rule",
+    rule: "quality_fixture_private_rule",
+    test_name: "fixture",
+    dataset: table.Name,
+    column: "route_code",
+    severity: "error",
+    status: "pass",
+    failures: 0,
+  }],
 };
 const jsonResponses = new Map<string, unknown>([
   ["GetJobRuns", { JobRuns: [] }],
@@ -30,12 +46,18 @@ createServer(async (req, res) => {
     return;
   }
   if ((pathname === bucketPath || pathname === `${bucketPath}/`) && searchParams.get("list-type") === "2") {
+    const contents = searchParams.get("prefix") === "ops/data_quality/" ? `<Contents><Key>${qualityKey}</Key></Contents>` : "";
     res.writeHead(200, { "content-type": "application/xml" });
-    res.end("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>");
+    res.end(`<ListBucketResult><IsTruncated>false</IsTruncated>${contents}</ListBucketResult>`);
     return;
   }
   if (pathname.startsWith(`${bucketPath}/`)) {
     const key = pathname.slice(bucketPath.length + 1);
+    if (key === qualityKey) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(qualityDocument));
+      return;
+    }
     const object = servingFiles.get(key);
     if (object) {
       res.writeHead(200, { "content-type": "application/json", "content-encoding": "gzip", etag: '"fixture"' });

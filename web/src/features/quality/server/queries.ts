@@ -13,6 +13,7 @@ export type LatestQuality = {
 
 /** Each dbt build publishes one document; parse and order them oldest to newest. */
 async function evaluations(): Promise<DqResultRow[][]> {
+  await requireUser();
   const documents = (await readQualityDocuments()).flatMap((raw) => {
     const parsed = dqDocumentSchema.safeParse(raw);
     return parsed.success ? [toRows(parsed.data)] : [];
@@ -23,7 +24,6 @@ async function evaluations(): Promise<DqResultRow[][]> {
 }
 
 export async function getLatestQuality(): Promise<LatestQuality> {
-  await requireUser();
   const all = await evaluations();
   const latest = all.at(-1);
   if (!latest) return null;
@@ -37,7 +37,6 @@ export async function getLatestQuality(): Promise<LatestQuality> {
 export type QualityTrendPoint = { checkedAt: Date; total: number; passed: number; failed: number };
 
 export async function getQualityTrend(limit = 30): Promise<QualityTrendPoint[]> {
-  await requireUser();
   return (await evaluations()).slice(-limit).map((rows) => ({
     checkedAt: rows[0].checkedAt,
     total: rows.filter((row) => row.status !== "skipped").length,
