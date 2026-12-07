@@ -1,17 +1,22 @@
 import "server-only";
 
+import { z } from "zod";
+
 import { requireUser } from "@/server/auth/session";
 import {
   readNetworkMeta,
   readNetworkRoutes,
+  readNetworkRoutesDocument,
   readNetworkSchedules,
+  readNetworkSchedulesDocument,
   readNetworkStops,
+  readNetworkStopsDocument,
   readRouteDetail,
   type ServingRoute,
   type ServingStop,
 } from "@/server/serving";
 
-import { DAY_TYPES, histogram, type LonLat, routesInServiceByHour } from "../domain";
+import { DAY_TYPES, type DayType, histogram, type LonLat, routesInServiceByHour, serviceWindow } from "../domain";
 
 /*
  * Network data comes from the serving layer the daily pipeline publishes
@@ -21,17 +26,21 @@ import { DAY_TYPES, histogram, type LonLat, routesInServiceByHour } from "../dom
 // ------------------------------------------------------------------ overview
 
 export type NetworkOverview = {
-  syncedAt: Date | null;
-  totals: { routes: number; retired: number; stops: number; comunas: number; operators: number; meters: number; avgStops: number };
+  publishedAt: Date;
+  isStale: boolean;
+  totals: { routes: number; retired: number; stops: number | null; comunas: number | null; operators: number; meters: number; avgStops: number | null };
   operators: { name: string; color: string | null; routes: number; meters: number }[];
   comunas: { comuna: string; stops: number; routes: number }[];
   /** Compact stop list for the map: [lon, lat, routes, code]. */
-  stopPoints: [number, number, number, string][];
+  stopPoints: [number, number, number, string][] | null;
   topStops: { code: string; name: string | null; comuna: string | null; routes: number }[];
   lengthBins: { from: number; count: number }[];
   longest: { code: string; direction: string; destination: string | null; meters: number; color: string | null }[];
-  serviceByHour: Record<string, number[]>;
+  serviceByHour: Partial<Record<DayType, number[]>>;
 };
+
+const publicationDate = z.iso.datetime({ offset: true });
+const publicationMaxAgeMs = 48 * 60 * 60 * 1000;
 
 function operatorsOf(routes: ServingRoute[]) {
   const byName = new Map<string, { name: string; color: string | null; routes: number; meters: number }>();
@@ -48,13 +57,27 @@ function operatorsOf(routes: ServingRoute[]) {
 
 export async function getNetworkOverview(): Promise<NetworkOverview | null> {
   await requireUser();
-  const [meta, routes, stops, schedules] = await Promise.all([
+  const [metaResult, routesResult, stopsResult, schedulesResult] = await Promise.allSettled([
     readNetworkMeta(),
-    readNetworkRoutes(),
-    readNetworkStops(),
-    readNetworkSchedules(),
+    readNetworkRoutesDocument(),
+    readNetworkStopsDocument(),
+    readNetworkSchedulesDocument(),
   ]);
-  if (routes.length === 0) return null;
+  const value = <T,>(result: PromiseSettledResult<T>) => result.status === "fulfilled" ? result.value : null;
+  const parsed = publicationDate.safeParse(value(metaResult)?.builtAt);
+  const routesDocument = value(routesResult);
+  // The publisher writes meta.json last. A cached file can belong to a different build.
+  if (!parsed.success || routesDocument?.builtAt !== parsed.data || !Array.isArray(routesDocument.routes)) return null;
+  const publishedAt = new Date(parsed.data);
+  const age = Date.now() - publishedAt.getTime();
+  if (!Number.isFinite(age) || age < 0) return null;
+
+  const { routes } = routesDocument;
+  const stopsDocument = value(stopsResult);
+  const schedulesDocument = value(schedulesResult);
+  const stops = stopsDocument?.builtAt === parsed.data && Array.isArray(stopsDocument.stops) ? stopsDocument.stops : null;
+  const schedules = schedulesDocument?.builtAt === parsed.data && Array.isArray(schedulesDocument.schedules)
+    ? schedulesDocument.schedules : [];
 
   const directions = routes.flatMap((route) =>
     route.destinations.map((d) => ({ ...d, code: route.code, color: route.color })),
@@ -62,7 +85,7 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
   const directionStops = routes.reduce((total, route) => total + route.stops, 0);
 
   const comunaStops = new Map<string, number>();
-  for (const stop of stops) {
+  for (const stop of stops ?? []) {
     if (stop.comuna) comunaStops.set(stop.comuna, (comunaStops.get(stop.comuna) ?? 0) + 1);
   }
   const comunaRoutes = new Map<string, number>();
@@ -74,23 +97,30 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
     .sort((a, b) => b.stops - a.stops);
 
   const operators = operatorsOf(routes);
-  const windows = schedules.map((s) => ({ routeCode: s.routeCode, dayType: s.dayType, startTime: s.start, endTime: s.end }));
+  const windows = schedules
+    .filter(({ start, end }) => serviceWindow(start, end) !== null)
+    .map((s) => ({ routeCode: s.routeCode, dayType: s.dayType, startTime: s.start, endTime: s.end }));
+  const serviceByHour: NetworkOverview["serviceByHour"] = {};
+  for (const { id } of DAY_TYPES) {
+    if (windows.some(({ dayType }) => dayType === id)) serviceByHour[id] = routesInServiceByHour(windows, id);
+  }
 
   return {
-    syncedAt: meta ? new Date(meta.builtAt) : null,
+    publishedAt,
+    isStale: age > publicationMaxAgeMs,
     totals: {
       routes: routes.filter((r) => r.listed !== false).length,
       retired: routes.filter((r) => r.listed === false).length,
-      stops: stops.length,
-      comunas: comunas.length,
+      stops: stops?.length ?? null,
+      comunas: stops ? comunas.length : null,
       operators: operators.length,
       meters: directions.reduce((total, d) => total + d.meters, 0),
-      avgStops: directions.length ? directionStops / directions.length : 0,
+      avgStops: directions.length ? directionStops / directions.length : null,
     },
     operators,
     comunas,
-    stopPoints: stops.map((s) => [s.lon, s.lat, s.routes.length, s.code]),
-    topStops: [...stops]
+    stopPoints: stops?.map((s) => [s.lon, s.lat, s.routes.length, s.code]) ?? null,
+    topStops: [...(stops ?? [])]
       .sort((a, b) => b.routes.length - a.routes.length)
       .slice(0, 10)
       .map((s) => ({ code: s.code, name: s.name, comuna: s.comuna, routes: s.routes.length })),
@@ -103,7 +133,7 @@ export async function getNetworkOverview(): Promise<NetworkOverview | null> {
       .sort((a, b) => b.meters - a.meters)
       .slice(0, 8)
       .map((d) => ({ code: d.code, direction: d.direction, destination: d.destination, meters: d.meters, color: d.color })),
-    serviceByHour: Object.fromEntries(DAY_TYPES.map(({ id }) => [id, routesInServiceByHour(windows, id)])),
+    serviceByHour,
   };
 }
 

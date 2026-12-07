@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Panel } from "@/components/dashboard/panel";
 import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,27 +21,33 @@ export async function NetworkOverview() {
     return (
       <EmptyState
         icon={Route}
-        title="Aún no hay datos de la red"
-        description="La red aparecerá cuando el pipeline diario publique su primera versión."
+        title="Datos de la red no disponibles"
+        description="No hay una publicación confirmada de recorridos para mostrar."
       />
     );
   }
 
-  const { totals } = overview;
+  const { publishedAt, totals, stopPoints } = overview;
   const maxStopRoutes = overview.topStops[0]?.routes ?? 1;
 
   return (
     <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+        <p>
+          Datos de red.cl. Versión publicada el <time dateTime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>.
+        </p>
+        {overview.isStale ? <StatusPill tone="caution">Publicación desactualizada</StatusPill> : null}
+      </div>
       <dl aria-label="La red en cifras" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <StatTile surface="board" icon={Route} label="Recorridos vigentes" value={formatNumber(totals.routes)} hint={totals.retired ? `${formatNumber(totals.retired)} dados de baja por red.cl` : `${formatNumber(totals.operators)} empresas operadoras`} />
-        <StatTile icon={MapPin} label="Paraderos" value={formatNumber(totals.stops)} hint="Únicos en la red vigente" />
+        <StatTile surface="board" icon={Route} label="Recorridos listados" value={formatNumber(totals.routes)} hint={totals.retired ? `${formatNumber(totals.retired)} dados de baja en esta versión` : `${formatNumber(totals.operators)} empresas operadoras`} />
+        <StatTile icon={MapPin} label="Paraderos" value={totals.stops === null ? "—" : formatNumber(totals.stops)} hint={totals.stops === null ? "Datos no disponibles" : "Únicos en la red publicada"} />
         <StatTile icon={Ruler} label="Trazado total" value={formatKm(totals.meters)} hint="Suma de ida y regreso" />
-        <StatTile icon={Building2} label="Comunas" value={formatNumber(totals.comunas)} hint="Con al menos un paradero" />
-        <StatTile icon={BusFront} label="Operadores" value={formatNumber(totals.operators)} hint="Empresas con recorridos vigentes" />
+        <StatTile icon={Building2} label="Comunas" value={totals.comunas === null ? "—" : formatNumber(totals.comunas)} hint={totals.comunas === null ? "Datos no disponibles" : "Con al menos un paradero"} />
+        <StatTile icon={BusFront} label="Operadores" value={formatNumber(totals.operators)} hint="Empresas en esta publicación" />
         <StatTile
           icon={Signpost}
           label="Paraderos por sentido"
-          value={totals.avgStops.toLocaleString("es-CL", { maximumFractionDigits: 0 })}
+          value={totals.avgStops?.toLocaleString("es-CL", { maximumFractionDigits: 0 }) ?? "—"}
           hint="Promedio por ida o regreso"
         />
       </dl>
@@ -55,16 +62,19 @@ export async function NetworkOverview() {
               Cada paradero pesa según cuántos recorridos pasan por él. Acerca el mapa para ver los paraderos y haz clic en uno para ver sus recorridos.
             </p>
           </div>
-          {overview.syncedAt ? (
-            <p className="text-xs text-board-muted">Publicado por el pipeline el {formatDateTime(overview.syncedAt)}</p>
-          ) : null}
         </header>
-        <NetworkMap points={overview.stopPoints} />
+        {stopPoints?.length ? <NetworkMap points={stopPoints} /> : (
+          <p className="px-5 pb-5 text-sm text-board-muted">
+            {stopPoints === null ? "Paraderos no disponibles para esta publicación." : "No hay paraderos en esta publicación."}
+          </p>
+        )}
       </section>
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Panel id="service-hours" title="Recorridos en servicio por hora" description="Según el horario publicado de cada sentido. Compara los tipos de día.">
-          <ServiceHoursChart byHour={overview.serviceByHour} />
+        <Panel id="service-hours" title="Recorridos en servicio por hora" description="Tipos de día con horarios publicados.">
+          {Object.keys(overview.serviceByHour).length ? <ServiceHoursChart byHour={overview.serviceByHour} /> : (
+            <p className="text-sm text-muted-foreground">Horarios no disponibles para esta publicación.</p>
+          )}
         </Panel>
         <Panel id="length" title="Largo de los recorridos" description="Distribución del largo de cada sentido, en kilómetros.">
           <LengthHistogram bins={overview.lengthBins} />
@@ -75,13 +85,15 @@ export async function NetworkOverview() {
         <Panel id="operators" title="Empresas operadoras" description="Cada barra usa el color con que la empresa identifica sus buses.">
           <OperatorChart operators={overview.operators} />
         </Panel>
-        <Panel id="comunas" title="Cobertura por comuna" description="Paraderos en cada comuna y recorridos que pasan por ella.">
-          <ComunaChart comunas={overview.comunas} />
-        </Panel>
+        {overview.comunas.length > 0 ? (
+          <Panel id="comunas" title="Cobertura por comuna" description="Paraderos en cada comuna y recorridos que pasan por ella.">
+            <ComunaChart comunas={overview.comunas} />
+          </Panel>
+        ) : null}
       </div>
 
       <div className="grid gap-3 xl:grid-cols-2">
-        <Panel id="top-stops" flush title="Paraderos con más recorridos" description="Los grandes puntos de transbordo de la red.">
+        {overview.topStops.length > 0 ? <Panel id="top-stops" flush title="Paraderos con más recorridos" description="Los grandes puntos de transbordo de la red.">
           <Table>
             <TableHeader>
               <TableRow>
@@ -110,7 +122,7 @@ export async function NetworkOverview() {
               ))}
             </TableBody>
           </Table>
-        </Panel>
+        </Panel> : null}
         <Panel id="longest" flush title="Los recorridos más largos" description="Por sentido, medidos sobre su trazado.">
           <Table>
             <TableHeader>

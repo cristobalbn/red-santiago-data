@@ -2,6 +2,8 @@ import { expect, test } from "./fixtures";
 
 test("filters the map, loads route shapes and changes the analysis tab", async ({ page }) => {
   await page.goto("/network");
+  const publication = page.getByText(/^Datos de red.cl/);
+  await expect(publication.locator("time")).toHaveAttribute("datetime", "2026-11-22T07:35:00.000Z");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByText("Cargando mapa…")).toBeHidden();
   await page.getByRole("group", { name: "Vista del mapa" }).getByRole("button", { name: "Paraderos" }).click();
@@ -14,6 +16,7 @@ test("filters the map, loads route shapes and changes the analysis tab", async (
   await expect(page.getByText(/Trazados de todos los recorridos/)).toBeVisible();
 
   const saturday = page.getByRole("button", { name: "Sábado", exact: true });
+  await expect(page.getByRole("group", { name: "Tipo de día" }).getByRole("button")).toHaveText(["Sábado"]);
   await saturday.click();
   await expect(saturday).toHaveAttribute("aria-pressed", "true");
   const distance = page.getByRole("button", { name: "Kilómetros", exact: true });

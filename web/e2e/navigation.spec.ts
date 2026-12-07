@@ -15,7 +15,7 @@ for (const { role, explorer, admin } of cases) {
       await expect(page).toHaveURL("/network");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Análisis de la red");
       const stats = page.getByLabel("La red en cifras");
-      const routes = stats.getByText("Recorridos vigentes", { exact: true }).locator("..");
+      const routes = stats.getByText("Recorridos listados", { exact: true }).locator("..");
       await expect(routes.getByText("5", { exact: true })).toBeVisible();
       const nav = page.getByRole("navigation", { name: "Navegación principal" });
       const transport = nav.getByRole("group", { name: "Transporte" });

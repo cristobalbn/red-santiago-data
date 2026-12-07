@@ -128,9 +128,11 @@ export function ComunaChart({ comunas }: { comunas: Comuna[] }) {
 
 // ------------------------------------------------------------------ service by hour
 
-export function ServiceHoursChart({ byHour }: { byHour: Record<string, number[]> }) {
+export function ServiceHoursChart({ byHour }: { byHour: Partial<Record<DayType, number[]>> }) {
   const t = useChartTheme();
-  const [day, setDay] = useState<DayType>("weekday");
+  const [selectedDay, setDay] = useState<DayType>("weekday");
+  const availableDays = DAY_TYPES.filter(({ id }) => byHour[id]?.length);
+  const day = byHour[selectedDay]?.length ? selectedDay : availableDays[0]?.id ?? selectedDay;
   const option = useMemo<EChartOption>(
     () => ({
       ...chartAnimation,
@@ -139,7 +141,7 @@ export function ServiceHoursChart({ byHour }: { byHour: Record<string, number[]>
       tooltip: chartTooltip({ valueFormatter: (value: unknown) => `${value} recorridos` }),
       xAxis: { ...categoryAxis(t), boundaryGap: false, data: Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`) },
       yAxis: { ...valueAxis(t), minInterval: 1 },
-      series: DAY_TYPES.map(({ id, label }) => {
+      series: DAY_TYPES.filter(({ id }) => byHour[id]?.length).map(({ id, label }) => {
         const active = id === day;
         return {
           name: label,
@@ -147,7 +149,7 @@ export function ServiceHoursChart({ byHour }: { byHour: Record<string, number[]>
           smooth: 0.25,
           symbol: "none",
           z: active ? 3 : 1,
-          data: byHour[id] ?? [],
+          data: byHour[id],
           lineStyle: { width: active ? 2.5 : 1.25, color: active ? t.signal : t.muted, opacity: active ? 1 : 0.6 },
           itemStyle: { color: active ? t.signal : t.muted },
           areaStyle: active
@@ -164,13 +166,15 @@ export function ServiceHoursChart({ byHour }: { byHour: Record<string, number[]>
     [byHour, day, t],
   );
 
-  const peak = Math.max(...(byHour[day] ?? [0]));
-  const peakHour = (byHour[day] ?? []).indexOf(peak);
+  const points = byHour[day];
+  if (!points?.length) return null;
+  const peak = Math.max(...points);
+  const peakHour = points.indexOf(peak);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented label="Tipo de día" options={DAY_TYPES} value={day} onChange={setDay} />
+        <Segmented label="Tipo de día" options={availableDays} value={day} onChange={setDay} />
         <p className="text-xs text-muted-foreground">
           Máximo: <span className="font-medium text-foreground tabular-nums">{peak}</span> recorridos a las{" "}
           <span className="font-medium text-foreground tabular-nums">{String(peakHour).padStart(2, "0")}:00</span>
