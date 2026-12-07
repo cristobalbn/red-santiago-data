@@ -1,12 +1,12 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { env } from "@/server/env";
 
-import { hasPermission, type Permission } from "./permissions";
+import { hasPermission, type Permission, type ViewPermission } from "./permissions";
 import { decryptToken, encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS, type SessionData } from "./session-token";
 import { type CurrentUser, loadUser } from "./users";
 
@@ -38,6 +38,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/login");
+  return user;
+}
+
+/** Guards page reads, including nested routes and independently streamed components. */
+export async function requireView(permission: ViewPermission | readonly ViewPermission[]): Promise<CurrentUser> {
+  const user = await requireUser();
+  const allowed = typeof permission === "string" ? [permission] : permission;
+  if (!allowed.some((candidate) => hasPermission(user.permissions, candidate))) notFound();
   return user;
 }
 

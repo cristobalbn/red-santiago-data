@@ -1,6 +1,7 @@
 import "server-only";
 
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 import { readQualityDocuments } from "@/server/serving";
 
 import { dqDocumentSchema, type DqResultRow, type DqSummary, summarize, toRows } from "../domain";
@@ -13,7 +14,7 @@ export type LatestQuality = {
 
 /** Each dbt build publishes one document; parse and order them oldest to newest. */
 async function evaluations(): Promise<DqResultRow[][]> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.quality);
   const documents = (await readQualityDocuments()).flatMap((raw) => {
     const parsed = dqDocumentSchema.safeParse(raw);
     return parsed.success ? [toRows(parsed.data)] : [];

@@ -2,7 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 import {
   readNetworkMeta,
   readNetworkRoutes,
@@ -56,7 +57,7 @@ function operatorsOf(routes: ServingRoute[]) {
 }
 
 export async function getNetworkOverview(): Promise<NetworkOverview | null> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.network);
   const [metaResult, routesResult, stopsResult, schedulesResult] = await Promise.allSettled([
     readNetworkMeta(),
     readNetworkRoutesDocument(),
@@ -150,8 +151,10 @@ export type RouteListItem = {
   listed: boolean;
 };
 
-export async function listNetworkRoutes(): Promise<RouteListItem[]> {
-  await requireUser();
+export async function listNetworkRoutes(
+  permission: typeof VIEW_PERMISSIONS.routes | typeof VIEW_PERMISSIONS.network = VIEW_PERMISSIONS.routes,
+): Promise<RouteListItem[]> {
+  await requireView(permission);
   return (await readNetworkRoutes()).map(({ code, operator, color, destinations, meters, stops, comunas, listed }) => ({
     code,
     operator,
@@ -199,7 +202,7 @@ export type RouteDetail = {
 };
 
 export async function getRouteDetail(code: string): Promise<RouteDetail | null> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.routes);
   const [route, stops] = await Promise.all([readRouteDetail(code), readNetworkStops()]);
   if (!route) return null;
   const servedBy = new Map(stops.map((s) => [s.code, s.routes]));
@@ -238,6 +241,7 @@ export type StopDetail = {
 };
 
 export async function getStopDetail(code: string): Promise<StopDetail | null> {
+  await requireView([VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes]);
   const [stops, routes] = await Promise.all([readNetworkStops(), readNetworkRoutes()]);
   const stop = stops.find((s) => s.code === code);
   if (!stop) return null;
@@ -266,7 +270,7 @@ export async function getStopDetail(code: string): Promise<StopDetail | null> {
 
 /** The most served stops, with how many routes pass through each. */
 export async function listStopsForAnalysis(limit = 600) {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.network);
   const served = (s: ServingStop) => s.routes.length;
   return (await readNetworkStops())
     .filter((s) => s.routes.length > 0)
@@ -276,12 +280,12 @@ export async function listStopsForAnalysis(limit = 600) {
 }
 
 export async function listOperatorsForAnalysis() {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.network);
   return operatorsOf(await readNetworkRoutes());
 }
 
 export async function listScheduleWindows() {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.network);
   return (await readNetworkSchedules()).map((s) => ({
     routeCode: s.routeCode,
     direction: s.direction,
@@ -304,7 +308,7 @@ export type StopPage = {
 };
 
 export async function getStopPage(code: string): Promise<StopPage | null> {
-  await requireUser();
+  await requireView([VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes]);
   const [stops, routes] = await Promise.all([readNetworkStops(), readNetworkRoutes()]);
   const stop = stops.find((s) => s.code === code);
   if (!stop) return null;

@@ -19,7 +19,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { HOME_HREF, isActive, navItems, navigation } from "@/config/navigation";
+import { isActive, navItems, navigation } from "@/config/navigation";
 
 type VisibleNavigation = { hrefs: readonly string[] };
 
@@ -84,7 +84,7 @@ export function CurrentSection({ hrefs }: VisibleNavigation) {
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Link href={HOME_HREF} className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
+      <Link href="/" className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
         Red Santiago Data
       </Link>
       {section ? (
@@ -107,7 +107,7 @@ export function AppSidebar({ links, footer }: { links: ReactNode; footer?: React
               size="lg"
               className="group-data-[collapsible=icon]:h-12!"
               tooltip="Red Santiago Data"
-              render={<Link href={HOME_HREF} aria-label="Red Santiago Data" />}
+              render={<Link href="/" aria-label="Red Santiago Data" />}
             >
               <div className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <BusFront className="size-[1.125rem]" aria-hidden />

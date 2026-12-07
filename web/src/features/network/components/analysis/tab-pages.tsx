@@ -2,6 +2,7 @@ import { Route } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 import { operatorMetrics, routeMetrics, routeZone, stopMetrics, weeklyBoardings } from "../../demo";
 import { listNetworkRoutes, listOperatorsForAnalysis, listScheduleWindows, listStopsForAnalysis } from "../../server/queries";
@@ -33,7 +34,7 @@ export async function StopsTab() {
 }
 
 export async function RoutesTab() {
-  const routes = await listNetworkRoutes();
+  const routes = await listNetworkRoutes(VIEW_PERMISSIONS.network);
   if (routes.length === 0) return <NoData />;
   return (
     <>
@@ -55,7 +56,7 @@ export async function OperatorsTab() {
 }
 
 export async function TimesTab() {
-  const [schedules, routes] = await Promise.all([listScheduleWindows(), listNetworkRoutes()]);
+  const [schedules, routes] = await Promise.all([listScheduleWindows(), listNetworkRoutes(VIEW_PERMISSIONS.network)]);
   if (schedules.length === 0) return <NoData />;
   const zones = [...new Set(routes.map((r) => routeZone(r.code)))].sort((a, b) =>
     a === "Troncal" ? -1 : b === "Troncal" ? 1 : a.localeCompare(b),

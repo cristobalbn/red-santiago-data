@@ -7,23 +7,37 @@ export const PERMISSIONS = {
   viewAudit: "admin:audit",
 } as const;
 
-export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+export const VIEW_PERMISSIONS = {
+  network: "network:view",
+  routes: "routes:view",
+  overview: "overview:view",
+  catalog: "catalog:view",
+  quality: "quality:view",
+  pipelines: "pipelines:view",
+  monitoring: "monitoring:view",
+  sources: "sources:view",
+} as const;
+
+export type ViewPermission = (typeof VIEW_PERMISSIONS)[keyof typeof VIEW_PERMISSIONS];
+export type Permission = ViewPermission | (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+const defaultViews = Object.values(VIEW_PERMISSIONS);
 
 export const DEFAULT_ROLES: { name: string; description: string; permissions: Permission[] }[] = [
   {
     name: "admin",
     description: "Acceso completo, incluida la administración de usuarios.",
-    permissions: Object.values(PERMISSIONS),
+    permissions: [...Object.values(PERMISSIONS), ...defaultViews],
   },
   {
     name: "analyst",
     description: "Consulta datos con el Explorador SQL.",
-    permissions: [PERMISSIONS.sync, PERMISSIONS.query],
+    permissions: [PERMISSIONS.sync, PERMISSIONS.query, ...defaultViews],
   },
   {
     name: "viewer",
     description: "Solo lectura de paneles.",
-    permissions: [],
+    permissions: [...defaultViews],
   },
 ];
 

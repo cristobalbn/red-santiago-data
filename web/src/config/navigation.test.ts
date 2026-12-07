@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_ROLES, VIEW_PERMISSIONS } from "@/server/auth/permissions";
+
 import { findNavItem, HOME_HREF, isActive, navItems, navigation, visibleNavHrefs } from "./navigation";
 
 describe("navigation", () => {
@@ -15,9 +17,15 @@ describe("navigation", () => {
       ["Operación", ["/overview", "/pipelines", "/sources", "/monitoring", "/quality"]],
       ["Administración", ["/admin"]],
     ]);
-    expect(visibleNavHrefs([])).toEqual([
-      HOME_HREF, "/routes", "/catalog", "/overview", "/pipelines", "/sources", "/monitoring", "/quality",
-    ]);
+  });
+
+  it("keeps the prior access for default roles without adding action permissions", () => {
+    const reads = [HOME_HREF, "/routes", "/catalog", "/overview", "/pipelines", "/sources", "/monitoring", "/quality"];
+    expect(visibleNavHrefs(DEFAULT_ROLES[0].permissions)).toEqual(navItems.map(({ href }) => href));
+    expect(visibleNavHrefs(DEFAULT_ROLES[1].permissions)).toEqual([...reads.slice(0, 3), "/explorer", ...reads.slice(3)]);
+    expect(visibleNavHrefs(DEFAULT_ROLES[2].permissions)).toEqual(reads);
+    expect(visibleNavHrefs([VIEW_PERMISSIONS.catalog])).toEqual(["/catalog"]);
+    expect(visibleNavHrefs([])).toEqual([]);
   });
 
   it("marks the root only on an exact match", () => {

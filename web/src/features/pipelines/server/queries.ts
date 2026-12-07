@@ -1,6 +1,7 @@
 import "server-only";
 
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 import { readRuns, type ServingRun } from "@/server/serving";
 
 import type { RunStats } from "../domain";
@@ -35,8 +36,11 @@ export function toRunRow(run: ServingRun): RunRow {
 }
 
 /** Newest first, from serving/runs.json (closed by the daily orchestration). */
-export async function listRecentRuns(limit = 30): Promise<RunRow[]> {
-  await requireUser();
+export async function listRecentRuns(
+  limit = 30,
+  permission: typeof VIEW_PERMISSIONS.pipelines | typeof VIEW_PERMISSIONS.monitoring = VIEW_PERMISSIONS.pipelines,
+): Promise<RunRow[]> {
+  await requireView(permission);
   const runs = await readRuns();
   return runs.slice(0, limit).map(toRunRow);
 }

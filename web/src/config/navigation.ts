@@ -12,14 +12,14 @@ import {
   Workflow,
 } from "lucide-react";
 
-import { hasPermission, PERMISSIONS, type Permission } from "@/server/auth/permissions";
+import { hasPermission, PERMISSIONS, type Permission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 export type NavItem = {
   title: string;
   href: string;
   icon: LucideIcon;
   description: string;
-  permission?: Permission;
+  permission: Permission;
 };
 
 export type NavGroup = {
@@ -37,12 +37,14 @@ export const navigation: NavGroup[] = [
         title: "Análisis de la red",
         href: HOME_HREF,
         icon: MapIcon,
+        permission: VIEW_PERMISSIONS.network,
         description: "Intensidad de servicio, operadores, comunas y horarios de la red vigente.",
       },
       {
         title: "Recorridos",
         href: "/routes",
         icon: Route,
+        permission: VIEW_PERMISSIONS.routes,
         description: "Trazado, paraderos, horarios y combinaciones de cada recorrido.",
       },
     ],
@@ -54,6 +56,7 @@ export const navigation: NavGroup[] = [
         title: "Catálogo",
         href: "/catalog",
         icon: BookOpen,
+        permission: VIEW_PERMISSIONS.catalog,
         description: "Datasets por capa, esquemas y ubicación en el data lake.",
       },
       {
@@ -72,30 +75,35 @@ export const navigation: NavGroup[] = [
         title: "Actividad de ingesta",
         href: "/overview",
         icon: LayoutDashboard,
+        permission: VIEW_PERMISSIONS.overview,
         description: "Actividad, cambios y antigüedad de los barridos.",
       },
       {
         title: "Pipelines",
         href: "/pipelines",
         icon: Workflow,
+        permission: VIEW_PERMISSIONS.pipelines,
         description: "Definiciones, ejecuciones e historial de los pipelines.",
       },
       {
         title: "Fuentes",
         href: "/sources",
         icon: Database,
+        permission: VIEW_PERMISSIONS.sources,
         description: "Fuentes de datos conectadas y su última ingesta.",
       },
       {
         title: "Monitoreo",
         href: "/monitoring",
         icon: Activity,
+        permission: VIEW_PERMISSIONS.monitoring,
         description: "Duraciones, errores y actividad reciente.",
       },
       {
         title: "Calidad",
         href: "/quality",
         icon: ShieldCheck,
+        permission: VIEW_PERMISSIONS.quality,
         description: "Reglas de calidad, resultados y tendencias.",
       },
     ],
@@ -118,7 +126,7 @@ export const navItems: NavItem[] = navigation.flatMap((group) => group.items);
 
 export function visibleNavHrefs(permissions: readonly string[]): string[] {
   return navItems
-    .filter(({ permission }) => !permission || hasPermission(permissions, permission))
+    .filter(({ permission }) => hasPermission(permissions, permission))
     .map(({ href }) => href);
 }
 

@@ -2,7 +2,8 @@ import "server-only";
 
 import { type DataSource, DATA_SOURCES } from "@/config/sources";
 import { type RunRow, toRunRow } from "@/features/pipelines/server/queries";
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 import { readRunsSnapshot } from "@/server/serving";
 
 export type SourceOverview = {
@@ -30,7 +31,7 @@ async function readHistory(): Promise<RunRow[] | null> {
 
 /** A run belongs to a source only if its pipeline is declared for it. */
 export async function listSourcesOverview(): Promise<SourceOverview[]> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.sources);
   // All published runs: other pipelines must not push a source's own out of the window.
   const runs = await readHistory();
   return DATA_SOURCES.map((source) => {

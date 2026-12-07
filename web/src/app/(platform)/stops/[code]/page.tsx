@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RouteSign } from "@/features/network/components/route-sign";
 import { StopMap } from "@/features/network/components/stop-map";
 import { getStopPage } from "@/features/network/server/queries";
+import { hasPermission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { getCurrentUser } from "@/server/auth/session";
 
 export async function generateMetadata(props: PageProps<"/stops/[code]">): Promise<Metadata> {
   const { code } = await props.params;
@@ -17,12 +19,21 @@ export async function generateMetadata(props: PageProps<"/stops/[code]">): Promi
 
 async function StopView({ params }: { params: PageProps<"/stops/[code]">["params"] }) {
   const { code } = await params;
-  const stop = await getStopPage(decodeURIComponent(code));
+  const [stop, user] = await Promise.all([getStopPage(decodeURIComponent(code)), getCurrentUser()]);
   if (!stop) notFound();
   const title = stop.name ?? stop.code;
+  const back = user && hasPermission(user.permissions, VIEW_PERMISSIONS.network)
+    ? { href: "/network", label: "Análisis de la red" }
+    : { href: "/routes", label: "Recorridos" };
 
   return (
     <>
+      <Link
+        href={back.href}
+        className="group/back -mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground shadow-surface transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4 transition-transform group-hover/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden /> {back.label}
+      </Link>
       <header className="flex flex-col gap-2 border-b pb-6">
         <h1 className="flex items-center gap-3 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.035em] text-balance">
           <MapPin className="size-7 shrink-0 text-identity-accent" aria-hidden />
@@ -71,16 +82,8 @@ async function StopView({ params }: { params: PageProps<"/stops/[code]">["params
 
 export default function StopPageRoute(props: PageProps<"/stops/[code]">) {
   return (
-    <>
-      <Link
-        href="/network"
-        className="group/back -mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground shadow-surface transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4 transition-transform group-hover/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden /> Análisis de la red
-      </Link>
-      <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
-        <StopView params={props.params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+      <StopView params={props.params} />
+    </Suspense>
   );
 }

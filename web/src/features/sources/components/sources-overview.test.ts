@@ -2,14 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, Fragment } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+
 import { SourcesOverview } from "./sources-overview";
 
-const { requireUser, readRunsSnapshot } = vi.hoisted(() => ({
-  requireUser: vi.fn(),
+const { requireView, readRunsSnapshot } = vi.hoisted(() => ({
+  requireView: vi.fn(),
   readRunsSnapshot: vi.fn(),
 }));
 
-vi.mock("@/server/auth/session", () => ({ requireUser }));
+vi.mock("@/server/auth/session", () => ({ requireView }));
 vi.mock("@/server/serving", () => ({
   readRunsSnapshot,
   readRuns: async () => (await readRunsSnapshot())?.runs ?? [],
@@ -33,7 +35,7 @@ const run = {
 describe("Sources overview", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    requireUser.mockResolvedValue({});
+    requireView.mockResolvedValue({});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -76,9 +78,10 @@ describe("Sources overview", () => {
 
   it("does not turn authorization failures into an unknown history", async () => {
     const denied = new Error("denied");
-    requireUser.mockRejectedValue(denied);
+    requireView.mockRejectedValue(denied);
 
     await expect(renderOverview()).rejects.toBe(denied);
+    expect(requireView).toHaveBeenCalledWith(VIEW_PERMISSIONS.sources);
     expect(readRunsSnapshot).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,8 @@ import "server-only";
 import { cache } from "react";
 
 import { toRunRow, type RunRow } from "@/features/pipelines/server/queries";
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 import { readRunsSnapshot } from "@/server/serving";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -36,7 +37,7 @@ function sumWindow(counts: (number | null)[]): number | null {
 }
 
 export const getOverviewStats = cache(async () => {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.overview);
   const snapshot = await readRunsSnapshot().catch((error: unknown) => {
     console.error("Could not read overview sweep history", error);
     return null;

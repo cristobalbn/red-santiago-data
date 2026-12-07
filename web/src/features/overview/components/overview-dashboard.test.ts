@@ -1,16 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import type { ServingRun } from "@/server/serving";
 
 import { OverviewActivity, OverviewDashboard } from "./overview-dashboard";
 
-const { readRunsSnapshot, requireUser } = vi.hoisted(() => ({
+const { readRunsSnapshot, requireView } = vi.hoisted(() => ({
   readRunsSnapshot: vi.fn(),
-  requireUser: vi.fn(),
+  requireView: vi.fn(),
 }));
 
-vi.mock("@/server/auth/session", () => ({ requireUser }));
+vi.mock("@/server/auth/session", () => ({ requireView }));
 vi.mock("@/server/serving", () => ({ readRunsSnapshot }));
 vi.mock("./overview-activity-chart", () => ({
   OverviewActivityChart: ({ points }: { points: { changes: number | null; errors: number | null }[] }) =>
@@ -34,7 +35,7 @@ describe("Overview freshness and coverage", () => {
     vi.resetAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-07T09:00:00Z"));
-    requireUser.mockResolvedValue({});
+    requireView.mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -92,8 +93,9 @@ describe("Overview freshness and coverage", () => {
       logError.mockRestore();
     }
 
-    requireUser.mockRejectedValueOnce(error);
+    requireView.mockRejectedValueOnce(error);
     await expect(OverviewDashboard()).rejects.toBe(error);
+    expect(requireView).toHaveBeenCalledWith(VIEW_PERMISSIONS.overview);
     expect(readRunsSnapshot).toHaveBeenCalledTimes(1);
   });
 });

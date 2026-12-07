@@ -12,7 +12,7 @@ const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, re
   readNetworkSchedulesDocument: vi.fn(),
 }));
 
-vi.mock("@/server/auth/session", () => ({ requireUser: async () => ({}) }));
+vi.mock("@/server/auth/session", () => ({ requireView: async () => ({}) }));
 vi.mock("@/server/serving", () => ({
   readNetworkMeta,
   readNetworkRoutesDocument,

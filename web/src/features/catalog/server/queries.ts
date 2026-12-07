@@ -1,6 +1,7 @@
 import "server-only";
 
-import { requireUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 
 
 import { getTable, getTables } from "@/server/integrations/glue";
@@ -8,7 +9,7 @@ import { getTable, getTables } from "@/server/integrations/glue";
 import { type Dataset, LAYERS, toDataset } from "../domain";
 
 export async function listDatasets(): Promise<Dataset[]> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.catalog);
   const perLayer = await Promise.all(
     LAYERS.map(async ({ layer, database }) =>
       (await getTables(database)).map((table) => toDataset(layer, database, table)),
@@ -18,7 +19,7 @@ export async function listDatasets(): Promise<Dataset[]> {
 }
 
 export async function getDataset(database: string, name: string): Promise<Dataset | null> {
-  await requireUser();
+  await requireView(VIEW_PERMISSIONS.catalog);
   const layer = LAYERS.find((candidate) => candidate.database === database);
   if (!layer) return null; // only catalog databases owned by the platform are exposed
   const table = await getTable(database, name);

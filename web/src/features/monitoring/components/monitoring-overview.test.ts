@@ -2,18 +2,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunRow } from "@/features/pipelines/server/queries";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { platformResources } from "@/server/platform";
 
 import { MonitoringOverview } from "./monitoring-overview";
 
-const { requireUser, listRecentRuns, getQueueDepth, getJobRuns } = vi.hoisted(() => ({
-  requireUser: vi.fn(),
+const { requireView, listRecentRuns, getQueueDepth, getJobRuns } = vi.hoisted(() => ({
+  requireView: vi.fn(),
   listRecentRuns: vi.fn(),
   getQueueDepth: vi.fn(),
   getJobRuns: vi.fn(),
 }));
 
-vi.mock("@/server/auth/session", () => ({ requireUser }));
+vi.mock("@/server/auth/session", () => ({ requireView }));
 vi.mock("@/features/pipelines/server/queries", () => ({ listRecentRuns }));
 vi.mock("@/server/integrations/sqs", () => ({ getQueueDepth }));
 vi.mock("@/server/integrations/glue", () => ({ getJobRuns }));
@@ -39,7 +40,7 @@ async function renderOverview() {
 describe("Monitoring overview", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    requireUser.mockResolvedValue({});
+    requireView.mockResolvedValue({});
     getQueueDepth.mockImplementation(async (queue: string) => (
       queue === platformResources.routesDlq ? { visible: 0, inFlight: 0 } : { visible: 4, inFlight: 2 }
     ));
@@ -110,8 +111,9 @@ describe("Monitoring overview", () => {
   });
 
   it("leaves authorization failures outside the partial read handling", async () => {
-    requireUser.mockRejectedValue(sourceError);
+    requireView.mockRejectedValue(sourceError);
     await expect(renderOverview()).rejects.toBe(sourceError);
+    expect(requireView).toHaveBeenCalledWith(VIEW_PERMISSIONS.monitoring);
     expect(getQueueDepth).not.toHaveBeenCalled();
     expect(getJobRuns).not.toHaveBeenCalled();
     expect(listRecentRuns).not.toHaveBeenCalled();
