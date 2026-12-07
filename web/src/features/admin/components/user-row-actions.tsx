@@ -9,9 +9,9 @@ import { type AdminActionState, changeRoleAction, setActiveAction } from "../act
 import { ROLE_NAMES } from "../domain";
 import { ActionMessage } from "./form-parts";
 
-type Props = { userId: string; email: string; role: string | null; isActive: boolean; cognitoPending: boolean; isSelf: boolean };
+type Props = { userId: string; email: string; role: string | null; isActive: boolean; cognitoUnknown: boolean; isSelf: boolean };
 
-export function UserRowActions({ userId, email, role, isActive, cognitoPending, isSelf }: Props) {
+export function UserRowActions({ userId, email, role, isActive, cognitoUnknown, isSelf }: Props) {
   const [roleState, roleAction, rolePending] = useActionState<AdminActionState, FormData>(changeRoleAction, {
     status: "idle",
   });
@@ -48,7 +48,7 @@ export function UserRowActions({ userId, email, role, isActive, cognitoPending, 
           {isActive ? "Desactivar" : "Activar"}
         </Button>
       </form>
-      {cognitoPending ? (
+      {cognitoUnknown && !isActive ? (
         <form action={activeAction}>
           <input type="hidden" name="userId" value={userId} />
           <input type="hidden" name="active" value="false" />

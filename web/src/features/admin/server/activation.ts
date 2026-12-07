@@ -1,24 +1,36 @@
 import "server-only";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db, type Database } from "@/server/db/client";
 import { auditLogs, users } from "@/server/db/schema";
 import { setCognitoUserEnabled } from "@/server/integrations/cognito";
 
+import { ACTIVATION_ACTIONS, currentOperationId, isCognitoConfirmed } from "../activation-history";
+
 /**
  * Activation spans PostgreSQL and Cognito, which cannot commit together.
  * `users.is_active` is what every request checks, so it is turned off before
- * calling Cognito and turned on only after Cognito confirms. The audit trail
- * records each step, so an unfinished one stays visible.
+ * calling Cognito and turned on only after Cognito confirms the newest
+ * operation. Each outcome is audited against its own operation.
  */
 
 export type ActivationResult = { status: "ok" | "partial" | "error"; message: string };
 
 type Change = { actorId: string; userId: string; email: string };
-type Writer = Pick<Database, "insert">;
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-async function record(writer: Writer, change: Change, action: string, metadata: Record<string, string> = {}) {
+const GONE: ActivationResult = { status: "error", message: "El usuario ya no existe en la plataforma; no se envió a Cognito." };
+const GONE_AFTER_COGNITO: ActivationResult = {
+  status: "partial",
+  message: "El usuario ya no existe en la plataforma. Revisa su cuenta en Cognito.",
+};
+const SUPERSEDED: ActivationResult = {
+  status: "partial",
+  message: "Una operación más reciente reemplazó a esta. Recarga para ver el estado vigente.",
+};
+
+async function record(writer: Pick<Database, "insert">, change: Change, action: string, metadata: object) {
   const [entry] = await writer
     .insert(auditLogs)
     .values({ userId: change.actorId, action, entity: "user", entityId: change.userId, metadata })
@@ -27,9 +39,9 @@ async function record(writer: Writer, change: Change, action: string, metadata: 
 }
 
 /** For the outcome of a Cognito call: a failed write must not hide what already happened. */
-async function tryRecord(change: Change, action: string): Promise<boolean> {
+async function tryRecord(change: Change, action: string, operation: number): Promise<boolean> {
   try {
-    await record(db(), change, action);
+    await record(db(), change, action, { operation });
     return true;
   } catch (error) {
     console.error(`Could not audit ${action}`, error);
@@ -37,11 +49,50 @@ async function tryRecord(change: Change, action: string): Promise<boolean> {
   }
 }
 
-export async function deactivateUser(change: Change): Promise<ActivationResult> {
+/** Locks the user row (ordering concurrent changes) and reads its trail; null if it is gone. */
+async function lockUser(tx: Transaction, userId: string) {
+  const [user] = await tx.select({ isActive: users.isActive }).from(users).where(eq(users.id, userId)).for("update");
+  if (!user) return null;
+  const steps = await tx
+    .select({ id: auditLogs.id, action: auditLogs.action, metadata: auditLogs.metadata })
+    .from(auditLogs)
+    .where(and(
+      eq(auditLogs.entity, "user"),
+      eq(auditLogs.entityId, userId),
+      inArray(auditLogs.action, ACTIVATION_ACTIONS),
+    ));
+  return { ...user, steps };
+}
+
+/** What may be told about an operation once its outcome is stored. */
+async function conclude(change: Change, operation: number, result: ActivationResult): Promise<ActivationResult> {
   try {
-    await db().transaction(async (tx) => {
-      await tx.update(users).set({ isActive: false }).where(eq(users.id, change.userId));
-      await record(tx, change, "admin.user_disabled", { cognito: "pending" });
+    const user = await db().transaction((tx) => lockUser(tx, change.userId));
+    if (!user) return GONE_AFTER_COGNITO;
+    if (currentOperationId(user.steps) !== operation) return SUPERSEDED;
+    if (result.status === "ok" && !isCognitoConfirmed(user.steps, user.isActive)) {
+      return {
+        status: "partial",
+        message: `${result.message} El estado en Cognito es desconocido: había otra operación en curso.`,
+      };
+    }
+    return result;
+  } catch (error) {
+    console.error("Could not verify the activation outcome", error);
+    return { status: "partial", message: "No se pudo comprobar el resultado. Recarga para ver el estado vigente." };
+  }
+}
+
+export async function deactivateUser(change: Change): Promise<ActivationResult> {
+  let operation: number | null;
+  try {
+    operation = await db().transaction(async (tx) => {
+      const revoked = await tx
+        .update(users)
+        .set({ isActive: false })
+        .where(eq(users.id, change.userId))
+        .returning({ id: users.id });
+      return revoked.length ? record(tx, change, "admin.user_disabled", { cognito: "pending" }) : null;
     });
   } catch (error) {
     console.error("Could not revoke local access", error);
@@ -50,38 +101,39 @@ export async function deactivateUser(change: Change): Promise<ActivationResult> 
       message: "No se pudo confirmar la desactivación: el usuario podría conservar el acceso. Recarga y vuelve a intentarlo.",
     };
   }
+  if (operation === null) return GONE;
 
   try {
     await setCognitoUserEnabled(change.email, false);
   } catch (error) {
     console.error("Cognito did not confirm the deactivation", error);
-    await tryRecord(change, "admin.cognito_disable_failed");
-    return {
+    await tryRecord(change, "admin.cognito_disable_failed", operation);
+    return conclude(change, operation, {
       status: "partial",
       message: "Acceso a la plataforma revocado, pero Cognito no confirmó la baja. Reintenta la baja en Cognito.",
-    };
+    });
   }
 
-  if (!(await tryRecord(change, "admin.cognito_disabled"))) {
-    return {
-      status: "partial",
-      message: "Acceso revocado y baja confirmada por Cognito, pero no quedó en la auditoría. Reintenta la baja en Cognito.",
-    };
-  }
-  return { status: "ok", message: "Usuario desactivado." };
+  const audited = await tryRecord(change, "admin.cognito_disabled", operation);
+  return conclude(change, operation, audited
+    ? { status: "ok", message: "Usuario desactivado." }
+    : {
+        status: "partial",
+        message: "Acceso revocado y baja confirmada por Cognito, pero no quedó en la auditoría. Reintenta la baja en Cognito.",
+      });
 }
 
-const lockUser = (tx: Pick<Database, "select">, userId: string) =>
-  tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
-
 export async function reactivateUser(change: Change): Promise<ActivationResult> {
-  let requestId: number;
+  let operation: number;
   try {
-    // The row lock orders this request against concurrent deactivations.
-    requestId = await db().transaction(async (tx) => {
-      await lockUser(tx, change.userId);
-      return record(tx, change, "admin.user_enable_requested");
+    const request = await db().transaction(async (tx) => {
+      const user = await lockUser(tx, change.userId);
+      if (!user) return GONE;
+      if (user.isActive) return { status: "error", message: "El usuario ya está activo." } as const;
+      return record(tx, change, "admin.user_enable_requested", {});
     });
+    if (typeof request !== "number") return request;
+    operation = request;
   } catch (error) {
     console.error("Could not audit the reactivation request", error);
     return { status: "error", message: "No se pudo registrar la reactivación; no se envió a Cognito." };
@@ -91,47 +143,31 @@ export async function reactivateUser(change: Change): Promise<ActivationResult> 
     await setCognitoUserEnabled(change.email, true);
   } catch (error) {
     console.error("Cognito did not confirm the reactivation", error);
-    await tryRecord(change, "admin.cognito_enable_failed");
-    return {
+    await tryRecord(change, "admin.cognito_enable_failed", operation);
+    return conclude(change, operation, {
       status: "partial",
-      message: "Cognito no confirmó la reactivación; el acceso a la plataforma sigue bloqueado. Vuelve a intentarlo.",
-    };
+      message: "Cognito no confirmó la reactivación; no se habilitó el acceso en la plataforma. Vuelve a intentarlo.",
+    });
   }
 
   try {
-    const superseded = await db().transaction(async (tx) => {
-      await lockUser(tx, change.userId);
-      const [deactivation] = await tx
-        .select({ id: auditLogs.id })
-        .from(auditLogs)
-        .where(and(
-          eq(auditLogs.entity, "user"),
-          eq(auditLogs.entityId, change.userId),
-          eq(auditLogs.action, "admin.user_disabled"),
-          gt(auditLogs.id, requestId),
-        ))
-        .limit(1);
-      if (deactivation) {
-        // Our enable may have reached Cognito after that deactivation did.
-        await record(tx, change, "admin.cognito_disable_failed", { reason: "enable_superseded" });
-        return true;
+    await db().transaction(async (tx) => {
+      const user = await lockUser(tx, change.userId);
+      // Only the newest operation may restore access.
+      if (!user || currentOperationId(user.steps) !== operation) {
+        await record(tx, change, "admin.cognito_enabled", { operation });
+        return;
       }
       await tx.update(users).set({ isActive: true }).where(eq(users.id, change.userId));
-      await record(tx, change, "admin.user_enabled");
-      return false;
+      await record(tx, change, "admin.user_enabled", { operation });
     });
-    if (superseded) {
-      return {
-        status: "partial",
-        message: "El usuario fue desactivado mientras se reactivaba: el acceso sigue bloqueado. Reintenta la baja en Cognito.",
-      };
-    }
   } catch (error) {
     console.error("Could not persist the reactivation", error);
-    return {
+    await tryRecord(change, "admin.cognito_enabled", operation);
+    return conclude(change, operation, {
       status: "partial",
       message: "Cognito habilitó la cuenta, pero no se pudo confirmar la reactivación en la plataforma. Recarga y revisa su estado.",
-    };
+    });
   }
-  return { status: "ok", message: "Usuario activado." };
+  return conclude(change, operation, { status: "ok", message: "Usuario activado." });
 }

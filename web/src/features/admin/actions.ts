@@ -124,9 +124,8 @@ export async function setActiveAction(_prev: AdminActionState, formData: FormDat
     const blocked = selfChangeError(actor.id, input.data.userId, { active: input.data.active });
     if (blocked) return { status: "error", message: blocked };
 
-    const [target] = await db().select({ email: users.email, isActive: users.isActive }).from(users).where(eq(users.id, input.data.userId));
+    const [target] = await db().select({ email: users.email }).from(users).where(eq(users.id, input.data.userId));
     if (!target) return { status: "error", message: "Usuario no encontrado." };
-    if (input.data.active && target.isActive) return { status: "error", message: "El usuario ya está activo." };
 
     const change = { actorId: actor.id, userId: input.data.userId, email: target.email };
     const result = await (input.data.active ? reactivateUser(change) : deactivateUser(change));

@@ -55,8 +55,39 @@ async function actions() {
   return (await database.select().from(auditLogs).orderBy(asc(auditLogs.id))).map((entry) => entry.action);
 }
 
-async function isCognitoPending() {
-  return (await listUsers()).users.find((user) => user.id === userId)?.cognitoPending;
+async function isCognitoUnknown() {
+  return (await listUsers()).users.find((user) => user.id === userId)?.cognitoUnknown;
+}
+
+/** Holds the next Cognito call open until the test settles it. */
+function holdNextCall() {
+  let confirm!: () => void;
+  let fail!: () => void;
+  let started!: () => void;
+  const called = new Promise<void>((resolve) => { started = resolve; });
+  setCognitoUserEnabled.mockImplementationOnce(() => new Promise<void>((resolve, reject) => {
+    confirm = () => resolve();
+    fail = () => reject(new Error("timeout"));
+    started();
+  }));
+  return { called, confirm: () => confirm(), fail: () => fail() };
+}
+
+async function startHeld(active: boolean) {
+  const call = holdNextCall();
+  const result = setActive(active);
+  await call.called;
+  return { ...call, result };
+}
+
+/** Deletes the user right before the n-th transaction of the next action. */
+function deleteBeforeTransaction(nth: number) {
+  const original = database.transaction.bind(database);
+  let count = 0;
+  return vi.spyOn(database, "transaction").mockImplementation(async (work, config) => {
+    if (++count === nth) await database.delete(users).where(eq(users.id, userId));
+    return original(work, config);
+  });
 }
 
 const rejectAudit = (action: string) =>
@@ -104,7 +135,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
     expect(activeDuringCall).toBe(false);
     expect(setCognitoUserEnabled).toHaveBeenCalledExactlyOnceWith(email, false);
     expect(await actions()).toEqual(["admin.user_disabled", "admin.cognito_disabled"]);
-    expect(await isCognitoPending()).toBe(false);
+    expect(await isCognitoUnknown()).toBe(false);
   });
 
   it("keeps access revoked and reports a partial result when Cognito fails, until a retry confirms", async () => {
@@ -115,11 +146,11 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
     expect(JSON.stringify(result)).not.toContain("internal timeout details");
     expect(await isActive()).toBe(false);
     expect(await actions()).toEqual(["admin.user_disabled", "admin.cognito_disable_failed"]);
-    expect(await isCognitoPending()).toBe(true);
+    expect(await isCognitoUnknown()).toBe(true);
     expect(refresh).toHaveBeenCalled();
 
     expect((await setActive(false)).status).toBe("ok");
-    expect(await isCognitoPending()).toBe(false);
+    expect(await isCognitoUnknown()).toBe(false);
   });
 
   it("leaves a pending mark if the outcome of the Cognito call is never recorded", async () => {
@@ -127,7 +158,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
 
     expect((await setActive(false)).status).toBe("partial");
     expect(await isActive()).toBe(false);
-    expect(await isCognitoPending()).toBe(true);
+    expect(await isCognitoUnknown()).toBe(true);
   });
 
   it("does not claim success or touch Cognito when the local revocation cannot be audited", async () => {
@@ -155,10 +186,10 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
     await setActive(false);
     setCognitoUserEnabled.mockRejectedValueOnce(new Error("timeout"));
 
-    expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("sigue bloqueado") });
+    expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("no se habilitó") });
     expect(await isActive()).toBe(false);
     expect((await actions()).at(-1)).toBe("admin.cognito_enable_failed");
-    expect(await isCognitoPending()).toBe(true);
+    expect(await isCognitoUnknown()).toBe(true);
   });
 
   it("stays blocked and says so when Cognito enables but the local write fails", async () => {
@@ -167,7 +198,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
 
     expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("Cognito habilitó") });
     expect(await isActive()).toBe(false);
-    expect(await isCognitoPending()).toBe(true);
+    expect(await isCognitoUnknown()).toBe(true);
   });
 
   it("does not undo a deactivation made while a reactivation was waiting for Cognito", async () => {
@@ -176,10 +207,10 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
       expect((await setActive(false)).status).toBe("ok");
     });
 
-    expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("mientras") });
+    expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("más reciente") });
     expect(await isActive()).toBe(false);
     expect(await actions()).not.toContain("admin.user_enabled");
-    expect(await isCognitoPending()).toBe(true);
+    expect(await isCognitoUnknown()).toBe(true);
   });
 
   it("does not call Cognito if the reactivation cannot be audited first", async () => {
@@ -208,5 +239,135 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
     expect(await isActive()).toBe(true);
     expect(setCognitoUserEnabled).not.toHaveBeenCalled();
     expect(await actions()).toEqual([]);
+  });
+
+  describe("concurrent operations", () => {
+    const superseded = { status: "partial", message: expect.stringContaining("más reciente") };
+
+    it("does not let a late confirmation hide a newer deactivation that failed", async () => {
+      const older = await startHeld(false);
+      const newer = await startHeld(false);
+      newer.fail();
+      expect((await newer.result).status).toBe("partial");
+      older.confirm();
+
+      expect(await older.result).toMatchObject(superseded);
+      expect(await isCognitoUnknown()).toBe(true);
+    });
+
+    it("stays unknown while the newer deactivation has no confirmation of its own", async () => {
+      const older = await startHeld(false);
+      const newer = await startHeld(false);
+      older.confirm();
+      expect(await older.result).toMatchObject(superseded);
+      expect(await isCognitoUnknown()).toBe(true);
+
+      newer.confirm();
+      expect((await newer.result).status).toBe("ok");
+      expect(await isCognitoUnknown()).toBe(false);
+    });
+
+    it("does not call a reactivation reconciled while an older deactivation is still in flight", async () => {
+      const deactivation = await startHeld(false);
+      const reactivation = await setActive(true);
+
+      expect(reactivation).toMatchObject({ status: "partial", message: expect.stringContaining("desconocido") });
+      expect(await isCognitoUnknown()).toBe(true);
+      deactivation.confirm();
+      expect(await deactivation.result).toMatchObject(superseded);
+      expect(await isActive()).toBe(true);
+      expect(await isCognitoUnknown()).toBe(true);
+    });
+
+    it.each(["confirm", "fail"] as const)(
+      "keeps access revoked and unknown when a reactivation (%s) returns after the deactivation",
+      async (outcome) => {
+        await setActive(false);
+        const reactivation = await startHeld(true);
+        expect((await setActive(false)).status).toBe("partial");
+        reactivation[outcome]();
+
+        expect(await reactivation.result).toMatchObject(superseded);
+        expect(await isActive()).toBe(false);
+        expect(await isCognitoUnknown()).toBe(true);
+
+        // A retry issued once nothing is in flight can be proven.
+        expect((await setActive(false)).status).toBe("ok");
+        expect(await isCognitoUnknown()).toBe(false);
+      },
+    );
+
+    it("lets only the newest of two reactivations restore access", async () => {
+      await setActive(false);
+      const older = await startHeld(true);
+      const newer = await startHeld(true);
+      older.confirm();
+      expect(await older.result).toMatchObject(superseded);
+      expect(await isActive()).toBe(false);
+      expect(await isCognitoUnknown()).toBe(true);
+
+      newer.confirm();
+      expect((await newer.result).status).toBe("ok");
+      expect(await isActive()).toBe(true);
+      expect(await isCognitoUnknown()).toBe(false);
+    });
+
+    it("does not report access as blocked when an older reactivation fails after a newer one", async () => {
+      await setActive(false);
+      const older = await startHeld(true);
+      expect((await setActive(true)).status).toBe("ok");
+      older.fail();
+
+      const result = await older.result;
+      expect(result).toMatchObject(superseded);
+      expect(JSON.stringify(result)).not.toContain("bloqueado");
+      expect(await isActive()).toBe(true);
+      expect(await isCognitoUnknown()).toBe(false);
+    });
+
+    it("does not restore access from an older reactivation when the newer one failed", async () => {
+      await setActive(false);
+      const older = await startHeld(true);
+      const newer = await startHeld(true);
+      newer.fail();
+      await newer.result;
+      older.confirm();
+
+      expect(await older.result).toMatchObject(superseded);
+      expect(await isActive()).toBe(false);
+      expect(await isCognitoUnknown()).toBe(true);
+    });
+  });
+
+  describe("a user that disappears after the initial read", () => {
+    const gone = { message: expect.stringContaining("ya no existe") };
+
+    it.each([false, true])("is not sent to Cognito (active=%s)", async (active) => {
+      if (active) await setActive(false);
+      setCognitoUserEnabled.mockClear();
+      const before = await actions();
+      const spy = deleteBeforeTransaction(1);
+      try {
+        expect(await setActive(active)).toMatchObject({ status: "error", ...gone });
+      } finally {
+        spy.mockRestore();
+      }
+      expect(setCognitoUserEnabled).not.toHaveBeenCalled();
+      expect(await actions()).toEqual(before);
+    });
+
+    it.each([false, true])("is not reported as changed if it vanishes during Cognito (active=%s)", async (active) => {
+      if (active) await setActive(false);
+      setCognitoUserEnabled.mockImplementationOnce(async () => {
+        await database.delete(users).where(eq(users.id, userId));
+      });
+      expect(await setActive(active)).toMatchObject({ status: "partial", ...gone });
+    });
+  });
+
+  it("trusts records from before the tracking, which were written after Cognito answered", async () => {
+    await database.update(users).set({ isActive: false }).where(eq(users.id, userId));
+    await database.insert(auditLogs).values({ action: "admin.user_disabled", entity: "user", entityId: userId });
+    expect(await isCognitoUnknown()).toBe(false);
   });
 });
