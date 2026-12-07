@@ -57,6 +57,13 @@
       "when": 1796678251910,
       "tag": "0007_session_version",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796680097103,
+      "tag": "0008_analyst_areas",
+      "breakpoints": true
     }
   ]
 }

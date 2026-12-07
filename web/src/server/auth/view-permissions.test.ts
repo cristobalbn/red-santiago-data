@@ -74,12 +74,14 @@ describe.skipIf(!port)("view permissions migration and revocation with PostgreSQ
       { name: "viewer", permissions: [] as string[] },
       { name: "ops_legacy", permissions: [PERMISSIONS.sync] },
     ];
-    await database.insert(roles).values(legacyRoles);
+    // Raw SQL: at this point the tables do not have the columns of later migrations.
+    for (const role of legacyRoles) {
+      await pool.query("insert into roles (name, permissions) values ($1, $2)", [role.name, role.permissions]);
+    }
 
-    const insertedRoles = await database.select().from(roles);
+    const { rows: insertedRoles } = await pool.query<{ id: string; name: string }>("select id, name from roles");
     const roleIdByName = new Map(insertedRoles.map((role) => [role.name, role.id]));
 
-    // Raw SQL: at this point the table does not have the columns of later migrations.
     const { rows: seededUsers } = await pool.query<{ id: string }>(`
       insert into users (cognito_sub, email, display_name) values
         ('sub-admin', 'admin@example.test', 'Admin'),
@@ -96,7 +98,7 @@ describe.skipIf(!port)("view permissions migration and revocation with PostgreSQ
       { userId: seededUsers[3].id, roleId: roleIdByName.get("ops_legacy")! },
     ]);
 
-    // Apply 0005_view_permissions on top of 0000..0004.
+    // Apply 0005_view_permissions and everything after it on top of 0000..0004.
     await migrate(database, { migrationsFolder: migrationsDir });
 
     for (const expected of DEFAULT_ROLES) {

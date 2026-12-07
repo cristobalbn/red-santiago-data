@@ -6,30 +6,29 @@ import { refresh } from "next/cache";
 import { PERMISSIONS } from "@/server/auth/permissions";
 import { ForbiddenError, requirePermission } from "@/server/auth/session";
 import { db } from "@/server/db/client";
-import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
+import { auditLogs, userRoles, users } from "@/server/db/schema";
 
 import {
   activeChangeSchema,
+  areaSchema,
+  createAreaSchema,
   invitationSchema,
   inviteSchema,
   rolePermissionsSchema,
   roleChangeSchema,
   selfChangeError,
+  updateAreaSchema,
 } from "./domain";
 import { deactivateUser, reactivateUser } from "./server/activation";
+import { createArea, deleteArea, updateArea } from "./server/areas";
 import { createInvitation, discardInvitation, retryInvitation } from "./server/invitations";
 import { setRoleViews } from "./server/role-permissions";
+import { findAssignableRole, isMissingRole, ROLE_GONE } from "./server/roles";
 
 export type AdminActionState =
   | { status: "idle" }
   /** "partial": something changed, but not everything that was asked. */
   | { status: "ok" | "partial" | "error"; message: string };
-
-async function roleId(name: string): Promise<string> {
-  const [role] = await db().select({ id: roles.id }).from(roles).where(eq(roles.name, name));
-  if (!role) throw new Error(`Unknown role ${name}`);
-  return role.id;
-}
 
 function failure(error: unknown, fallback: string): AdminActionState {
   if (error instanceof ForbiddenError) return { status: "error", message: "No tienes permiso para administrar usuarios." };
@@ -94,6 +93,51 @@ export async function setRoleViewsAction(_prev: AdminActionState, formData: Form
   }
 }
 
+export async function createAreaAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  try {
+    const actor = await requirePermission(PERMISSIONS.manageUsers);
+    const input = createAreaSchema.safeParse({ name: formData.get("name"), pages: formData.getAll("pages") });
+    if (!input.success) return { status: "error", message: input.error.issues[0].message };
+    const result = await createArea({ actorId: actor.id, ...input.data });
+    refresh();
+    return result;
+  } catch (error) {
+    return failure(error, "No se pudo crear el área.");
+  }
+}
+
+export async function updateAreaAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  try {
+    const actor = await requirePermission(PERMISSIONS.manageUsers);
+    const input = updateAreaSchema.safeParse({
+      areaId: formData.get("areaId"),
+      name: formData.get("name"),
+      pages: formData.getAll("pages"),
+      expectedName: formData.get("expectedName"),
+      expected: formData.getAll("expected"),
+    });
+    if (!input.success) return { status: "error", message: input.error.issues[0].message };
+    const result = await updateArea({ actorId: actor.id, ...input.data });
+    refresh();
+    return result;
+  } catch (error) {
+    return failure(error, "No se pudo actualizar el área.");
+  }
+}
+
+export async function deleteAreaAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  try {
+    const actor = await requirePermission(PERMISSIONS.manageUsers);
+    const input = areaSchema.safeParse({ areaId: formData.get("areaId") });
+    if (!input.success) return { status: "error", message: "Datos inválidos." };
+    const result = await deleteArea(actor.id, input.data.areaId);
+    refresh();
+    return result;
+  } catch (error) {
+    return failure(error, "No se pudo eliminar el área.");
+  }
+}
+
 export async function changeRoleAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   try {
     const actor = await requirePermission(PERMISSIONS.manageUsers);
@@ -102,23 +146,26 @@ export async function changeRoleAction(_prev: AdminActionState, formData: FormDa
     const blocked = selfChangeError(actor.id, input.data.userId, { role: input.data.role });
     if (blocked) return { status: "error", message: blocked };
 
-    const newRoleId = await roleId(input.data.role);
-    await db().transaction(async (tx) => {
+    const changed = await db().transaction(async (tx) => {
       // Same row lock as completing an invitation, so a user never ends up with two roles.
       await tx.select({ id: users.id }).from(users).where(eq(users.id, input.data.userId)).for("update");
+      const role = await findAssignableRole(tx, input.data.role);
+      if (!role) return false;
       await tx.delete(userRoles).where(eq(userRoles.userId, input.data.userId));
-      await tx.insert(userRoles).values({ userId: input.data.userId, roleId: newRoleId });
+      await tx.insert(userRoles).values({ userId: input.data.userId, roleId: role.id });
       await tx.insert(auditLogs).values({
         userId: actor.id,
         action: "admin.role_changed",
         entity: "user",
         entityId: input.data.userId,
-        metadata: { role: input.data.role },
+        metadata: { role: role.name, roleId: role.id },
       });
+      return true;
     });
     refresh();
-    return { status: "ok", message: "Rol actualizado." };
+    return changed ? { status: "ok", message: "Rol actualizado." } : ROLE_GONE;
   } catch (error) {
+    if (isMissingRole(error)) return ROLE_GONE;
     return failure(error, "No se pudo cambiar el rol.");
   }
 }

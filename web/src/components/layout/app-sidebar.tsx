@@ -19,7 +19,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, navItems, navigation } from "@/config/navigation";
+import { isActive, landingHref, navItems, navigation } from "@/config/navigation";
 
 type VisibleNavigation = { hrefs: readonly string[] };
 
@@ -29,7 +29,10 @@ function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string |
   const groupId = useId();
   const groups = navigation.map((group) => ({
     ...group,
-    items: group.items.filter(({ href }) => hrefs.includes(href)),
+    items: group.items.flatMap((item) => {
+      const link = landingHref(item, hrefs);
+      return link ? [{ ...item, link }] : [];
+    }),
   })).filter(({ items }) => items.length > 0);
 
   return groups.map((group, index) => (
@@ -47,8 +50,8 @@ function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string |
                 className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
                 render={
                   <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
+                    href={item.link}
+                    aria-current={pathname === item.link ? "page" : undefined}
                     onNavigate={() => {
                       if (isMobile) setOpenMobile(false);
                     }}
@@ -80,7 +83,7 @@ export function SidebarLinks({ hrefs }: VisibleNavigation) {
 
 export function CurrentSection({ hrefs }: VisibleNavigation) {
   const pathname = usePathname();
-  const section = navItems.find(({ href }) => hrefs.includes(href) && isActive(pathname, href));
+  const section = navItems.find((item) => landingHref(item, hrefs) && isActive(pathname, item.href));
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">

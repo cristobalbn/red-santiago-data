@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import { EDITABLE_ROLES, PERMISSIONS } from "@/server/auth/permissions";
 import { requirePermission } from "@/server/auth/session";
@@ -16,6 +16,8 @@ export type AdminUserRow = {
   isActive: boolean;
   lastLoginAt: Date | null;
   role: string | null;
+  /** What a role selector holds for this user: the area id, or the role name. */
+  roleValue: string | null;
   /** The audit trail does not prove that Cognito matches the local state. */
   cognitoUnknown: boolean;
 };
@@ -32,6 +34,7 @@ export async function listUsers(): Promise<{ actorId: string; users: AdminUserRo
         isActive: users.isActive,
         lastLoginAt: users.lastLoginAt,
         role: roles.name,
+        roleValue: sql<string | null>`case when ${roles.baseRole} is null then ${roles.name} else ${roles.id}::text end`,
       })
       .from(users)
       .leftJoin(userRoles, eq(userRoles.userId, users.id))
@@ -88,6 +91,30 @@ export async function listEditableRoles(): Promise<{ name: string; permissions: 
     .select({ name: roles.name, permissions: roles.permissions })
     .from(roles)
     .where(inArray(roles.name, [...EDITABLE_ROLES]))
+    .orderBy(asc(roles.name));
+}
+
+export type AreaRow = {
+  id: string;
+  name: string;
+  permissions: string[];
+  users: number;
+  openInvitations: number;
+};
+
+export async function listAreas(): Promise<AreaRow[]> {
+  await requirePermission(PERMISSIONS.manageUsers);
+  return db()
+    .select({
+      id: roles.id,
+      name: roles.name,
+      permissions: roles.permissions,
+      // Written out: inside a single-table select drizzle leaves "id" unqualified.
+      users: sql<number>`(select count(*)::int from user_roles u where u.role_id = "roles"."id")`,
+      openInvitations: sql<number>`(select count(*)::int from invitations i where i.role_id = "roles"."id" and i.status = 'open')`,
+    })
+    .from(roles)
+    .where(isNotNull(roles.baseRole))
     .orderBy(asc(roles.name));
 }
 

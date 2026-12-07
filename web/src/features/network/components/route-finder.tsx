@@ -28,7 +28,7 @@ type Sort = (typeof SORTS)[number]["id"];
 
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function RouteFinder({ routes, canExport = false }: { routes: RouteListItem[]; canExport?: boolean }) {
+export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -77,7 +77,7 @@ export function RouteFinder({ routes, canExport = false }: { routes: RouteListIt
     updateUrlFilters({ operator: null, comuna: null });
   };
   const exportHref = buildExportUrl(
-    "routes",
+    "finder",
     { operator: operator || null, comuna: comuna || null },
     { q: deferredQuery.trim() || null },
   );
@@ -135,7 +135,7 @@ export function RouteFinder({ routes, canExport = false }: { routes: RouteListIt
               </Button>
             ) : null}
             <Segmented label="Ordenar" options={SORTS} value={sort} onChange={setSort} />
-            {canExport && results.length > 0 ? (
+            {results.length > 0 ? (
               <a
                 href={exportHref}
                 download

@@ -26,7 +26,7 @@ test("administra las vistas de un rol y descarta una invitación sin confirmar",
     await expect(page.getByRole("form", { name: "Vistas del rol admin" })).toHaveCount(0);
     // Other specs use the viewer role in parallel: save without changing what it can see.
     const form = page.getByRole("form", { name: "Vistas del rol viewer" });
-    await expect(form.getByRole("checkbox")).toHaveCount(8);
+    await expect(form.getByRole("checkbox")).toHaveCount(13);
     await form.getByRole("button", { name: "Guardar viewer" }).click();
     await expect(form.getByRole("status")).toHaveText("Sin cambios.");
   } finally {

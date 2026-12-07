@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_ROLES, VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
-import { findNavItem, HOME_HREF, isActive, navItems, navigation, visibleNavHrefs } from "./navigation";
+import { findNavItem, HOME_HREF, isActive, landingHref, navItems, navigation, visibleNavHrefs } from "./navigation";
 
 describe("navigation", () => {
   it("has unique hrefs", () => {
@@ -26,6 +26,13 @@ describe("navigation", () => {
     expect(visibleNavHrefs(DEFAULT_ROLES[2].permissions)).toEqual(reads);
     expect(visibleNavHrefs([VIEW_PERMISSIONS.catalog])).toEqual(["/catalog"]);
     expect(visibleNavHrefs([])).toEqual([]);
+  });
+
+  it("opens a section on the first of its pages that is granted", () => {
+    expect(visibleNavHrefs([VIEW_PERMISSIONS.networkTimes, VIEW_PERMISSIONS.networkStops])).toEqual(["/network/stops"]);
+    const network = findNavItem(HOME_HREF);
+    expect(landingHref(network, ["/network/stops"])).toBe("/network/stops");
+    expect(landingHref(network, ["/routes"])).toBeUndefined();
   });
 
   it("marks the root only on an exact match", () => {

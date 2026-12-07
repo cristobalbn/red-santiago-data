@@ -2,7 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { NETWORK_PAGES } from "@/config/navigation";
+import { VIEW_PERMISSIONS, type ViewPermission } from "@/server/auth/permissions";
 import { requireView } from "@/server/auth/session";
 import {
   readNetworkMeta,
@@ -123,8 +124,11 @@ function operatorsOf(routes: ServingRoute[]) {
   return [...byName.values()].sort((a, b) => b.routes - a.routes);
 }
 
+/** The filter bar is shared by every tab of the analysis. */
+const NETWORK_VIEWS = NETWORK_PAGES.map(({ permission }) => permission);
+
 export async function getNetworkFilterOptions(): Promise<{ operators: string[]; comunas: string[] }> {
-  await requireView(VIEW_PERMISSIONS.network);
+  await requireView(NETWORK_VIEWS);
   const snapshot = await readConfirmedNetworkSnapshot();
   if (!snapshot) return { operators: [], comunas: [] };
   const operators = [...new Set(snapshot.routes.map((r) => normalizeOperator(r.operator)))].sort((a, b) => a.localeCompare(b, "es"));
@@ -150,7 +154,7 @@ export type PublicationMeta = {
 };
 
 export async function getNetworkPublicationMeta(
-  permission: typeof VIEW_PERMISSIONS.network | typeof VIEW_PERMISSIONS.routes = VIEW_PERMISSIONS.network,
+  permission: ViewPermission = VIEW_PERMISSIONS.network,
 ): Promise<PublicationMeta | null> {
   await requireView(permission);
   const snapshot = await readConfirmedNetworkSnapshot();
@@ -290,7 +294,7 @@ export async function getNetworkComparison(options: {
   b?: string | null;
   filters?: NetworkFilters;
 }): Promise<NetworkComparison | null> {
-  await requireView(VIEW_PERMISSIONS.network);
+  await requireView(VIEW_PERMISSIONS.networkCompare);
   const snapshot = await readConfirmedNetworkSnapshot();
   if (!snapshot) return null;
 
@@ -401,7 +405,7 @@ export type RouteListItem = {
 };
 
 export async function listNetworkRoutes(
-  permission: typeof VIEW_PERMISSIONS.routes | typeof VIEW_PERMISSIONS.network = VIEW_PERMISSIONS.routes,
+  permission: ViewPermission = VIEW_PERMISSIONS.routes,
   filters: NetworkFilters = EMPTY_FILTERS,
 ): Promise<RouteListItem[]> {
   await requireView(permission);
@@ -522,7 +526,7 @@ export async function getStopDetail(code: string): Promise<StopDetail | null> {
 
 /** The most served stops, with how many routes pass through each. */
 export async function listStopsForAnalysis(limit = 600, filters: NetworkFilters = EMPTY_FILTERS) {
-  await requireView(VIEW_PERMISSIONS.network);
+  await requireView(VIEW_PERMISSIONS.networkStops);
   const [stops, routes] = hasActiveFilters(filters)
     ? await Promise.all([readNetworkStops(), readNetworkRoutes()])
     : [await readNetworkStops(), null];
@@ -539,14 +543,14 @@ export async function listStopsForAnalysis(limit = 600, filters: NetworkFilters 
 }
 
 export async function listOperatorsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS) {
-  await requireView(VIEW_PERMISSIONS.network);
+  await requireView(VIEW_PERMISSIONS.networkOperators);
   const all = await readNetworkRoutes();
   const scoped = hasActiveFilters(filters) ? all.filter((r) => matchesRouteFilters(r, filters)) : all;
   return operatorsOf(scoped);
 }
 
 export async function listScheduleWindows(filters: NetworkFilters = EMPTY_FILTERS) {
-  await requireView(VIEW_PERMISSIONS.network);
+  await requireView(VIEW_PERMISSIONS.networkTimes);
   const [schedules, routes] = hasActiveFilters(filters)
     ? await Promise.all([readNetworkSchedules(), readNetworkRoutes()])
     : [await readNetworkSchedules(), null];

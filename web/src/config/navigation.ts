@@ -20,6 +20,8 @@ export type NavItem = {
   icon: LucideIcon;
   description: string;
   permission: Permission;
+  /** Sub-pages with their own permission: the section shows if any is granted. */
+  pages?: readonly { href: string; permission: Permission }[];
 };
 
 export type NavGroup = {
@@ -28,6 +30,16 @@ export type NavGroup = {
 };
 
 export const HOME_HREF = "/network";
+
+/** The tabs of the network analysis, each with its own permission. */
+export const NETWORK_PAGES = [
+  { href: "/network", label: "Resumen", permission: VIEW_PERMISSIONS.network },
+  { href: "/network/compare", label: "Comparar", permission: VIEW_PERMISSIONS.networkCompare },
+  { href: "/network/stops", label: "Paraderos", permission: VIEW_PERMISSIONS.networkStops },
+  { href: "/network/routes", label: "Recorridos", permission: VIEW_PERMISSIONS.networkRoutes },
+  { href: "/network/operators", label: "Empresas", permission: VIEW_PERMISSIONS.networkOperators },
+  { href: "/network/times", label: "Tiempos", permission: VIEW_PERMISSIONS.networkTimes },
+] as const;
 
 export const navigation: NavGroup[] = [
   {
@@ -38,6 +50,7 @@ export const navigation: NavGroup[] = [
         href: HOME_HREF,
         icon: MapIcon,
         permission: VIEW_PERMISSIONS.network,
+        pages: NETWORK_PAGES,
         description: "Intensidad de servicio, operadores, comunas y horarios de la red vigente.",
       },
       {
@@ -124,11 +137,25 @@ export const navigation: NavGroup[] = [
 
 export const navItems: NavItem[] = navigation.flatMap((group) => group.items);
 
+/** Where each section the user may open starts: the first of its pages that is granted. */
 export function visibleNavHrefs(permissions: readonly string[]): string[] {
-  return navItems
-    .filter(({ permission }) => hasPermission(permissions, permission))
-    .map(({ href }) => href);
+  return navItems.flatMap(({ href, permission, pages = [{ href, permission }] }) => {
+    const page = pages.find((candidate) => hasPermission(permissions, candidate.permission));
+    return page ? [page.href] : [];
+  });
 }
+
+/** The link of a section among the visible ones, if the user may open it. */
+export function landingHref(item: NavItem, hrefs: readonly string[]): string | undefined {
+  return (item.pages ?? [item]).find((page) => hrefs.includes(page.href))?.href;
+}
+
+/** Every page that can be granted, as labelled in Administration. */
+export const PAGE_OPTIONS: { code: Permission; title: string }[] = navItems
+  .filter(({ permission }) => permission !== PERMISSIONS.manageUsers)
+  .flatMap((item): { code: Permission; title: string }[] => item.pages
+    ? NETWORK_PAGES.map(({ permission, label }) => ({ code: permission, title: `${item.title} · ${label}` }))
+    : [{ code: item.permission, title: item.permission === PERMISSIONS.query ? "Explorador SQL" : item.title }]);
 
 export function findNavItem(href: string): NavItem {
   const item = navItems.find((candidate) => candidate.href === href);

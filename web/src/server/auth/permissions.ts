@@ -9,6 +9,11 @@ export const PERMISSIONS = {
 
 export const VIEW_PERMISSIONS = {
   network: "network:view",
+  networkCompare: "network-compare:view",
+  networkStops: "network-stops:view",
+  networkRoutes: "network-routes:view",
+  networkOperators: "network-operators:view",
+  networkTimes: "network-times:view",
   routes: "routes:view",
   overview: "overview:view",
   catalog: "catalog:view",
@@ -44,6 +49,13 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: Pe
 /** Roles whose view permissions can be edited from Administration. `admin` is not one. */
 export const EDITABLE_ROLES = ["analyst", "viewer"] as const;
 export type EditableRole = (typeof EDITABLE_ROLES)[number];
+
+/**
+ * What an area (a role created from Administration, based on `analyst`) may hold:
+ * pages only, never `admin:*`. The SQL Explorer reads all data, whatever the pages.
+ */
+export const AREA_PAGES = [...Object.values(VIEW_PERMISSIONS), PERMISSIONS.query] as const;
+export type AreaPage = (typeof AREA_PAGES)[number];
 
 export function hasPermission(granted: readonly string[], required: Permission): boolean {
   return granted.includes(required);

@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, DrizzleQueryError, eq, isNull, sql } from "drizzle-orm";
-import { DatabaseError } from "pg";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/server/db/client";
 import { auditLogs, invitations, roles, userRoles, users } from "@/server/db/schema";
 import { inviteCognitoUser } from "@/server/integrations/cognito";
+
+import { findAssignableRole, isMissingRole, postgresErrorCode, ROLE_GONE } from "./roles";
 
 /**
  * An invitation spans Cognito and PostgreSQL, which cannot commit together, and
@@ -25,11 +26,6 @@ const LOCAL_ACCOUNT: InvitationResult = {
   status: "error",
   message: "Ya hay una cuenta local con ese correo y no se puede demostrar que sea de esta invitación. Revísala en Usuarios.",
 };
-
-function postgresErrorCode(error: unknown) {
-  const cause = error instanceof DrizzleQueryError ? error.cause : error;
-  return cause instanceof DatabaseError ? cause.code : undefined;
-}
 
 const sameEmail = (email: string) => eq(sql`lower(${users.email})`, email);
 
@@ -128,26 +124,28 @@ async function send(actorId: string, invitation: Invitation): Promise<Invitation
   return complete(actorId, invitation, sub);
 }
 
-export async function createInvitation(actorId: string, email: string, role: string): Promise<InvitationResult> {
+export async function createInvitation(actorId: string, email: string, roleRef: string): Promise<InvitationResult> {
   if (await hasLocalAccount(email)) return { status: "error", message: "Ese correo ya tiene una cuenta." };
-  const [found] = await db().select({ id: roles.id }).from(roles).where(eq(roles.name, role));
-  if (!found) throw new Error(`Unknown role ${role}`);
 
-  let id: string;
+  let invitation: Invitation | null;
   try {
-    id = await db().transaction(async (tx) => {
+    invitation = await db().transaction(async (tx) => {
+      const role = await findAssignableRole(tx, roleRef);
+      if (!role) return null;
       const [created] = await tx.insert(invitations)
-        .values({ email, roleId: found.id, invitedBy: actorId })
+        .values({ email, roleId: role.id, invitedBy: actorId })
         .returning({ id: invitations.id });
-      await tx.insert(auditLogs).values(audit(actorId, "admin.invitation_requested", "invitation", created.id, { role }));
-      return created.id;
+      await tx.insert(auditLogs)
+        .values(audit(actorId, "admin.invitation_requested", "invitation", created.id, { role: role.name }));
+      return { id: created.id, email, role: role.name, roleId: role.id };
     });
   } catch (error) {
+    if (isMissingRole(error)) return ROLE_GONE;
     // At most one open invitation per email, also between concurrent requests.
     if (postgresErrorCode(error) !== "23505") throw error;
     return { status: "error", message: "Ese correo ya tiene una invitación sin confirmar. Reinténtala o descártala." };
   }
-  return send(actorId, { id, email, role, roleId: found.id });
+  return invitation ? send(actorId, invitation) : ROLE_GONE;
 }
 
 export async function retryInvitation(actorId: string, id: string): Promise<InvitationResult> {
@@ -156,7 +154,7 @@ export async function retryInvitation(actorId: string, id: string): Promise<Invi
       .select({
         id: invitations.id,
         email: invitations.email,
-        roleId: invitations.roleId,
+        roleId: roles.id,
         role: roles.name,
         status: invitations.status,
         cognitoSub: invitations.cognitoSub,

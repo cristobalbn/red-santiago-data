@@ -3,16 +3,13 @@
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { navItems } from "@/config/navigation";
+import { PAGE_OPTIONS } from "@/config/navigation";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 import { type AdminActionState, setRoleViewsAction } from "../actions";
 import { ActionMessage } from "./form-parts";
 
-const views = Object.values(VIEW_PERMISSIONS).map((code) => ({
-  code,
-  title: navItems.find((item) => item.permission === code)?.title ?? code,
-}));
+const views = PAGE_OPTIONS.filter(({ code }) => (Object.values(VIEW_PERMISSIONS) as string[]).includes(code));
 
 export function RoleViewsForm({ role, permissions }: { role: string; permissions: string[] }) {
   const [state, action, pending] = useActionState<AdminActionState, FormData>(setRoleViewsAction, { status: "idle" });

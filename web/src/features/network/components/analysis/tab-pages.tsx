@@ -58,7 +58,7 @@ function NoData({ filtered, clearHref }: { filtered?: boolean; clearHref?: strin
 export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
   const [stops, meta] = await Promise.all([
     listStopsForAnalysis(600, filters),
-    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.networkStops),
   ]);
   if (stops.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/stops" />;
   return (
@@ -80,8 +80,8 @@ export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
 
 export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
   const [routes, meta] = await Promise.all([
-    listNetworkRoutes(VIEW_PERMISSIONS.network, filters),
-    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+    listNetworkRoutes(VIEW_PERMISSIONS.networkRoutes, filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.networkRoutes),
   ]);
   if (routes.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/routes" />;
   return (
@@ -104,7 +104,7 @@ export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: Network
 export async function OperatorsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
   const [operators, meta] = await Promise.all([
     listOperatorsForAnalysis(filters),
-    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.networkOperators),
   ]);
   if (operators.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/operators" />;
   return (
@@ -127,8 +127,8 @@ export async function OperatorsTab({ filters = EMPTY_FILTERS }: { filters?: Netw
 export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
   const [schedules, routes, meta] = await Promise.all([
     listScheduleWindows(filters),
-    listNetworkRoutes(VIEW_PERMISSIONS.network, filters),
-    getNetworkPublicationMeta(VIEW_PERMISSIONS.network),
+    listNetworkRoutes(VIEW_PERMISSIONS.networkTimes, filters),
+    getNetworkPublicationMeta(VIEW_PERMISSIONS.networkTimes),
   ]);
   if (schedules.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/times" />;
   const zones = [...new Set(routes.map((r) => routeZone(r.code)))].sort((a, b) =>

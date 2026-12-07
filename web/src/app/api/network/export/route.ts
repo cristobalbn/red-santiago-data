@@ -27,8 +27,19 @@ const NO_CACHE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
 } as const;
 
+/** Each dataset needs the permission of the page it is exported from. */
+const DATASET_PERMISSION = {
+  overview: VIEW_PERMISSIONS.network,
+  compare: VIEW_PERMISSIONS.networkCompare,
+  stops: VIEW_PERMISSIONS.networkStops,
+  routes: VIEW_PERMISSIONS.networkRoutes,
+  operators: VIEW_PERMISSIONS.networkOperators,
+  /** The route finder, /routes. */
+  finder: VIEW_PERMISSIONS.routes,
+} as const;
+
 const querySchema = z.object({
-  dataset: z.enum(["overview", "routes", "stops", "operators", "compare"]).default("routes"),
+  dataset: z.enum(["overview", "routes", "finder", "stops", "operators", "compare"]).default("routes"),
   q: z.string().trim().max(120).optional(),
   mode: z.enum(["operators", "comunas"]).optional(),
   a: z.string().trim().max(120).optional(),
@@ -44,10 +55,6 @@ export async function GET(request: Request) {
   await connection();
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401, headers: NO_CACHE_HEADERS });
-  if (!hasPermission(user.permissions, VIEW_PERMISSIONS.network)) {
-    return Response.json({ error: "forbidden" }, { status: 403, headers: NO_CACHE_HEADERS });
-  }
-
   const url = new URL(request.url);
   const parsed = querySchema.safeParse({
     dataset: url.searchParams.get("dataset") ?? undefined,
@@ -58,6 +65,10 @@ export async function GET(request: Request) {
   });
   if (!parsed.success) {
     return Response.json({ error: "invalid_parameters" }, { status: 400, headers: NO_CACHE_HEADERS });
+  }
+
+  if (!hasPermission(user.permissions, DATASET_PERMISSION[parsed.data.dataset])) {
+    return Response.json({ error: "forbidden" }, { status: 403, headers: NO_CACHE_HEADERS });
   }
 
   const snapshot = await readConfirmedNetworkSnapshot();
@@ -75,7 +86,7 @@ export async function GET(request: Request) {
   let header: string[];
   let rows: CsvCell[][];
 
-  if (dataset === "overview" || dataset === "routes") {
+  if (dataset === "overview" || dataset === "routes" || dataset === "finder") {
     const filteredRoutes = snapshot.routes.filter((route) => {
       if (filtering && !matchesRouteFilters(route, filters)) return false;
       if (!searchTerm) return true;

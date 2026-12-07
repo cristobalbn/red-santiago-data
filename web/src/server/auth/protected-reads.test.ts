@@ -5,6 +5,7 @@ import { GET as getNetworkStop } from "@/app/api/network/stops/[code]/route";
 import { getDataset, getDatasetQuality, listDatasets } from "@/features/catalog/server/queries";
 import { getMonitoringSnapshot } from "@/features/monitoring/server/queries";
 import {
+  getNetworkComparison,
   getNetworkOverview,
   getRouteDetail,
   getStopDetail,
@@ -110,10 +111,11 @@ describe("view-scoped read authorization", () => {
 
   it.each<[string, ViewPermission | readonly ViewPermission[], () => Promise<unknown>]>([
     ["network overview", VIEW_PERMISSIONS.network, getNetworkOverview],
-    ["network stops analysis", VIEW_PERMISSIONS.network, listStopsForAnalysis],
-    ["network operators analysis", VIEW_PERMISSIONS.network, listOperatorsForAnalysis],
-    ["network schedule windows", VIEW_PERMISSIONS.network, listScheduleWindows],
-    ["network routes analysis", VIEW_PERMISSIONS.network, () => listNetworkRoutes(VIEW_PERMISSIONS.network)],
+    ["network stops analysis", VIEW_PERMISSIONS.networkStops, listStopsForAnalysis],
+    ["network operators analysis", VIEW_PERMISSIONS.networkOperators, listOperatorsForAnalysis],
+    ["network schedule windows", VIEW_PERMISSIONS.networkTimes, listScheduleWindows],
+    ["network routes analysis", VIEW_PERMISSIONS.networkRoutes, () => listNetworkRoutes(VIEW_PERMISSIONS.networkRoutes)],
+    ["network comparison", VIEW_PERMISSIONS.networkCompare, () => getNetworkComparison({ mode: "comunas" })],
     ["routes list", VIEW_PERMISSIONS.routes, () => listNetworkRoutes()],
     ["route detail", VIEW_PERMISSIONS.routes, () => getRouteDetail("101")],
     ["stop popup detail", [VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes], () => getStopDetail("PB20")],

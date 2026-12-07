@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -55,8 +56,14 @@ export const roles = pgTable("roles", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+  /** "analyst" marks an area created from Administration; null for the other roles (decision 026). */
+  baseRole: text("base_role", { enum: ["analyst"] }),
   createdAt: createdAt(),
-});
+}, (t) => [
+  uniqueIndex("roles_area_name_uq").on(sql`lower(${t.name})`).where(sql`${t.baseRole} is not null`),
+  check("roles_base_role_ck", sql`${t.baseRole} = 'analyst'`),
+  check("roles_area_not_admin_ck", sql`${t.baseRole} is null or not (${t.permissions} && array['admin:users', 'admin:audit'])`),
+]);
 
 export const userRoles = pgTable(
   "user_roles",
@@ -82,9 +89,8 @@ export const invitations = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     /** Lowercase. */
     email: text("email").notNull(),
-    roleId: uuid("role_id")
-      .notNull()
-      .references(() => roles.id),
+    /** Null only in a closed invitation whose area was deleted. */
+    roleId: uuid("role_id").references(() => roles.id, { onDelete: "set null" }),
     invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
     status: text("status", { enum: ["open", "completed", "discarded"] }).notNull().default("open"),
     /** Set only from the answer to this invitation's own AdminCreateUser call. */
@@ -94,7 +100,10 @@ export const invitations = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("invitations_open_email_uq").on(t.email).where(sql`${t.status} = 'open'`)],
+  (t) => [
+    uniqueIndex("invitations_open_email_uq").on(t.email).where(sql`${t.status} = 'open'`),
+    check("invitations_open_role_ck", sql`${t.status} <> 'open' or ${t.roleId} is not null`),
+  ],
 );
 
 // ------------------------------------------------------------------ audit

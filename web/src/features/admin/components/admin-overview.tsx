@@ -3,7 +3,8 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 
-import { listAuditLog, listEditableRoles, listOpenInvitations, listUsers } from "../server/queries";
+import { listAreas, listAuditLog, listEditableRoles, listOpenInvitations, listUsers } from "../server/queries";
+import { Areas } from "./areas";
 import { InviteUserForm } from "./invite-user-form";
 import { OpenInvitations } from "./open-invitations";
 import { RoleViewsForm } from "./role-views-form";
@@ -27,14 +28,18 @@ const ACTION_LABEL: Record<string, string> = {
   "admin.invitation_retried": "Invitación reintentada",
   "admin.invitation_discarded": "Invitación descartada",
   "admin.role_permissions_changed": "Permisos de rol cambiados",
+  "admin.area_created": "Área creada",
+  "admin.area_updated": "Área modificada",
+  "admin.area_deleted": "Área eliminada",
 };
 
 export async function AdminOverview() {
-  const [{ actorId, users }, audit, invitations, editableRoles] = await Promise.all([
+  const [{ actorId, users }, audit, invitations, editableRoles, areas] = await Promise.all([
     listUsers(),
     listAuditLog(),
     listOpenInvitations(),
     listEditableRoles(),
+    listAreas(),
   ]);
 
   return (
@@ -44,7 +49,7 @@ export async function AdminOverview() {
         title="Invitar usuario"
         description="El registro es solo por invitación: Cognito envía una contraseña temporal al correo indicado."
       >
-        <InviteUserForm />
+        <InviteUserForm areas={areas} />
       </Panel>
 
       {invitations.length ? (
@@ -62,7 +67,7 @@ export async function AdminOverview() {
         id="users"
         flush
         title="Usuarios"
-        description="Roles: admin (todo), analyst (consultas SQL), viewer (solo lectura)."
+        description="Un rol por usuario: admin (todo), analyst (consultas SQL), viewer (solo lectura) o un área."
       >
           <Table>
             <TableHeader>
@@ -101,7 +106,8 @@ export async function AdminOverview() {
                     <UserRowActions
                       userId={user.id}
                       email={user.email}
-                      role={user.role}
+                      areas={areas}
+                      role={user.roleValue}
                       isActive={user.isActive}
                       cognitoUnknown={user.cognitoUnknown}
                       isSelf={user.id === actorId}
@@ -111,6 +117,14 @@ export async function AdminOverview() {
               ))}
             </TableBody>
           </Table>
+      </Panel>
+
+      <Panel
+        id="areas"
+        title="Áreas de analistas"
+        description="Cada área ve solo las páginas marcadas, desde la siguiente petición. Se asigna a usuarios e invitaciones como un rol."
+      >
+        <Areas areas={areas} />
       </Panel>
 
       <Panel

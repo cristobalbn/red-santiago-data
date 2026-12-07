@@ -82,7 +82,7 @@ export function filterStopsByNetwork<T extends { comuna: string | null; routes: 
 }
 
 export function buildExportUrl(
-  dataset: "overview" | "routes" | "stops" | "operators" | "compare",
+  dataset: "overview" | "routes" | "finder" | "stops" | "operators" | "compare",
   filters: NetworkFilters,
   extra?: Record<string, string | null | undefined>,
 ): string {

@@ -9,16 +9,14 @@ import { PublicationMetaBar } from "@/features/network/components/publication-me
 import { RouteFinder } from "@/features/network/components/route-finder";
 import { getNetworkPublicationMeta, listNetworkRoutes } from "@/features/network/server/queries";
 import { formatNumber } from "@/lib/format";
-import { hasPermission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
-import { getCurrentUser } from "@/server/auth/session";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 export const metadata: Metadata = { title: "Recorridos" };
 
 async function Routes() {
-  const [routes, meta, user] = await Promise.all([
+  const [routes, meta] = await Promise.all([
     listNetworkRoutes(),
     getNetworkPublicationMeta(VIEW_PERMISSIONS.routes),
-    getCurrentUser(),
   ]);
   if (routes.length === 0) {
     return (
@@ -29,7 +27,6 @@ async function Routes() {
       />
     );
   }
-  const canExport = Boolean(user && hasPermission(user.permissions, VIEW_PERMISSIONS.network));
   return (
     <>
       {meta ? (
@@ -41,7 +38,7 @@ async function Routes() {
           />
         </div>
       ) : null}
-      <RouteFinder routes={routes} canExport={canExport} />
+      <RouteFinder routes={routes} />
     </>
   );
 }

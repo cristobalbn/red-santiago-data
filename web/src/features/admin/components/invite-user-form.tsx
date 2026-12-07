@@ -8,10 +8,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Input } from "@/components/ui/input";
 
 import { type AdminActionState, inviteUserAction } from "../actions";
-import { ROLE_NAMES } from "../domain";
 import { ActionMessage } from "./form-parts";
+import { type Area, RoleOptions } from "./role-options";
 
-export function InviteUserForm() {
+export function InviteUserForm({ areas }: { areas: Area[] }) {
   const [state, action, pending] = useActionState<AdminActionState, FormData>(inviteUserAction, { status: "idle" });
 
   return (
@@ -27,11 +27,7 @@ export function InviteUserForm() {
           Rol
         </label>
         <NativeSelect id="invite-role" name="role" defaultValue="viewer" className="min-w-32">
-          {ROLE_NAMES.map((role) => (
-            <option key={role} value={role}>
-              {role}
-            </option>
-          ))}
+          <RoleOptions areas={areas} />
         </NativeSelect>
       </div>
       <Button type="submit" size="lg" disabled={pending}>

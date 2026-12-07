@@ -80,6 +80,25 @@ describe("GET /api/network/export", () => {
     expect(insertValues).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["overview", VIEW_PERMISSIONS.network],
+    ["compare", VIEW_PERMISSIONS.networkCompare],
+    ["stops", VIEW_PERMISSIONS.networkStops],
+    ["routes", VIEW_PERMISSIONS.networkRoutes],
+    ["operators", VIEW_PERMISSIONS.networkOperators],
+    ["finder", VIEW_PERMISSIONS.routes],
+  ])("exports %s only with the permission of its page", async (dataset, permission) => {
+    const request = () => new Request(`http://localhost/api/network/export?dataset=${dataset}`);
+    const others = Object.values(VIEW_PERMISSIONS).filter((code) => code !== permission);
+
+    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: others });
+    expect((await GET(request())).status).toBe(403);
+    expect(readConfirmedNetworkSnapshot).not.toHaveBeenCalled();
+
+    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [permission] });
+    expect((await GET(request())).status).toBe(200);
+  });
+
   it("denies users without network:view (even with routes:view) with 403 and no-store", async () => {
     getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.routes] });
     const response = await GET(new Request("http://localhost/api/network/export?dataset=routes"));
@@ -90,7 +109,7 @@ describe("GET /api/network/export", () => {
   });
 
   it("exports filtered CSV neutralized against formula injection, with no-store and audit_logs entry", async () => {
-    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.network] });
+    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.networkRoutes] });
     const response = await GET(
       new Request("http://localhost/api/network/export?dataset=routes&comuna=Recoleta"),
     );
@@ -123,7 +142,10 @@ describe("GET /api/network/export", () => {
   });
 
   it("exports comparison CSV and neutralizes stop names starting with formula triggers", async () => {
-    getCurrentUser.mockResolvedValue({ id: "u1", permissions: [VIEW_PERMISSIONS.network] });
+    getCurrentUser.mockResolvedValue({
+      id: "u1",
+      permissions: [VIEW_PERMISSIONS.networkStops, VIEW_PERMISSIONS.networkCompare],
+    });
 
     const stopsRes = await GET(new Request("http://localhost/api/network/export?dataset=stops&comuna=Maip%C3%BA"));
     expect(stopsRes.status).toBe(200);
@@ -139,7 +161,7 @@ describe("GET /api/network/export", () => {
   });
 
   it("returns 404 without auditing when stops data is unavailable", async () => {
-    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.network] });
+    getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.networkStops] });
     readConfirmedNetworkSnapshot.mockResolvedValueOnce({ ...snapshot, stops: null });
     const response = await GET(new Request("http://localhost/api/network/export?dataset=stops"));
     expect(response.status).toBe(404);

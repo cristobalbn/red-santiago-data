@@ -76,7 +76,7 @@ for (const accountState of ["inactive", "deleted", "roleless"] as const) {
   });
 }
 
-test("network CSV export requires network:view, disables caching and records audit_logs", async ({ context }) => {
+test("network CSV export requires the permission of its page, disables caching and records audit_logs", async ({ context }) => {
   const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
   const db = drizzle(pool);
   const roleName = `routes_only_${randomUUID()}`;
@@ -90,7 +90,7 @@ test("network CSV export requires network:view, disables caching and records aud
     expect(anon.status()).toBe(307);
     expect(anon.headers().location).toContain("/api/auth/login");
 
-    // 2. User with routes:view only (no network:view) is forbidden (403) and not audited.
+    // 2. User with routes:view only (no network-routes:view) is forbidden (403) and not audited.
     const [routesOnlyRole] = await db
       .insert(roles)
       .values({ name: roleName, description: "Solo recorridos", permissions: [VIEW_PERMISSIONS.routes] })
@@ -106,10 +106,10 @@ test("network CSV export requires network:view, disables caching and records aud
     const auditsBefore = await db.select().from(auditLogs).where(eq(auditLogs.userId, user.userId));
     expect(auditsBefore).toHaveLength(0);
 
-    // 3. Granting network:view allows the export, sets no-store, filters rows and logs in audit_logs.
+    // 3. Granting network-routes:view allows the export, sets no-store, filters rows and logs in audit_logs.
     await db
       .update(roles)
-      .set({ permissions: [VIEW_PERMISSIONS.network] })
+      .set({ permissions: [VIEW_PERMISSIONS.networkRoutes] })
       .where(eq(roles.id, routesOnlyRole.id));
 
     const allowed = await context.request.get("/api/network/export?dataset=routes&comuna=Recoleta");
