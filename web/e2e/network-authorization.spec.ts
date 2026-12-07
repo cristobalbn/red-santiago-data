@@ -80,7 +80,7 @@ test("network CSV export requires network:view, disables caching and records aud
   const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
   const db = drizzle(pool);
   const roleName = `routes_only_${randomUUID()}`;
-  const user = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null };
+  const user = { userId: randomUUID(), sub: randomUUID(), email: `${randomUUID()}@example.test`, name: null, sv: 0 };
 
   try {
     // 1. Unauthenticated request is redirected to login by the proxy (never returns CSV).

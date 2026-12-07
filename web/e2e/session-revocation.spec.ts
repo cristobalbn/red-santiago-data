@@ -17,7 +17,13 @@ async function reads(request: APIRequestContext, cookie: string) {
   const api = await request.get("/api/network/lines", { headers, maxRedirects: 0 });
   const html = await request.get("/catalog", { headers });
   // Next may first redirect an RSC request to the same path with a cache-busting parameter.
-  const rsc = await request.get("/catalog", { headers: { ...headers, RSC: "1" } });
+  // Followed by hand: an automatic redirect would drop the manual cookie header.
+  const options = { headers: { ...headers, RSC: "1" }, maxRedirects: 0 };
+  let rsc = await request.get("/catalog", options);
+  const location = rsc.headers().location;
+  if (location && new URL(location, appUrl).searchParams.has("_rsc")) {
+    rsc = await request.get(new URL(location, appUrl).href, options);
+  }
   return { api: api.status(), html: (await html.text()).includes(secretData), rsc: (await rsc.text()).includes(secretData) };
 }
 
