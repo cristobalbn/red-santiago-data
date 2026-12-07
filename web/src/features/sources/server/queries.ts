@@ -9,8 +9,12 @@ export type SourceOverview = {
   recentRuns: RunRow[];
 };
 
-/** Every run today belongs to the red.cl sweep, the only source. */
+/** A run belongs to a source only if its pipeline is declared for it. */
 export async function listSourcesOverview(): Promise<SourceOverview[]> {
-  const recentRuns = await listRecentRuns(10);
-  return DATA_SOURCES.map((source) => ({ source, lastRun: recentRuns[0] ?? null, recentRuns }));
+  // All published runs: other pipelines must not push a source's own out of the window.
+  const runs = await listRecentRuns(Infinity);
+  return DATA_SOURCES.map((source) => {
+    const recentRuns = runs.filter((run) => source.pipelines.includes(run.pipeline)).slice(0, 10);
+    return { source, lastRun: recentRuns[0] ?? null, recentRuns };
+  });
 }

@@ -10,6 +10,7 @@ const PIPELINE_NAMES: Record<string, string> = { redcl_daily_sweep: "Barrido dia
 
 export type RunRow = {
   id: string;
+  pipeline: string;
   pipelineName: string;
   status: string;
   trigger: string;
@@ -22,6 +23,7 @@ export type RunRow = {
 export function toRunRow(run: ServingRun): RunRow {
   return {
     id: run.id,
+    pipeline: run.pipeline,
     pipelineName: PIPELINE_NAMES[run.pipeline] ?? run.pipeline,
     status: run.status,
     trigger: run.trigger,

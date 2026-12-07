@@ -59,3 +59,11 @@ test("navigates from the mobile menu and retains the theme", async ({ page }) =>
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
+
+test("shows the source's own runs and does not assume missing route detail", async ({ page }) => {
+  await page.goto("/sources");
+  const source = page.getByRole("region", { name: "Red Movilidad (red.cl)" });
+  await expect(source.getByRole("table").getByText("Exitosa")).toBeVisible();
+  // The fixture run reports no failedRoutes, so "no problems" cannot be claimed.
+  await expect(source.getByText("Estado desconocido: la última ingesta no informa el detalle por recorrido.")).toBeVisible();
+});

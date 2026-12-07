@@ -8,6 +8,8 @@ export type DataSource = {
   rateLimitSeconds: number;
   endpoints: string[];
   schedule: string;
+  /** `pipeline` ids in serving/runs.json that ingest this source. */
+  pipelines: string[];
 };
 
 export const DATA_SOURCES: DataSource[] = [
@@ -20,5 +22,6 @@ export const DATA_SOURCES: DataSource[] = [
     rateLimitSeconds: 3,
     endpoints: ["getservicios/all", "conocerecorrido"],
     schedule: "Todos los días a las 04:00 (hora de Santiago)",
+    pipelines: ["redcl_daily_sweep"],
   },
 ];
