@@ -15,12 +15,12 @@ const run = (id: string, pipeline: string | undefined, day: number) => ({
 
 vi.mock("@/server/auth/session", () => ({ requireUser: async () => ({}) }));
 vi.mock("@/server/serving", () => ({
-  readRuns: async () => [
+  readRunsSnapshot: async () => ({ runs: [
     // Newer runs of another pipeline must not hide or replace the sweep's own.
     ...Array.from({ length: 10 }, (_, i) => run(`other-${i}`, "other_pipeline", 28 - i)),
     run("unlabelled", undefined, 12),
     run("sweep", "redcl_daily_sweep", 11),
-  ],
+  ] }),
 }));
 vi.mock("@/config/sources", () => ({
   DATA_SOURCES: [
@@ -33,7 +33,7 @@ describe("listSourcesOverview", () => {
   it("gives each source only the runs of its own pipelines", async () => {
     const [redcl, unrelated] = await listSourcesOverview();
 
-    expect(redcl.recentRuns.map((r) => r.id)).toEqual(["sweep"]);
+    expect(redcl.recentRuns?.map((r) => r.id)).toEqual(["sweep"]);
     expect(redcl.lastRun?.id).toBe("sweep");
     expect(unrelated.recentRuns).toEqual([]);
     expect(unrelated.lastRun).toBeNull();

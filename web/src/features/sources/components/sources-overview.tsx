@@ -20,7 +20,10 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
   const { source, lastRun, recentRuns } = overview;
   const problems = lastRun?.stats.failedRoutes ?? [];
   const errorCount = problems.filter((p) => p.status !== "no_data").length;
-  const noProblemsState = describeNoProblems(lastRun);
+  const isUnreadable = recentRuns === null;
+  const noProblemsState = isUnreadable
+    ? { isClean: false, message: "Estado desconocido: no se pudo leer el historial publicado." }
+    : describeNoProblems(lastRun);
 
   return (
     <section aria-labelledby={`source-${source.key}`} className="flex flex-col gap-3">
@@ -54,6 +57,8 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
                 <span className="flex flex-wrap items-center gap-2">
                   {formatDateTime(lastRun.startedAt)} <RunStatusBadge status={lastRun.status} />
                 </span>
+              ) : isUnreadable ? (
+                "Desconocida: no se pudo leer el historial publicado"
               ) : (
                 "Desconocida: sin ejecuciones registradas"
               ),
@@ -114,8 +119,10 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
         </Panel>
 
         <Panel id={`history-${source.key}`} flush title="Historial de cargas" description="Últimas 10 ingestas de esta fuente.">
-          {recentRuns.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-muted-foreground">No hay ejecuciones registradas para esta fuente.</p>
+          {!recentRuns?.length ? (
+            <p className="px-5 py-4 text-sm text-muted-foreground">
+              {isUnreadable ? "No se pudo leer el historial publicado." : "No hay ejecuciones registradas para esta fuente."}
+            </p>
           ) : (
             <Table>
               <TableHeader>
