@@ -1,7 +1,8 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { DrizzleQueryError, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { DatabaseError } from "pg";
 
 import { PERMISSIONS } from "@/server/auth/permissions";
 import { ForbiddenError, requirePermission } from "@/server/auth/session";
@@ -22,9 +23,16 @@ async function roleId(name: string): Promise<string> {
 function failure(error: unknown, fallback: string): AdminActionState {
   if (error instanceof ForbiddenError) return { status: "error", message: "No tienes permiso para administrar usuarios." };
   const name = (error as { name?: string }).name;
-  if (name === "UsernameExistsException") return { status: "error", message: "Ese correo ya tiene una cuenta." };
+  if (name === "UsernameExistsException" || name === "AliasExistsException") {
+    return { status: "error", message: "Ese correo ya tiene una cuenta. Revisa su estado antes de volver a invitar." };
+  }
   console.error(fallback, error);
   return { status: "error", message: fallback };
+}
+
+function postgresErrorCode(error: unknown) {
+  const cause = error instanceof DrizzleQueryError ? error.cause : error;
+  return cause instanceof DatabaseError ? cause.code : undefined;
 }
 
 export async function inviteUserAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
@@ -33,21 +41,45 @@ export async function inviteUserAction(_prev: AdminActionState, formData: FormDa
     const input = inviteSchema.safeParse({ email: formData.get("email"), role: formData.get("role") });
     if (!input.success) return { status: "error", message: input.error.issues[0].message };
 
-    const sub = await inviteCognitoUser(input.data.email);
-    const [user] = await db()
-      .insert(users)
-      .values({ cognitoSub: sub, email: input.data.email })
-      .returning({ id: users.id });
-    await db().insert(userRoles).values({ userId: user.id, roleId: await roleId(input.data.role) });
-    await db().insert(auditLogs).values({
-      userId: actor.id,
-      action: "admin.user_invited",
-      entity: "user",
-      entityId: user.id,
-      metadata: { role: input.data.role },
+    const { email, role } = input.data;
+    const [existing] = await db()
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(sql`lower(${users.email})`, email))
+      .limit(1);
+    if (existing) return { status: "error", message: "Ese correo ya tiene una cuenta." };
+
+    const newRoleId = await roleId(role);
+    const sub = await inviteCognitoUser(email);
+    const persist = () => db().transaction(async (tx) => {
+      const [user] = await tx.insert(users).values({ cognitoSub: sub, email }).returning({ id: users.id });
+      await tx.insert(userRoles).values({ userId: user.id, roleId: newRoleId });
+      await tx.insert(auditLogs).values({
+        userId: actor.id,
+        action: "admin.user_invited",
+        entity: "user",
+        entityId: user.id,
+        metadata: { role },
+      });
     });
+
+    try {
+      await persist().catch((error: unknown) => {
+        // Retry only when PostgreSQL explicitly aborted the transaction.
+        const code = postgresErrorCode(error);
+        if (code !== "40001" && code !== "40P01") throw error;
+        return persist();
+      });
+    } catch (error) {
+      console.error("Could not persist confirmed Cognito invitation", { code: postgresErrorCode(error) });
+      return {
+        status: "error",
+        message: "Cognito creó la cuenta, pero no se pudo confirmar el alta local. Revisa su estado antes de volver a invitar.",
+      };
+    }
+
     refresh();
-    return { status: "ok", message: `Invitación enviada a ${input.data.email}.` };
+    return { status: "ok", message: `Invitación enviada a ${email}.` };
   } catch (error) {
     return failure(error, "No se pudo invitar al usuario.");
   }
