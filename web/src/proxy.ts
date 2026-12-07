@@ -11,6 +11,19 @@ const NOT_FOUND_PATH = "/_missing";
 
 const isRead = (method: string) => method === "GET" || method === "HEAD";
 
+/** Lists the dynamic routes of the app; only the Pages Router would ever ask for it. */
+const ROUTE_MANIFEST = /^\/_next\/static\/[^/]+\/_ssgManifest\.js$/;
+
+/** The router answers a malformed escape with a bare 500 before any of our code runs. */
+function isMalformed(pathname: string): boolean {
+  try {
+    decodeURIComponent(pathname);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * The same answer for a URL that does not exist and one the user may not open, so
  * nothing tells them apart (decision 028).
@@ -32,7 +45,9 @@ function redirectToLogin(request: NextRequest) {
 
 /** Decided before anything streams: with `cacheComponents` the status is sent before a page guard runs. */
 async function authorize(request: NextRequest): Promise<NextResponse> {
-  const { pathname, searchParams } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  // A trailing slash is checked like the page itself: Next no longer redirects it before the proxy.
+  const pathname = request.nextUrl.pathname.replace(/(.)\/+$/, "$1");
   const route = findRoute(pathname);
   if (route?.access === "public") return NextResponse.next();
   // Hot reload and the dev overlay.
@@ -49,7 +64,7 @@ async function authorize(request: NextRequest): Promise<NextResponse> {
   // Without a valid session every URL, existing or not, goes to sign in.
   if (!user) return redirectToLogin(request);
 
-  if (!route || !isGranted(route, user.permissions, searchParams)) return notFound(request);
+  if (!route || isMalformed(pathname) || !isGranted(route, user.permissions, searchParams)) return notFound(request);
 
   if (!isRead(request.method)) {
     // The only writes are Server Actions, each posted by its own page.
@@ -72,7 +87,9 @@ export async function proxy(request: NextRequest) {
   if (originSecret && !isHealth && request.headers.get("x-origin-verify") !== originSecret) {
     return new NextResponse("Forbidden", { status: 403 });
   }
-  const response = await authorize(request);
+  const response = ROUTE_MANIFEST.test(request.nextUrl.pathname)
+    ? new NextResponse("Not found", { status: 404 })
+    : await authorize(request);
   response.headers.set(
     "Content-Security-Policy",
     contentSecurityPolicy(process.env.AUTH_DOMAIN, process.env.NODE_ENV === "development"),
@@ -82,5 +99,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Only build assets (public, served by CloudFront from its cache) skip the proxy.
-  matcher: ["/((?!_next/static/|favicon\\.ico$).*)"],
+  matcher: ["/((?!_next/static/|favicon\\.ico$).*)", "/_next/static/:buildId/_ssgManifest.js"],
 };

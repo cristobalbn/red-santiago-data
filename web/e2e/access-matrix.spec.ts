@@ -240,8 +240,13 @@ test("no page links to one its viewer cannot open", async ({ browser }) => {
     const page = await context.newPage();
     for (const url of ["/", ...Object.keys(PAGE_ACCESS).map(concrete).filter((candidate) => candidate !== "/" && may(profile, candidate))]) {
       await page.goto(url);
-      await page.waitForLoadState("networkidle");
-      const links = await page.locator("a[href^='/']").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")!));
+      // Not "networkidle": a map with its tiles blocked keeps retrying for a long time.
+      await expect(page.locator("main [data-slot=skeleton]")).toHaveCount(0);
+      // Retried: "/" redirects while the document is still being read.
+      let links: string[] = [];
+      await expect(async () => {
+        links = await page.locator("a[href^='/']").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")!));
+      }).toPass();
       const denied = links.filter((href) => {
         const target = findRoute(new URL(href, appUrl).pathname);
         return !target || !may(profile, href);

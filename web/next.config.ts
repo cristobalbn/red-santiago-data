@@ -18,6 +18,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Handled in src/proxy.ts, so that redirect cannot answer without headers or checks.
+  skipTrailingSlashRedirect: true,
   // next/image is not used: without the optimizer there is one endpoint less.
   images: { unoptimized: true },
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],

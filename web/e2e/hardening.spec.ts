@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "../src/server/auth/session-token";
 import { appUrl, testEnv } from "./environment";
 import { expect, test } from "./fixtures";
@@ -69,4 +71,19 @@ test("signing out is not blocked by the policy", async ({ context, page, userRol
   const cognito = page.waitForRequest((sent) => sent.url().startsWith(`${testEnv.AUTH_DOMAIN}/logout`));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await cognito;
+});
+
+test("the proxy also covers the route manifest, trailing slashes and malformed escapes", async ({ page }) => {
+  const buildId = readFileSync(".next/BUILD_ID", "utf8").trim();
+  const manifest = await page.request.get(`/_next/static/${buildId}/_ssgManifest.js`);
+  expect(await manifest.text()).not.toContain("[database]");
+
+  const slash = await page.request.get("/admin/", { maxRedirects: 0 });
+  expect(slash.headers()["content-security-policy"]).toBeTruthy();
+
+  for (const path of ["/routes/%ff", "/stops/%ff", "/api/network/stops/%ff"]) {
+    const response = await page.request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(response.headers()["content-security-policy"], path).toBeTruthy();
+  }
 });
