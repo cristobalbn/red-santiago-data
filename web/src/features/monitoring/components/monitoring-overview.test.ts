@@ -21,6 +21,7 @@ vi.mock("./run-duration-chart", () => ({ RunDurationChart: () => "Gráfico de du
 
 const finishedRun: RunRow = {
   id: "ingestion-fixture",
+  pipeline: "redcl_daily_sweep",
   pipelineName: "Ingesta",
   status: "succeeded",
   trigger: "schedule",
