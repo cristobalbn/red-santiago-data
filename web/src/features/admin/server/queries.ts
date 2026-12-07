@@ -1,11 +1,11 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { PERMISSIONS } from "@/server/auth/permissions";
+import { EDITABLE_ROLES, PERMISSIONS } from "@/server/auth/permissions";
 import { requirePermission } from "@/server/auth/session";
 import { db } from "@/server/db/client";
-import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
+import { auditLogs, invitations, roles, userRoles, users } from "@/server/db/schema";
 
 import { ACTIVATION_ACTIONS, isCognitoConfirmed } from "../activation-history";
 
@@ -47,6 +47,48 @@ export async function listUsers(): Promise<{ actorId: string; users: AdminUserRo
     actorId: actor.id,
     users: rows.map((row) => ({ ...row, cognitoUnknown: !isCognitoConfirmed(trails.get(row.id) ?? [], row.isActive) })),
   };
+}
+
+export type InvitationRow = {
+  id: string;
+  email: string;
+  role: string;
+  invitedBy: string | null;
+  createdAt: Date;
+  problem: "no_confirmation" | "already_exists" | "local_failed" | null;
+  /** Cognito answered this invitation with a `sub`. */
+  confirmed: boolean;
+  /** An account with this email is registered locally. */
+  hasLocalAccount: boolean;
+};
+
+export async function listOpenInvitations(): Promise<InvitationRow[]> {
+  await requirePermission(PERMISSIONS.manageUsers);
+  return db()
+    .select({
+      id: invitations.id,
+      email: invitations.email,
+      role: roles.name,
+      invitedBy: users.email,
+      createdAt: invitations.createdAt,
+      problem: invitations.problem,
+      confirmed: sql<boolean>`${invitations.cognitoSub} is not null`,
+      hasLocalAccount: sql<boolean>`exists (select 1 from users u where lower(u.email) = ${invitations.email})`,
+    })
+    .from(invitations)
+    .innerJoin(roles, eq(roles.id, invitations.roleId))
+    .leftJoin(users, eq(users.id, invitations.invitedBy))
+    .where(eq(invitations.status, "open"))
+    .orderBy(asc(invitations.createdAt));
+}
+
+export async function listEditableRoles(): Promise<{ name: string; permissions: string[] }[]> {
+  await requirePermission(PERMISSIONS.manageUsers);
+  return db()
+    .select({ name: roles.name, permissions: roles.permissions })
+    .from(roles)
+    .where(inArray(roles.name, [...EDITABLE_ROLES]))
+    .orderBy(asc(roles.name));
 }
 
 export type AuditRow = {

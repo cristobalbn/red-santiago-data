@@ -1,17 +1,24 @@
 "use server";
 
-import { DrizzleQueryError, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { DatabaseError } from "pg";
 
 import { PERMISSIONS } from "@/server/auth/permissions";
 import { ForbiddenError, requirePermission } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { auditLogs, roles, userRoles, users } from "@/server/db/schema";
-import { inviteCognitoUser } from "@/server/integrations/cognito";
 
-import { activeChangeSchema, inviteSchema, roleChangeSchema, selfChangeError } from "./domain";
+import {
+  activeChangeSchema,
+  invitationSchema,
+  inviteSchema,
+  rolePermissionsSchema,
+  roleChangeSchema,
+  selfChangeError,
+} from "./domain";
 import { deactivateUser, reactivateUser } from "./server/activation";
+import { createInvitation, discardInvitation, retryInvitation } from "./server/invitations";
+import { setRoleViews } from "./server/role-permissions";
 
 export type AdminActionState =
   | { status: "idle" }
@@ -26,17 +33,8 @@ async function roleId(name: string): Promise<string> {
 
 function failure(error: unknown, fallback: string): AdminActionState {
   if (error instanceof ForbiddenError) return { status: "error", message: "No tienes permiso para administrar usuarios." };
-  const name = (error as { name?: string }).name;
-  if (name === "UsernameExistsException" || name === "AliasExistsException") {
-    return { status: "error", message: "Ese correo ya tiene una cuenta. Revisa su estado antes de volver a invitar." };
-  }
   console.error(fallback, error);
   return { status: "error", message: fallback };
-}
-
-function postgresErrorCode(error: unknown) {
-  const cause = error instanceof DrizzleQueryError ? error.cause : error;
-  return cause instanceof DatabaseError ? cause.code : undefined;
 }
 
 export async function inviteUserAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
@@ -45,47 +43,54 @@ export async function inviteUserAction(_prev: AdminActionState, formData: FormDa
     const input = inviteSchema.safeParse({ email: formData.get("email"), role: formData.get("role") });
     if (!input.success) return { status: "error", message: input.error.issues[0].message };
 
-    const { email, role } = input.data;
-    const [existing] = await db()
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(sql`lower(${users.email})`, email))
-      .limit(1);
-    if (existing) return { status: "error", message: "Ese correo ya tiene una cuenta." };
-
-    const newRoleId = await roleId(role);
-    const sub = await inviteCognitoUser(email);
-    const persist = () => db().transaction(async (tx) => {
-      const [user] = await tx.insert(users).values({ cognitoSub: sub, email }).returning({ id: users.id });
-      await tx.insert(userRoles).values({ userId: user.id, roleId: newRoleId });
-      await tx.insert(auditLogs).values({
-        userId: actor.id,
-        action: "admin.user_invited",
-        entity: "user",
-        entityId: user.id,
-        metadata: { role },
-      });
-    });
-
-    try {
-      await persist().catch((error: unknown) => {
-        // Retry only when PostgreSQL explicitly aborted the transaction.
-        const code = postgresErrorCode(error);
-        if (code !== "40001" && code !== "40P01") throw error;
-        return persist();
-      });
-    } catch (error) {
-      console.error("Could not persist confirmed Cognito invitation", { code: postgresErrorCode(error) });
-      return {
-        status: "error",
-        message: "Cognito creó la cuenta, pero no se pudo confirmar el alta local. Revisa su estado antes de volver a invitar.",
-      };
-    }
-
+    const result = await createInvitation(actor.id, input.data.email, input.data.role);
+    // Any outcome may have left an invitation to show.
     refresh();
-    return { status: "ok", message: `Invitación enviada a ${email}.` };
+    return result;
   } catch (error) {
     return failure(error, "No se pudo invitar al usuario.");
+  }
+}
+
+async function resolveInvitation(
+  formData: FormData,
+  resolve: typeof retryInvitation,
+  fallback: string,
+): Promise<AdminActionState> {
+  try {
+    const actor = await requirePermission(PERMISSIONS.manageUsers);
+    const input = invitationSchema.safeParse({ invitationId: formData.get("invitationId") });
+    if (!input.success) return { status: "error", message: "Datos inválidos." };
+    const result = await resolve(actor.id, input.data.invitationId);
+    refresh();
+    return result;
+  } catch (error) {
+    return failure(error, fallback);
+  }
+}
+
+export async function retryInvitationAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  return resolveInvitation(formData, retryInvitation, "No se pudo reintentar la invitación.");
+}
+
+export async function discardInvitationAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  return resolveInvitation(formData, discardInvitation, "No se pudo descartar la invitación.");
+}
+
+export async function setRoleViewsAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  try {
+    const actor = await requirePermission(PERMISSIONS.manageUsers);
+    const input = rolePermissionsSchema.safeParse({
+      role: formData.get("role"),
+      views: formData.getAll("views"),
+      expected: formData.getAll("expected"),
+    });
+    if (!input.success) return { status: "error", message: "Datos inválidos." };
+    const result = await setRoleViews({ actorId: actor.id, ...input.data });
+    refresh();
+    return result;
+  } catch (error) {
+    return failure(error, "No se pudieron actualizar los permisos.");
   }
 }
 
@@ -99,6 +104,8 @@ export async function changeRoleAction(_prev: AdminActionState, formData: FormDa
 
     const newRoleId = await roleId(input.data.role);
     await db().transaction(async (tx) => {
+      // Same row lock as completing an invitation, so a user never ends up with two roles.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, input.data.userId)).for("update");
       await tx.delete(userRoles).where(eq(userRoles.userId, input.data.userId));
       await tx.insert(userRoles).values({ userId: input.data.userId, roleId: newRoleId });
       await tx.insert(auditLogs).values({

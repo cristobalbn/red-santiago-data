@@ -41,6 +41,10 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: Pe
   },
 ];
 
+/** Roles whose view permissions can be edited from Administration. `admin` is not one. */
+export const EDITABLE_ROLES = ["analyst", "viewer"] as const;
+export type EditableRole = (typeof EDITABLE_ROLES)[number];
+
 export function hasPermission(granted: readonly string[], required: Permission): boolean {
   return granted.includes(required);
 }

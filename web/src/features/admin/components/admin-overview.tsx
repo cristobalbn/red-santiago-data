@@ -3,8 +3,10 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 
-import { listAuditLog, listUsers } from "../server/queries";
+import { listAuditLog, listEditableRoles, listOpenInvitations, listUsers } from "../server/queries";
 import { InviteUserForm } from "./invite-user-form";
+import { OpenInvitations } from "./open-invitations";
+import { RoleViewsForm } from "./role-views-form";
 import { UserRowActions } from "./user-row-actions";
 
 const ACTION_LABEL: Record<string, string> = {
@@ -20,10 +22,19 @@ const ACTION_LABEL: Record<string, string> = {
   "admin.cognito_disable_failed": "Baja sin confirmar en Cognito",
   "admin.cognito_enabled": "Alta confirmada en Cognito",
   "admin.cognito_enable_failed": "Reactivación sin confirmar en Cognito",
+  "admin.invitation_requested": "Invitación registrada",
+  "admin.invitation_retried": "Invitación reintentada",
+  "admin.invitation_discarded": "Invitación descartada",
+  "admin.role_permissions_changed": "Permisos de rol cambiados",
 };
 
 export async function AdminOverview() {
-  const [{ actorId, users }, audit] = await Promise.all([listUsers(), listAuditLog()]);
+  const [{ actorId, users }, audit, invitations, editableRoles] = await Promise.all([
+    listUsers(),
+    listAuditLog(),
+    listOpenInvitations(),
+    listEditableRoles(),
+  ]);
 
   return (
     <>
@@ -34,6 +45,17 @@ export async function AdminOverview() {
       >
         <InviteUserForm />
       </Panel>
+
+      {invitations.length ? (
+        <Panel
+          id="open-invitations"
+          flush
+          title="Invitaciones sin confirmar"
+          description="No conceden acceso. Reintentar solo da de alta si Cognito demuestra que la identidad es de esta invitación."
+        >
+          <OpenInvitations invitations={invitations} />
+        </Panel>
+      ) : null}
 
       <Panel
         id="users"
@@ -88,6 +110,18 @@ export async function AdminOverview() {
               ))}
             </TableBody>
           </Table>
+      </Panel>
+
+      <Panel
+        id="role-views"
+        title="Permisos de vista por rol"
+        description="Se aplican desde la siguiente petición. No cambian acciones: analyst conserva las consultas SQL aunque pierda vistas, y admin no se edita."
+      >
+        <div className="grid gap-6 md:grid-cols-2">
+          {editableRoles.map((role) => (
+            <RoleViewsForm key={role.name} role={role.name} permissions={role.permissions} />
+          ))}
+        </div>
       </Panel>
 
       <Panel id="audit" flush title="Auditoría" description="Últimas 100 acciones registradas.">

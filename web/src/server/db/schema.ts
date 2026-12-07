@@ -69,6 +69,31 @@ export const userRoles = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.roleId] })],
 );
 
+/**
+ * Intent to invite, written before Cognito is called (decision 024). It grants
+ * nothing: access exists only once `users` and `user_roles` are written.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Lowercase. */
+    email: text("email").notNull(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => roles.id),
+    invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["open", "completed", "discarded"] }).notNull().default("open"),
+    /** Set only from the answer to this invitation's own AdminCreateUser call. */
+    cognitoSub: text("cognito_sub"),
+    /** Why it is still open; null while no outcome has been stored. */
+    problem: text("problem", { enum: ["no_confirmation", "already_exists", "local_failed"] }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("invitations_open_email_uq").on(t.email).where(sql`${t.status} = 'open'`)],
+);
+
 // ------------------------------------------------------------------ audit
 
 export const auditLogs = pgTable(
