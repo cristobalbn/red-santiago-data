@@ -71,6 +71,10 @@ module "orchestration" {
   gold_database          = module.processing.gold_database
   glue_job_name          = module.processing.glue_job_name
   finalizer_function_arn = module.ingestion.finalizer_function_arn
+  lambda_zip             = "${path.root}/../../../../ingestion/build/lambda.zip"
+  planner_function_arn   = module.ingestion.planner_function_arn
+  routes_queue_url       = module.ingestion.routes_queue_url
+  routes_queue_arn       = module.ingestion.routes_queue_arn
   schedule_enabled       = var.ingestion_schedule_enabled
 }
 
@@ -145,6 +149,8 @@ module "web" {
   data_lake_bucket       = module.data_lake.bucket_name
   data_lake_bucket_arn   = module.data_lake.bucket_arn
   user_pool_arn          = module.auth.user_pool_arn
+  operator_function_arn  = module.orchestration.operator_function_arn
+  operator_function_name = module.orchestration.operator_function_name
   athena_workgroup       = module.processing.athena_workgroup
   glue_job_name          = module.processing.glue_job_name
   silver_database        = module.processing.silver_database
