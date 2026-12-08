@@ -48,13 +48,16 @@ export const getOverviewStats = cache(async () => {
   const recent = runs.filter(({ startedAt }) => startedAt.getTime() >= now - 30 * dayMs);
   const activity = recent.map(({ stats }) => runActivity(stats));
   const publishedAt = new Date(snapshot.generatedAt);
-  const lastCompletedAt = runs.reduce<Date | null>((latest, { finishedAt }) =>
+  const fullRuns = runs.filter(({ scope }) => scope !== "partial");
+  const lastCompletedAt = fullRuns.reduce<Date | null>((latest, { finishedAt }) =>
     finishedAt && finishedAt.getTime() <= now && (!latest || finishedAt > latest) ? finishedAt : latest,
   null);
-  const routesListed = runs[0]?.stats.routesListed;
+  const lastFullRun = fullRuns[0];
+  const routesListed = lastFullRun?.stats.routesListed;
 
   return {
     recentRuns: runs.slice(0, 12),
+    lastFullRun,
     publishedAt: Number.isFinite(publishedAt.getTime()) ? publishedAt : null,
     lastCompletedAt,
     isStale: lastCompletedAt !== null && isStale(lastCompletedAt, now),

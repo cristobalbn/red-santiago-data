@@ -15,6 +15,8 @@ export type RunStats = {
   unchanged: number;
   contractErrors: number;
   fetchErrors: number;
+  published?: number;
+  held?: number;
   /** Listed by red.cl but published empty; not an error. */
   noData?: number;
   routesAdded: string[];

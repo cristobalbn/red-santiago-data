@@ -31,7 +31,7 @@ function latest(values: (string | null | undefined)[]): Date | null {
 
 async function sweepFreshness(): Promise<Freshness> {
   const snapshot = await readRunsSnapshot();
-  return aged(latest((snapshot?.runs ?? []).map((run) => run.finishedAt)));
+  return aged(latest((snapshot?.runs ?? []).filter((run) => run.scope !== "partial").map((run) => run.finishedAt)));
 }
 
 async function networkFreshness(): Promise<Freshness> {

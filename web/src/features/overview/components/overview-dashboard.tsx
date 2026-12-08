@@ -198,6 +198,7 @@ export async function OverviewDashboard() {
   }
   const {
     recentRuns,
+    lastFullRun,
     routesListed,
     changesLast30Days,
     errorsLast30Days,
@@ -206,7 +207,6 @@ export async function OverviewDashboard() {
     lastCompletedAt,
     isStale,
   } = overview;
-  const lastRun = recentRuns[0];
   const metrics = [
     {
       label: "Recorridos listados",
@@ -256,7 +256,7 @@ export async function OverviewDashboard() {
       </dl>
       <div className={detailsLayout}>
         <RecentActivity runs={recentRuns.slice(0, 4)} />
-        <LatestRun run={lastRun} />
+        <LatestRun run={lastFullRun} />
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ describe("navigation", () => {
     expect(navigation.map(({ label, items }) => [label, items.map(({ href }) => href)])).toEqual([
       ["Transporte", [HOME_HREF, "/routes"]],
       ["Datos", ["/catalog", "/explorer"]],
-      ["Operación", ["/overview", "/pipelines", "/sources", "/monitoring", "/quality"]],
+      ["Operación", ["/overview", "/pipelines", "/quarantine", "/sources", "/monitoring", "/quality"]],
       ["Administración", ["/admin"]],
     ]);
   });

@@ -5,6 +5,8 @@ export const PERMISSIONS = {
   query: "explorer:query",
   manageUsers: "admin:users",
   viewAudit: "admin:audit",
+  reviewQuarantine: "quarantine:review",
+  runLoads: "loads:run",
 } as const;
 
 export const VIEW_PERMISSIONS = {

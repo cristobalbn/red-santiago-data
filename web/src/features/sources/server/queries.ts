@@ -39,7 +39,9 @@ export async function listSourcesOverview(): Promise<SourceOverview[]> {
   // All published runs: other pipelines must not push a source's own out of the window.
   const runs = await readHistory();
   return DATA_SOURCES.map((source) => {
-    const recentRuns = runs?.filter((run) => source.pipelines.includes(run.pipeline)).slice(0, 10).map((run) => redactRun(run, canDiagnose)) ?? null;
-    return { source, lastRun: recentRuns?.[0] ?? null, recentRuns, canDiagnose };
+    const sourceRuns = runs?.filter((run) => source.pipelines.includes(run.pipeline));
+    const recentRuns = sourceRuns?.slice(0, 10).map((run) => redactRun(run, canDiagnose)) ?? null;
+    const lastRun = sourceRuns?.find((run) => run.scope !== "partial");
+    return { source, lastRun: lastRun ? redactRun(lastRun, canDiagnose) : null, recentRuns, canDiagnose };
   });
 }

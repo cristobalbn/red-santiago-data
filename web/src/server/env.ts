@@ -6,6 +6,7 @@ const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   AWS_REGION: z.literal("us-east-2").default("us-east-2"),
   DATA_LAKE_BUCKET: z.string().regex(/^[a-z0-9.-]{3,63}$/),
+  OPERATOR_FUNCTION_NAME: z.preprocess((value) => value === "" ? undefined : value, z.string().trim().min(1).optional()),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(2),
   APP_URL: z.url().default("http://localhost:3000"),
   AUTH_ISSUER: z.url(),

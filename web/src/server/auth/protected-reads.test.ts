@@ -20,8 +20,13 @@ import { getPlatformHealth } from "@/features/monitoring/server/health";
 import { getPipelineOperations } from "@/features/pipelines/server/operations";
 import { listRecentRuns } from "@/features/pipelines/server/queries";
 import { getLatestQuality, getQualityReport } from "@/features/quality/server/queries";
+import { getCaseDetail, getLoadHistory, getOperatorStatus, getQuarantine } from "@/features/quarantine/server/queries";
 import { listSourcesOverview } from "@/features/sources/server/queries";
-import { VIEW_PERMISSIONS, type ViewPermission } from "@/server/auth/permissions";
+import { PERMISSIONS, VIEW_PERMISSIONS, type Permission } from "@/server/auth/permissions";
+
+const { getCachedJson, invokeOperator } = vi.hoisted(() => ({ getCachedJson: vi.fn(), invokeOperator: vi.fn() }));
+vi.mock("@/server/integrations/s3", () => ({ getCachedJson }));
+vi.mock("@/features/quarantine/server/operator", () => ({ invokeOperator, operatorAvailable: () => true }));
 
 const {
   getCurrentUser,
@@ -86,6 +91,8 @@ vi.mock("@/server/serving", () => ({
 }));
 
 const backingReads = [
+  getCachedJson,
+  invokeOperator,
   getJobRuns,
   getQueueDepth,
   getTable,
@@ -109,7 +116,7 @@ describe("view-scoped read authorization", () => {
     vi.clearAllMocks();
   });
 
-  it.each<[string, ViewPermission | readonly ViewPermission[], () => Promise<unknown>]>([
+  it.each<[string, Permission | readonly Permission[], () => Promise<unknown>]>([
     ["network overview", VIEW_PERMISSIONS.network, getNetworkOverview],
     ["network stops analysis", VIEW_PERMISSIONS.networkStops, listStopsForAnalysis],
     ["network operators analysis", VIEW_PERMISSIONS.networkOperators, listOperatorsForAnalysis],
@@ -132,6 +139,11 @@ describe("view-scoped read authorization", () => {
     ["dataset quality", VIEW_PERMISSIONS.catalog, () => getDatasetQuality("rsd_dev_gold", "dim_route")],
     ["pipeline operations", VIEW_PERMISSIONS.pipelines, getPipelineOperations],
     ["platform health", VIEW_PERMISSIONS.monitoring, getPlatformHealth],
+    ["quarantine index", PERMISSIONS.reviewQuarantine, getQuarantine],
+    ["quarantine detail", PERMISSIONS.reviewQuarantine, () => getCaseDetail("route-101")],
+    ["load history", PERMISSIONS.runLoads, getLoadHistory],
+    ["load operator status", PERMISSIONS.runLoads, () => getOperatorStatus(PERMISSIONS.runLoads)],
+    ["quarantine operator status", PERMISSIONS.reviewQuarantine, () => getOperatorStatus(PERMISSIONS.reviewQuarantine)],
   ])("%s awaits %s before reading data", async (_name, expectedPermission, read) => {
     const authorization = Promise.withResolvers<void>();
     const denied = new Error("View permission denied");

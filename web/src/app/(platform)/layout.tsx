@@ -4,22 +4,26 @@ import { AppSidebar, CurrentSection, type NavLinkGroup, SidebarLinks } from "@/c
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { landingHref, navigation, visibleNavHrefs } from "@/config/navigation";
+import { getQuarantine } from "@/features/quarantine/server/queries";
 import { getCurrentUser } from "@/server/auth/session";
 
-async function getNavigationGroups(): Promise<NavLinkGroup[]> {
+async function getNavigationGroups(includePending = false): Promise<NavLinkGroup[]> {
   const user = await getCurrentUser();
   const hrefs = visibleNavHrefs(user?.permissions ?? []);
+  const pending = includePending && hrefs.includes("/quarantine")
+    ? await getQuarantine().then((index) => index?.open.length ?? 0).catch(() => undefined)
+    : undefined;
   return navigation.map((group) => ({
     label: group.label,
     items: group.items.flatMap((item) => {
       const link = landingHref(item, hrefs);
-      return link ? [{ title: item.title, section: item.href, link, icon: <item.icon aria-hidden /> }] : [];
+      return link ? [{ title: item.title, section: item.href, link, icon: <item.icon aria-hidden />, pending: link === "/quarantine" ? pending : undefined }] : [];
     }),
   })).filter(({ items }) => items.length > 0);
 }
 
 async function PlatformSidebarLinks() {
-  return <SidebarLinks groups={await getNavigationGroups()} />;
+  return <SidebarLinks groups={await getNavigationGroups(true)} />;
 }
 
 async function PlatformCurrentSection() {

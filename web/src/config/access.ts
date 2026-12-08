@@ -29,6 +29,7 @@ export const PAGE_ACCESS: Record<string, Access> = {
   "/overview": [VIEW_PERMISSIONS.overview],
   "/pipelines": [VIEW_PERMISSIONS.pipelines],
   "/quality": [VIEW_PERMISSIONS.quality],
+  "/quarantine": [PERMISSIONS.reviewQuarantine],
   "/routes": [VIEW_PERMISSIONS.routes],
   "/routes/[code]": [VIEW_PERMISSIONS.routes],
   "/sources": [VIEW_PERMISSIONS.sources],
@@ -82,9 +83,12 @@ export const SERVER_ACTIONS: Record<string, { page: string; permission: Permissi
     names: ["confirmTotpAction", "generateTotpKeyAction", "startMfaSignInAction"],
   },
   "features/explorer/actions.ts": { page: "/explorer", permission: PERMISSIONS.query, names: ["runQueryAction"] },
+  "features/quarantine/actions.ts": { page: "/quarantine", permission: PERMISSIONS.reviewQuarantine, names: ["decideQuarantineAction"] },
+  "features/pipelines/load-actions.ts": { page: "/pipelines", permission: PERMISSIONS.runLoads, names: ["launchLoadAction"] },
 };
 
 export const ACTION_PAGES: ReadonlySet<string> = new Set(Object.values(SERVER_ACTIONS).map(({ page }) => page));
+export const LOAD_ACTION_PAGE = SERVER_ACTIONS["features/pipelines/load-actions.ts"];
 
 export type Route = { pattern: string; kind: "page" | "handler"; access: Access };
 

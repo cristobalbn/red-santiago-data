@@ -64,6 +64,13 @@
       "when": 1796680097103,
       "tag": "0008_analyst_areas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796680097104,
+      "tag": "0009_operator_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ export type RunRow = {
   pipelineName: string;
   status: string;
   trigger: string;
+  scope?: ServingRun["scope"];
   startedAt: Date;
   finishedAt: Date | null;
   stats: Partial<RunStats>;
@@ -29,6 +30,7 @@ export function toRunRow(run: ServingRun): RunRow {
     pipelineName: PIPELINE_NAMES[run.pipeline] ?? run.pipeline,
     status: run.status,
     trigger: run.trigger,
+    ...(run.scope && { scope: run.scope }),
     startedAt: new Date(run.startedAt),
     finishedAt: run.finishedAt ? new Date(run.finishedAt) : null,
     stats: run.stats as Partial<RunStats>,

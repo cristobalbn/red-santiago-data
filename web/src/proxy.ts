@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { ACTION_PAGES, findRoute, isGranted } from "@/config/access";
+import { ACTION_PAGES, findRoute, isGranted, LOAD_ACTION_PAGE } from "@/config/access";
 import { pageHasAction } from "@/server/auth/action-manifest";
 import { userFromToken } from "@/server/auth/current-user";
 import { SESSION_COOKIE } from "@/server/auth/session-token";
@@ -69,6 +69,9 @@ async function authorize(request: NextRequest): Promise<NextResponse> {
   if (!isRead(request.method)) {
     // The only writes are Server Actions, each posted by its own page.
     const action = request.headers.get("next-action");
+    if (route.pattern === LOAD_ACTION_PAGE.page && !user.permissions.includes(LOAD_ACTION_PAGE.permission)) {
+      return notFound(request);
+    }
     const accepted = request.method === "POST" && ACTION_PAGES.has(route.pattern) && action !== null && pageHasAction(route.pattern, action);
     if (!accepted) return notFound(request);
   }

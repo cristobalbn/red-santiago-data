@@ -5,12 +5,18 @@ import { SERVER_ACTIONS } from "@/config/access";
 import * as admin from "@/features/admin/actions";
 import * as explorer from "@/features/explorer/actions";
 import * as mfa from "@/features/mfa/actions";
+import * as loads from "@/features/pipelines/load-actions";
+import * as quarantine from "@/features/quarantine/actions";
 
 import { DEFAULT_ROLES, PERMISSIONS, VIEW_PERMISSIONS } from "./permissions";
 
 const { userFromToken, touched } = vi.hoisted(() => ({ userFromToken: vi.fn(), touched: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "token" }) }) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@/server/audit", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/server/audit")>(),
+  tryAudit: vi.fn(),
+}));
 vi.mock("./current-user", () => ({ userFromToken }));
 vi.mock("./users", () => ({ revokeSessions: vi.fn() }));
 vi.mock("@/server/db/client", () => ({ db: () => { touched("database"); throw new Error("database"); } }));
@@ -40,6 +46,8 @@ const modules: Record<string, Record<string, unknown>> = {
   "features/admin/actions.ts": admin,
   "features/explorer/actions.ts": explorer,
   "features/mfa/actions.ts": mfa,
+  "features/pipelines/load-actions.ts": loads,
+  "features/quarantine/actions.ts": quarantine,
 };
 
 const cases = Object.entries(SERVER_ACTIONS).flatMap(([file, { permission, names }]) =>
