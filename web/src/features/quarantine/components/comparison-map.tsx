@@ -30,7 +30,15 @@ export function ComparisonMap({ before, after, code }: { before: Snapshot | null
   function draw(map: Map, { LngLatBounds }: typeof import("maplibre-gl")) {
     for (const { version, features } of layers) {
       const color = colors[version];
-      map.addSource(version, { type: "geojson", data: { type: "FeatureCollection", features } });
+      map.addSource(version, { type: "geojson", data: { type: "FeatureCollection", features }, lineMetrics: version === "after" });
+      // The new path carries a trail of light that grows towards its end.
+      if (version === "after") {
+        map.addLayer({
+          id: "after-glow", type: "line", source: version, filter: ["==", ["geometry-type"], "LineString"],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-width": 14, "line-blur": 10, "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "rgba(103,232,249,0.15)", 1, "rgba(103,232,249,0.85)"] },
+        });
+      }
       map.addLayer({
         id: `${version}-path`, type: "line", source: version, filter: ["==", ["geometry-type"], "LineString"],
         paint: { "line-color": color, "line-width": version === "before" ? 6 : 3 },

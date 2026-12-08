@@ -11,15 +11,24 @@ import { MapCanvas } from "@/components/map/map-canvas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/format";
+import { animate, easeOut, prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { comunaRuns, cumulativeDistances, formatKm, type LonLat, pointAlong, stopOffsets } from "../domain";
 import type { RouteDetail } from "../server/queries";
+import { trail } from "../trail";
 import { StopSpacingChart } from "./route-charts";
 import { stopPopup } from "./stop-popup";
 
 const RIDE_MS_PER_KM = 900; // a 25 km route takes ~22 s to ride on screen
 const REVEAL_MS = 1100;
+const TRAIL_LAYERS = ["route-glow", "route-line"];
+
+function paintTrail(map: MapLibreMap, gradient: unknown[]) {
+  for (const layer of TRAIL_LAYERS) {
+    if (map.getLayer(layer)) map.setPaintProperty(layer, "line-gradient", gradient as never);
+  }
+}
 
 function bounds(paths: LonLat[][]): [LonLat, LonLat] | null {
   const points = paths.flat();
@@ -50,9 +59,10 @@ function terminalElement(label: string, tone: "start" | "end") {
   return element;
 }
 
-function busElement() {
+/** A marker that pulses; the CSS keeps it still with reduced motion. */
+function beaconElement(className: string) {
   const element = document.createElement("div");
-  element.className = "route-bus";
+  element.className = className;
   element.setAttribute("aria-hidden", "true");
   return element;
 }
@@ -71,6 +81,8 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
   const bus = useRef<Marker | null>(null);
   const popup = useRef<Popup | null>(null);
   const frame = useRef<number | null>(null);
+  const beacon = useRef<Marker | null>(null);
+  const endReveal = useRef<(() => void) | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
 
   const direction = route.directions.find((d) => d.direction === directionId) ?? route.directions[0];
@@ -134,22 +146,12 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
   );
 
   const reveal = useCallback((map: MapLibreMap) => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const paint = (t: number) =>
-      map.setPaintProperty("route-line", "line-gradient", [
-        "step", ["line-progress"], color, Math.max(0.0001, t), "rgba(0,0,0,0)",
-      ]);
-    if (reduceMotion) {
-      paint(1);
+    endReveal.current?.();
+    if (prefersReducedMotion()) {
+      paintTrail(map, trail(color, null));
       return;
     }
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / REVEAL_MS);
-      paint(1 - (1 - t) ** 3);
-      if (t < 1 && map.getLayer("route-line")) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    endReveal.current = animate(REVEAL_MS, (t) => paintTrail(map, trail(color, t < 1 ? easeOut(t) : null, 0)));
   }, [color]);
 
   const draw = useCallback(() => {
@@ -202,11 +204,18 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
         paint: { "line-color": "#000", "line-width": 9, "line-opacity": 0.55 },
       });
       map.addLayer({
+        id: "route-glow",
+        type: "line",
+        source: "route",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-width": 16, "line-blur": 12, "line-opacity": 0.6, "line-gradient": trail(color, 0, 0) as never },
+      });
+      map.addLayer({
         id: "route-line",
         type: "line",
         source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-width": 5, "line-gradient": ["step", ["line-progress"], color, 0.0001, "rgba(0,0,0,0)"] },
+        paint: { "line-width": 5, "line-gradient": trail(color, 0, 0) as never },
       });
       map.addLayer({
         id: "stops",
@@ -233,6 +242,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
       drawRef.current();
       return () => {
         if (frame.current) cancelAnimationFrame(frame.current);
+        endReveal.current?.();
       };
     },
     // The map is created once; later changes go through `draw`.
@@ -263,10 +273,13 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
     const maplibre = libRef.current;
     if (!map || !map.getSource("stops")) return;
     map.removeFeatureState({ source: "stops" });
+    beacon.current?.remove();
+    beacon.current = null;
     if (active === null) return;
     map.setFeatureState({ source: "stops", id: active }, { active: true });
     const stop = geometry.stops[active];
     if (!stop || stop.lon === null || stop.lat === null || !maplibre) return;
+    beacon.current = new maplibre.Marker({ element: beaconElement("map-beacon") }).setLngLat([stop.lon, stop.lat]).addTo(map);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.easeTo({ center: [stop.lon, stop.lat], zoom: Math.max(map.getZoom(), 14.5), duration: reduceMotion ? 0 : 600 });
     popup.current?.remove();
@@ -306,11 +319,18 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
       const maplibre = libRef.current;
       if (!map || !maplibre || geometry.path.length < 2) return;
       const position = pointAlong(geometry.path, geometry.cumulative, t * geometry.total);
-      if (!bus.current) bus.current = new maplibre.Marker({ element: busElement() }).setLngLat(position).addTo(map);
+      if (!bus.current) bus.current = new maplibre.Marker({ element: beaconElement("route-bus") }).setLngLat(position).addTo(map);
       else bus.current.setLngLat(position);
+      endReveal.current?.();
+      paintTrail(map, trail(color, t > 0 ? t : null));
     },
-    [geometry],
+    [geometry, color],
   );
+
+  // The bus only pulses while it is moving.
+  useEffect(() => {
+    bus.current?.getElement().toggleAttribute("data-playing", playing);
+  }, [playing]);
 
   const ride = () => {
     if (playing) {
@@ -345,6 +365,7 @@ export function RouteExplorer({ route }: { route: RouteDetail }) {
     seek(0);
     bus.current?.remove();
     bus.current = null;
+    if (mapRef.current) paintTrail(mapRef.current, trail(color, null));
   };
 
   useEffect(() => () => {

@@ -79,7 +79,7 @@ async function Review({ searchParams }: Pick<PageProps<"/quarantine">, "searchPa
               </CardContent>
             </Card>
             {selected && (
-              <Card className="min-w-0">
+              <Card key={selected.id} className="beam relative min-w-0">
                 <CardHeader>
                   <CardTitle>{selected.title}</CardTitle>
                   <p className="text-sm text-muted-foreground">{selected.itemCount === 1 ? "1 recorrido retenido" : `${selected.itemCount} recorridos retenidos`} · {formatDateTime(new Date(selected.updatedAt))}</p>

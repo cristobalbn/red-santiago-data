@@ -47,7 +47,7 @@ export function OperatorChart({ operators }: { operators: Operator[] }) {
         {
           type: "bar",
           barMaxWidth: 16,
-          data: sorted.map((o) => ({ value: value(o), itemStyle: { color: o.color ?? t.muted, borderRadius: [0, 4, 4, 0] } })),
+          data: sorted.map((o) => ({ name: o.name, value: value(o), itemStyle: { color: o.color ?? t.muted, borderRadius: [0, 4, 4, 0] } })),
           label: { show: true, position: "right", color: t.axis, fontSize: 11, formatter: (p: { value: number }) => p.value.toLocaleString("es-CL") },
         },
       ],
@@ -96,6 +96,7 @@ export function ComunaChart({ comunas }: { comunas: Comuna[] }) {
           type: "bar",
           barMaxWidth: 14,
           data: shown.map((c) => ({
+            name: c.comuna,
             value: c[metric],
             // The top of the ranking carries the signal color; the rest fades to ink.
             itemStyle: { color: c[metric] === max ? t.signal : t.ink, opacity: c[metric] === max ? 1 : 0.35 + (0.55 * c[metric]) / (max || 1), borderRadius: [0, 4, 4, 0] },
@@ -152,14 +153,13 @@ export function ServiceHoursChart({ byHour }: { byHour: Partial<Record<DayType, 
           data: byHour[id],
           lineStyle: { width: active ? 2.5 : 1.25, color: active ? t.signal : t.muted, opacity: active ? 1 : 0.6 },
           itemStyle: { color: active ? t.signal : t.muted },
-          areaStyle: active
-            ? {
-                color: {
-                  type: "linear", x: 0, y: 0, x2: 0, y2: 1,
-                  colorStops: [{ offset: 0, color: t.signalSoft }, { offset: 1, color: "rgba(0,0,0,0)" }],
-                },
-              }
-            : undefined,
+          areaStyle: {
+            opacity: active ? 1 : 0,
+            color: {
+              type: "linear", x: 0, y: 0, x2: 0, y2: 1,
+              colorStops: [{ offset: 0, color: t.signalSoft }, { offset: 1, color: "rgba(0,0,0,0)" }],
+            },
+          },
         };
       }),
     }),

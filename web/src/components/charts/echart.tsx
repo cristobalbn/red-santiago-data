@@ -22,8 +22,22 @@ type EChartProps = {
 function withDefaults(option: EChartOption): EChartOption {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const themed = { textStyle: { fontFamily: CHART_FONT }, ...option };
-  return reduceMotion ? { ...themed, animation: false } : themed;
+  // A stable id per series lets an update move its marks instead of drawing new ones.
+  const ids = new Set<string>();
+  const series = Array.isArray(option.series)
+    ? option.series.map((entry: { id?: string; name?: string }, index: number) => {
+        // Two series may share a name (comparing a selection with itself); ids cannot.
+        const wanted = entry.id ?? entry.name ?? `series-${index}`;
+        const id = ids.has(wanted) ? `${wanted}-${index}` : wanted;
+        ids.add(id);
+        return { ...entry, id };
+      })
+    : option.series;
+  return { ...themed, series, ...(reduceMotion ? { animation: false } : {}) };
 }
+
+/** Everything is merged so data can morph; series that are gone are dropped. */
+const UPDATE = { replaceMerge: ["series"] };
 
 /**
  * Thin React wrapper: loads ECharts on demand (browser only), creates the chart
@@ -58,7 +72,7 @@ export function EChart({ option, className, ariaLabel, onSelect, onSelectItem }:
           if (typeof params.dataIndex === "number") select.current?.(params.dataIndex);
           selectItem.current?.(params.data);
         });
-        instance.setOption(withDefaults(latest.current), { notMerge: true });
+        instance.setOption(withDefaults(latest.current));
         resize = new ResizeObserver(() => instance.resize());
         resize.observe(container);
         setStatus("ready");
@@ -81,7 +95,7 @@ export function EChart({ option, className, ariaLabel, onSelect, onSelectItem }:
 
   useEffect(() => {
     latest.current = option;
-    chart.current?.setOption(withDefaults(option), { notMerge: true });
+    chart.current?.setOption(withDefaults(option), UPDATE);
   }, [option]);
 
   return (

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/dashboard/panel";
 import { StatusPill } from "@/components/dashboard/status-pill";
+import { Arrived, Carried, Shared } from "@/components/shared-element";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DatasetLineage } from "@/features/catalog/components/dataset-lineage";
@@ -22,10 +23,15 @@ async function DatasetDetail({ params }: { params: PageProps<"/catalog/[database
   return (
     <>
       <PageHeader
-        title={dataset.name}
+        title={
+          <Shared name={`dataset-${dataset.database}-${dataset.name}`}>
+            <span className="inline-block">{dataset.name}</span>
+          </Shared>
+        }
         description={dataset.description ?? "Sin descripción"}
         actions={<StatusPill tone="positive">Capa {dataset.layer}</StatusPill>}
       />
+      <Arrived />
       <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-surface sm:grid-cols-2 lg:grid-cols-4">
         {[
           { term: "Base de datos", detail: <span className="font-mono">{dataset.database}</span> },
@@ -87,7 +93,14 @@ export default function DatasetPage(props: PageProps<"/catalog/[database]/[table
       <Link href="/catalog" className="group/back -mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground shadow-surface transition-colors hover:text-foreground">
         <ArrowLeft className="size-4 transition-transform group-hover/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden /> Catálogo
       </Link>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+      <Suspense
+        fallback={
+          <div aria-busy="true" className="flex flex-col gap-7">
+            <Carried fallback={<Skeleton className="h-11 w-56 rounded-xl" />} />
+            <Skeleton className="h-96 w-full rounded-2xl" />
+          </div>
+        }
+      >
         <DatasetDetail params={props.params} />
       </Suspense>
     </>

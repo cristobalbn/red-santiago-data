@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CountUp } from "./count-up";
+
 type StatTileProps = {
   label: string;
   value: ReactNode;
@@ -18,11 +20,15 @@ type StatTileProps = {
 /** A single KPI inside a bento grid. Value first, label below, hint last. */
 export function StatTile({ label, value, hint, icon: Icon, alert, surface = "card", className }: StatTileProps) {
   const board = surface === "board";
+  const valueClass = cn(
+    "mt-auto pt-6 text-[clamp(1.75rem,3vw,2.375rem)] leading-none font-semibold tracking-[-0.04em] tabular-nums",
+    alert && (board ? "text-signal" : "text-destructive"),
+  );
   return (
     <div
       className={cn(
         "relative flex min-h-36 min-w-0 flex-col overflow-hidden rounded-2xl border p-5",
-        board ? "board-surface border-board-line text-board-foreground" : "bg-card shadow-surface",
+        board ? "board-surface beam border-board-line text-board-foreground" : "bg-card shadow-surface",
         className,
       )}
     >
@@ -38,14 +44,7 @@ export function StatTile({ label, value, hint, icon: Icon, alert, surface = "car
           <Icon className="size-4" />
         </span>
       ) : null}
-      <dd
-        className={cn(
-          "mt-auto pt-6 text-[clamp(1.75rem,3vw,2.375rem)] leading-none font-semibold tracking-[-0.04em] tabular-nums",
-          alert && (board ? "text-signal" : "text-destructive"),
-        )}
-      >
-        {value}
-      </dd>
+      {typeof value === "string" ? <CountUp value={value} className={valueClass} /> : <dd className={valueClass}>{value}</dd>}
       {hint ? (
         <dd className={cn("mt-1.5 text-xs leading-snug", board ? "text-board-muted" : "text-muted-foreground")}>{hint}</dd>
       ) : null}

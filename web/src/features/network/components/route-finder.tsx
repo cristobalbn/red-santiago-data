@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowRight, Download, Search, X } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { Segmented } from "@/components/dashboard/segmented";
+import { Shared, SharedLink } from "@/components/shared-element";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -160,13 +160,20 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {results.map((route) => (
             <li key={route.code} className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-              <Link
+              <SharedLink
                 href={`/routes/${encodeURIComponent(route.code)}`}
+                carry={
+                  <Shared name={`route-${route.code}`}>
+                    <RouteSign code={route.code} color={route.color} size="lg" />
+                  </Shared>
+                }
                 className="group/route flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 shadow-surface transition-[border-color,box-shadow,transform] duration-(--duration-base) ease-(--ease-out-soft) hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-raised focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex items-center gap-2">
-                    <RouteSign code={route.code} color={route.color} />
+                    <Shared name={`route-${route.code}`}>
+                      <RouteSign code={route.code} color={route.color} />
+                    </Shared>
                     {route.listed ? null : <StatusPill tone="neutral">Dado de baja</StatusPill>}
                   </span>
                   <ArrowRight
@@ -192,7 +199,7 @@ export function RouteFinder({ routes }: { routes: RouteListItem[] }) {
                     {formatKm(route.meters)} · {formatNumber(route.stops)} paraderos
                   </span>
                 </div>
-              </Link>
+              </SharedLink>
             </li>
           ))}
         </ul>
