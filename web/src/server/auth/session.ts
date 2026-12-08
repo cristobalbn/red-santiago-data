@@ -24,13 +24,25 @@ export async function createSession(data: SessionData): Promise<void> {
 
 async function readSession(): Promise<SessionData | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return decryptToken<SessionData>(token, env().AUTH_SESSION_SECRET);
+  return decryptToken(token, env().AUTH_SESSION_SECRET);
+}
+
+/**
+ * Who the session cookie belongs to, even if it no longer holds: only to name the
+ * actor of a refused request, never to authorize one.
+ */
+export async function sessionUserId(): Promise<string | null> {
+  try {
+    return (await readSession())?.userId ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Revokes on the server first: if that fails the cookie stays, so signing out can be retried. */
 export async function destroySession(): Promise<void> {
   const session = await readSession();
-  if (session && Number.isInteger(session.sv)) await revokeSessions(session.userId, session.sv);
+  if (session) await revokeSessions(session.userId, session.sv);
   (await cookies()).delete(SESSION_COOKIE);
 }
 

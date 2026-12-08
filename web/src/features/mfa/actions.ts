@@ -5,7 +5,7 @@ import { renderSVG } from "uqr";
 import { z } from "zod";
 
 import { tryAudit } from "@/server/audit";
-import { endEnrollment, enrollmentToken, startMfaSignIn } from "@/server/auth/mfa";
+import { endEnrollment, enrollmentToken, startMfaSignIn, stillAdministers } from "@/server/auth/mfa";
 import { PERMISSIONS } from "@/server/auth/permissions";
 import { ForbiddenError, requirePermission } from "@/server/auth/session";
 import type { CurrentUser } from "@/server/auth/users";
@@ -88,6 +88,10 @@ export async function confirmTotpAction(_prev: MfaState, formData: FormData): Pr
     }
   } catch (error) {
     return failed(user, error, "error", "Cognito no confirmó el código. Vuelve a intentarlo.");
+  }
+  if (!await stillAdministers(user)) {
+    await endEnrollment();
+    return failed(user, { name: "Revoked" }, "partial", "Tu permiso o tu sesión cambió: el código se verificó, pero no se activó el segundo factor.");
   }
   try {
     await preferTotp(token);

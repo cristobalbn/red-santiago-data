@@ -98,7 +98,9 @@ describe.skipIf(!port)("role view permissions with PostgreSQL", () => {
     expect((await save(role, views)).status).toBe("error");
     for (const initial of DEFAULT_ROLES) expect(await permissionsOf(initial.name)).toEqual(initial.permissions.toSorted());
     expect(await database.select().from(auditLogs)).toMatchObject([{
-      action: "admin.request_failed", entity: "role", entityId: role,
+      action: "admin.request_failed", entity: "role",
+      // Only a role this form may name is stored as the target.
+      entityId: role === "viewer" ? role : null,
       metadata: { request: "set_role_views", result: "error" },
     }]);
   });

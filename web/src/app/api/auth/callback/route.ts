@@ -10,9 +10,24 @@ import { decryptToken, OAUTH_COOKIE } from "@/server/auth/session-token";
 import { upsertUserOnLogin } from "@/server/auth/users";
 import { env } from "@/server/env";
 
-type OAuthState = { verifier: string; state: string; returnTo: string; mfaUserId?: string };
-
 const FAILED = "No se pudo completar el inicio de sesión.";
+
+/** Clock difference tolerated between this server and Cognito. */
+const CLOCK_SKEW_SECONDS = 5;
+
+const LOGGABLE_CODES = [
+  /^OAUTH_[A-Z_]+$/, // openid-client
+  /^(access_denied|invalid_(client|grant|request|scope)|server_error|temporarily_unavailable|unauthorized_client)$/,
+  /^[0-9A-Z]{5}$/, // PostgreSQL
+];
+
+/** Never the error itself: openid-client attaches the token response, with its tokens, to it. */
+function loggableCodes(error: unknown) {
+  const { code, error: oauthError, cause } = (error ?? {}) as { code?: unknown; error?: unknown; cause?: { code?: unknown } };
+  const allowed = (value: unknown) =>
+    typeof value === "string" && LOGGABLE_CODES.some((pattern) => pattern.test(value)) ? value : undefined;
+  return { code: allowed(code) ?? allowed(cause?.code), error: allowed(oauthError) };
+}
 
 function finish(response: NextResponse) {
   response.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth" });
@@ -42,7 +57,7 @@ async function continueEnrollment(userId: string, sub: string, accessToken: stri
 
 /** Completes the code flow: validates state/PKCE and the ID token, then opens a session. */
 export async function GET(request: NextRequest) {
-  const pending = await decryptToken<OAuthState>(request.cookies.get(OAUTH_COOKIE)?.value, env().AUTH_SESSION_SECRET);
+  const pending = await decryptToken(request.cookies.get(OAUTH_COOKIE)?.value, env().AUTH_SESSION_SECRET, "oauth");
   if (!pending) return NextResponse.redirect(new URL("/api/auth/login", env().APP_URL));
 
   try {
@@ -58,7 +73,14 @@ export async function GET(request: NextRequest) {
     const claims = tokens.claims();
     if (!claims?.sub || typeof claims.email !== "string") throw new Error("ID token without sub/email");
 
-    if (pending.mfaUserId) return await continueEnrollment(pending.mfaUserId, claims.sub, tokens.access_token);
+    if (pending.mfaUserId) {
+      // Recent is not enough: the password must have been typed for this enrollment.
+      const typed = claims.auth_time;
+      if (typed === undefined || pending.startedAt === undefined || typed < pending.startedAt - CLOCK_SKEW_SECONDS) {
+        return finish(new NextResponse(FAILED, { status: 403 }));
+      }
+      return await continueEnrollment(pending.mfaUserId, claims.sub, tokens.access_token);
+    }
 
     const name = typeof claims.name === "string" ? claims.name : null;
     const login = await upsertUserOnLogin({ sub: claims.sub, email: claims.email, name });
@@ -70,7 +92,7 @@ export async function GET(request: NextRequest) {
       ? NextResponse.redirect(new URL(safeReturnTo(pending.returnTo), env().APP_URL))
       : new NextResponse(FAILED, { status: 403 }));
   } catch (error) {
-    console.error("OIDC callback failed", error);
+    console.error("OIDC callback failed", loggableCodes(error));
     return new NextResponse(FAILED, { status: 400 });
   }
 }

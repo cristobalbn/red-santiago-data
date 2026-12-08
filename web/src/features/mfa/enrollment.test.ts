@@ -1,11 +1,13 @@
 /** The whole enrollment with a simulated Cognito: sign-in again, key, code. */
+import { inspect } from "node:util";
+
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/auth/callback/route";
 import { MFA_COOKIE } from "@/server/auth/mfa";
 import { PERMISSIONS } from "@/server/auth/permissions";
-import { encryptToken, OAUTH_COOKIE, SESSION_COOKIE } from "@/server/auth/session-token";
+import { decryptToken, encryptToken, OAUTH_COOKIE, SESSION_COOKIE } from "@/server/auth/session-token";
 
 import { confirmTotpAction, generateTotpKeyAction, startMfaSignInAction } from "./actions";
 
@@ -79,9 +81,18 @@ const code = (value: string) => {
   return form;
 };
 
-async function signedInAgain({ sub = "admin-sub", mfaUserId = admin.id } = {}) {
-  mocks.jar.set(OAUTH_COOKIE, await encryptToken({ verifier: "v", state: "s", returnTo: "/", mfaUserId }, SECRET, 60));
-  mocks.grant.mockResolvedValue({ access_token: TOKEN, claims: () => ({ sub, email: admin.email }) });
+const now = () => Math.floor(Date.now() / 1000);
+
+/** `age`: how long before the challenge started the password was typed (negative: after). */
+async function signedInAgain({ sub = "admin-sub", mfaUserId = admin.id, age = -1 } = {}) {
+  const startedAt = now();
+  const pending = { verifier: "v", state: "s", returnTo: "/", mfaUserId, startedAt };
+  mocks.jar.set(OAUTH_COOKIE, await encryptToken(pending, SECRET, 60, "oauth"));
+  mocks.grant.mockResolvedValue({ access_token: TOKEN, claims: () => ({ sub, email: admin.email, auth_time: startedAt - age }) });
+  return callback();
+}
+
+function callback() {
   const request = new NextRequest("http://localhost/api/auth/callback?code=fixture", {
     headers: { cookie: `${OAUTH_COOKIE}=${mocks.jar.get(OAUTH_COOKIE)}` },
   });
@@ -101,7 +112,8 @@ describe("TOTP enrollment", () => {
     vi.clearAllMocks();
     mocks.jar.clear();
     mocks.written.length = 0;
-    mocks.jar.set(SESSION_COOKIE, await encryptToken({ userId: admin.id, sub: "admin-sub", sv: 3 }, SECRET, 60));
+    const session = { userId: admin.id, sub: "admin-sub", email: admin.email, name: null, sv: 3 };
+    mocks.jar.set(SESSION_COOKIE, await encryptToken(session, SECRET, 60));
     mocks.userFromToken.mockResolvedValue(admin);
     mocks.audit.mockResolvedValue(true);
     mocks.send.mockImplementation(async (command: { name: string }) =>
@@ -111,7 +123,7 @@ describe("TOTP enrollment", () => {
 
   afterEach(() => {
     // Neither the token nor the secret may reach a log or the audit trail.
-    const traces = JSON.stringify([logged.mock.calls, mocks.audit.mock.calls]);
+    const traces = inspect([logged.mock.calls, mocks.audit.mock.calls], { depth: Infinity });
     expect(traces).not.toContain(TOKEN);
     expect(traces).not.toContain(KEY);
     logged.mockRestore();
@@ -157,6 +169,58 @@ describe("TOTP enrollment", () => {
 
     expect(response.status).toBe(403);
     expect(response.cookies.get(MFA_COOKIE)).toBeUndefined();
+  });
+
+  it("logs only allowed codes when the token response is rejected", async () => {
+    // openid-client attaches the whole token response to the error it throws.
+    const rejected = Object.assign(new Error(`invalid response ${TOKEN}`), {
+      code: "OAUTH_INVALID_RESPONSE",
+      error: `echo ${TOKEN}`,
+      cause: { body: { access_token: TOKEN, refresh_token: "refresh-fixture" } },
+    });
+    mocks.jar.set(OAUTH_COOKIE, await encryptToken({ verifier: "v", state: "s", returnTo: "/" }, SECRET, 60, "oauth"));
+    mocks.grant.mockRejectedValue(rejected);
+
+    expect((await callback()).status).toBe(400);
+    expect(logged.mock.calls).toEqual([["OIDC callback failed", { code: "OAUTH_INVALID_RESPONSE" }]]);
+  });
+
+  it("accepts each cookie only for what it was issued for", async () => {
+    const response = await signedInAgain();
+    const enrollment = response.cookies.get(MFA_COOKIE)!.value;
+    const session = mocks.jar.get(SESSION_COOKIE)!;
+
+    expect(await decryptToken(enrollment, SECRET)).toBeNull();
+    expect(await decryptToken(mocks.jar.get(OAUTH_COOKIE), SECRET)).toBeNull();
+    expect(await decryptToken(session, SECRET, "oauth")).toBeNull();
+    expect(await decryptToken(session, SECRET, "mfa")).toBeNull();
+    expect(await decryptToken(session, SECRET)).toMatchObject({ userId: admin.id });
+  });
+
+  it("rejects a session cookie without the whole session", async () => {
+    expect(await decryptToken(await encryptToken({ userId: admin.id, sv: 3 }, SECRET, 60), SECRET)).toBeNull();
+  });
+
+  it("refuses a password typed before the enrollment started, however recently", async () => {
+    const response = await signedInAgain({ age: 60 });
+
+    expect(response.status).toBe(403);
+    expect(response.cookies.get(MFA_COOKIE)).toBeUndefined();
+  });
+
+  it.each([
+    ["the permission is revoked", { permissions: [] }],
+    ["the sessions are revoked", { sessionVersion: 4 }],
+  ])("does not set the preference if %s while Cognito verifies the code", async (_case, change) => {
+    await enrolling();
+    mocks.send.mockImplementationOnce(async () => {
+      mocks.userFromToken.mockResolvedValue({ ...admin, ...change });
+      return { Status: "SUCCESS" };
+    });
+
+    expect((await confirmTotpAction(idle, code("123456"))).status).toBe("partial");
+    expect(sent()).toEqual(["verify"]);
+    expect(audited()).toEqual(["auth.mfa_totp_failed"]);
   });
 
   it("gives the key once, then activates and prefers TOTP", async () => {
