@@ -50,7 +50,7 @@ test("filters the map, loads route shapes and changes the analysis tab", async (
 
   const tabs = page.getByRole("navigation", { name: "Secciones del análisis" });
   for (const [label, path] of [["Paraderos", "stops"], ["Recorridos", "routes"], ["Empresas", "operators"], ["Tiempos", "times"]]) {
-    const tab = tabs.getByRole("link", { name: new RegExp(label) });
+    const tab = tabs.getByRole("link", { name: label, exact: true });
     await tab.click();
     await expect(page).toHaveURL(`/network/${path}`);
     await expect(tab).toHaveAttribute("aria-current", "page");
@@ -67,12 +67,17 @@ test("resets stop pagination on filter changes", async ({ page }) => {
   await expect(pagination).toContainText("1–1 de 1");
 });
 
-test("toggles the operator series", async ({ page }) => {
+test("shows published operator coverage", async ({ page }) => {
   await page.goto("/network/operators", { waitUntil: "domcontentloaded" });
-  const operator = page.getByRole("group", { name: "Empresas en el gráfico" }).getByRole("button", { name: /Redbus Urbano/ });
-  await expect(operator).toHaveAttribute("aria-pressed", "true");
-  await operator.click();
-  await expect(operator).toHaveAttribute("aria-pressed", "false");
+  const operator = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Redbus Urbano", exact: true }) });
+  await expect(operator).toContainText("5 recorridos · 52 km");
+});
+
+test("shows published departures for the selected day", async ({ page }) => {
+  await page.goto("/network/times", { waitUntil: "domcontentloaded" });
+  await page.getByRole("group", { name: "Tipo de día" }).getByRole("button", { name: "Sábado" }).click();
+  const stats = page.getByRole("definition").filter({ hasText: /^(06:00|23:30|17,5 h)$/ });
+  await expect(stats).toHaveText(["06:00", "23:30", "17,5 h"]);
 });
 
 test("searches routes without accents and opens the selected route", async ({ page }) => {

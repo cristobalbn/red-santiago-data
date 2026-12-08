@@ -191,7 +191,7 @@ export function NetworkComparisonView({ data, canOpenRoutes }: { data: NetworkCo
             value={data.mode}
             onChange={(nextMode) => updateParams({ mode: nextMode })}
           />
-          <SourceBadge source="real" />
+          <SourceBadge />
         </div>
         {candidates.length >= 2 ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
@@ -251,7 +251,7 @@ export function NetworkComparisonView({ data, canOpenRoutes }: { data: NetworkCo
               id="compare-bars"
               title="Indicadores clave lado a lado"
               description={`Comparación directa con datos publicados de red.cl entre ${data.selectedA} y ${data.selectedB}.`}
-              actions={<SourceBadge source="real" />}
+              actions={<SourceBadge />}
             >
               <ComparisonBarChart labelA={data.selectedA} labelB={data.selectedB} rows={data.rows} />
             </Panel>
@@ -259,7 +259,7 @@ export function NetworkComparisonView({ data, canOpenRoutes }: { data: NetworkCo
               id="compare-hours"
               title="Recorridos en servicio por hora"
               description="Distribución horaria según las ventanas publicadas para cada selección."
-              actions={<SourceBadge source="real" />}
+              actions={<SourceBadge />}
             >
               <ServiceHoursComparisonChart
                 labelA={data.selectedA}
@@ -275,7 +275,7 @@ export function NetworkComparisonView({ data, canOpenRoutes }: { data: NetworkCo
             flush
             title="Tabla comparativa y definiciones"
             description="Cada fila muestra el cálculo real a partir de la publicación confirmada; «—» indica datos no disponibles."
-            actions={<SourceBadge source="real" />}
+            actions={<SourceBadge />}
           >
             <Table>
               <TableHeader>

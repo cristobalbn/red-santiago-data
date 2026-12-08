@@ -8,13 +8,13 @@ import { NetworkFilterBarServer } from "@/features/network/components/network-fi
 import { hasPermission } from "@/server/auth/permissions";
 import { getCurrentUser } from "@/server/auth/session";
 
-const TAB_STYLE = {
-  "/network": { icon: LayoutGrid, simulated: false },
-  "/network/compare": { icon: Scale, simulated: false },
-  "/network/stops": { icon: MapPin, simulated: true },
-  "/network/routes": { icon: Route, simulated: true },
-  "/network/operators": { icon: Building2, simulated: true },
-  "/network/times": { icon: Clock, simulated: true },
+const TAB_ICONS = {
+  "/network": LayoutGrid,
+  "/network/compare": Scale,
+  "/network/stops": MapPin,
+  "/network/routes": Route,
+  "/network/operators": Building2,
+  "/network/times": Clock,
 } as const;
 
 async function GrantedAnalysisTabs() {
@@ -22,8 +22,8 @@ async function GrantedAnalysisTabs() {
   const tabs = NETWORK_PAGES
     .filter(({ permission }) => user && hasPermission(user.permissions, permission))
     .map(({ href, label }) => {
-      const { icon: Icon, simulated } = TAB_STYLE[href];
-      return { href, label, simulated, icon: <Icon className="size-4 group-aria-[current=page]/tab:text-identity-accent" aria-hidden /> };
+      const Icon = TAB_ICONS[href];
+      return { href, label, icon: <Icon className="size-4 group-aria-[current=page]/tab:text-identity-accent" aria-hidden /> };
     });
   return <ActiveAnalysisTabs tabs={tabs} />;
 }

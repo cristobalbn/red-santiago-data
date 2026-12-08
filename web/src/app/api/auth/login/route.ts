@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   });
 
   const response = NextResponse.redirect(authorizationUrl);
-  response.cookies.set(OAUTH_COOKIE, await encryptToken({ verifier, state, returnTo }, env().AUTH_SESSION_SECRET, OAUTH_TTL_SECONDS), {
+  response.cookies.set(OAUTH_COOKIE, await encryptToken({ verifier, state, returnTo }, env().AUTH_SESSION_SECRET, OAUTH_TTL_SECONDS, "oauth"), {
     httpOnly: true,
     secure: env().APP_URL.startsWith("https://"),
     sameSite: "lax",

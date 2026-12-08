@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SERVER_ACTIONS } from "@/config/access";
 import * as admin from "@/features/admin/actions";
 import * as explorer from "@/features/explorer/actions";
+import * as mfa from "@/features/mfa/actions";
 
 import { DEFAULT_ROLES, PERMISSIONS, VIEW_PERMISSIONS } from "./permissions";
 
@@ -18,6 +19,9 @@ vi.mock("@/server/integrations/cognito", () => ({
   CognitoUserExistsError: class extends Error {},
   inviteCognitoUser: () => touched("cognito"),
   setCognitoUserEnabled: () => touched("cognito"),
+  associateTotp: () => touched("cognito"),
+  verifyTotp: () => touched("cognito"),
+  preferTotp: () => touched("cognito"),
 }));
 
 const rolePermissions = (name: string) => DEFAULT_ROLES.find((role) => role.name === name)!.permissions;
@@ -35,6 +39,7 @@ const profiles: Record<string, string[] | null> = {
 const modules: Record<string, Record<string, unknown>> = {
   "features/admin/actions.ts": admin,
   "features/explorer/actions.ts": explorer,
+  "features/mfa/actions.ts": mfa,
 };
 
 const cases = Object.entries(SERVER_ACTIONS).flatMap(([file, { permission, names }]) =>

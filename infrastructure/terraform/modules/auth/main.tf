@@ -95,13 +95,15 @@ resource "aws_cognito_user_pool_client" "web" {
   generate_secret                      = true # confidential client: the secret never leaves the server
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["openid", "email", "profile"]
-  supported_identity_providers         = ["COGNITO"]
-  callback_urls                        = var.callback_urls
-  logout_urls                          = var.logout_urls
-  explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH"]
-  prevent_user_existence_errors        = "ENABLED"
-  enable_token_revocation              = true
+  # The user admin scope is requested only when an administrator enrolls TOTP
+  # (decision 031); normal sign-in asks for openid, email and profile.
+  allowed_oauth_scopes          = ["openid", "email", "profile", "aws.cognito.signin.user.admin"]
+  supported_identity_providers  = ["COGNITO"]
+  callback_urls                 = var.callback_urls
+  logout_urls                   = var.logout_urls
+  explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
 
   access_token_validity  = 60
   id_token_validity      = 60

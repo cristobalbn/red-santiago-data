@@ -125,6 +125,10 @@ export type AuditRow = {
   action: string;
   entity: string;
   entityId: string | null;
+  /** Only for what did not complete: which request, how it ended and why. */
+  request: string | null;
+  result: "error" | "partial" | null;
+  reason: string | null;
 };
 
 export async function listAuditLog(limit = 100): Promise<AuditRow[]> {
@@ -137,6 +141,9 @@ export async function listAuditLog(limit = 100): Promise<AuditRow[]> {
       action: auditLogs.action,
       entity: auditLogs.entity,
       entityId: auditLogs.entityId,
+      request: sql<string | null>`${auditLogs.metadata}->>'request'`,
+      result: sql<AuditRow["result"]>`${auditLogs.metadata}->>'result'`,
+      reason: sql<string | null>`${auditLogs.metadata}->>'reason'`,
     })
     .from(auditLogs)
     .leftJoin(users, eq(users.id, auditLogs.userId))

@@ -165,3 +165,10 @@ export function normalizeColor(value: string | null | undefined): string | null 
 export function formatKm(meters: number): string {
   return `${(meters / 1000).toLocaleString("es-CL", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
 }
+
+
+/** Group route codes by their leading letter, with numeric codes grouped as trunk routes. */
+export function routeZone(code: string): string {
+  const letter = /^[A-Z]/i.exec(code)?.[0]?.toUpperCase();
+  return letter ? `Zona ${letter}` : "Troncal";
+}

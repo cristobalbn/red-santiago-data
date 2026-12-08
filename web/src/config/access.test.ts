@@ -43,7 +43,8 @@ describe("every URL declares who may open it", () => {
 
   it("keeps administration for admin:users alone", () => {
     const admin = Object.entries({ ...PAGE_ACCESS, ...HANDLER_ACCESS }).filter(([url]) => url.includes("admin"));
-    expect(admin).toEqual([["/admin", [PERMISSIONS.manageUsers]]]);
+    expect(admin).toEqual([["/admin", [PERMISSIONS.manageUsers]], ["/admin/security", [PERMISSIONS.manageUsers]]]);
+    expect(SERVER_ACTIONS["features/mfa/actions.ts"].permission).toBe(PERMISSIONS.manageUsers);
     expect(SERVER_ACTIONS["features/admin/actions.ts"].permission).toBe(PERMISSIONS.manageUsers);
   });
 

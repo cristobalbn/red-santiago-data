@@ -39,6 +39,14 @@ const jsonResponses = new Map<string, unknown>([
 
 const bucketPath = `/${testEnv.DATA_LAKE_BUCKET}`;
 const address = new URL(awsUrl);
+function athenaAction(method = "", pathname: string) {
+  const match = /^\/query-executions(\/[^/]+)?(\/results|\/stop)?$/.exec(pathname);
+  if (!match) return "";
+  if (!match[1]) return method === "POST" ? "StartQueryExecution" : "";
+  if (match[2] === "/results") return "GetQueryResults";
+  return match[2] === "/stop" ? "StopQueryExecution" : "GetQueryExecution";
+}
+
 createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url ?? "/", awsUrl);
   if (pathname === "/health") {
@@ -68,7 +76,8 @@ createServer(async (req, res) => {
     }
     return;
   }
-  const action = String(req.headers["x-amz-target"] ?? "").split(".").at(-1) ?? "";
+  // Most clients name the operation in x-amz-target; Athena now names it with the method and path.
+  const action = String(req.headers["x-amz-target"] ?? "").split(".").at(-1) || athenaAction(req.method, pathname);
   let response = jsonResponses.get(action);
   if (action === "GetTables") {
     const chunks: Buffer[] = [];

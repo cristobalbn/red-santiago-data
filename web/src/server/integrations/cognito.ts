@@ -5,7 +5,10 @@ import {
   AdminDisableUserCommand,
   AdminEnableUserCommand,
   AdminUserGlobalSignOutCommand,
+  AssociateSoftwareTokenCommand,
   CognitoIdentityProviderClient,
+  SetUserMFAPreferenceCommand,
+  VerifySoftwareTokenCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 
 import { env } from "@/server/env";
@@ -53,4 +56,33 @@ export async function setCognitoUserEnabled(email: string, enabled: boolean): Pr
       await cognito().send(new AdminUserGlobalSignOutCommand(input));
     }
   }
+}
+
+// The next three are authorized by the user's own access token, not by IAM.
+
+/** A new secret. A factor already registered keeps working until this one is verified. */
+export async function associateTotp(accessToken: string): Promise<string> {
+  const { SecretCode } = await cognito().send(new AssociateSoftwareTokenCommand({ AccessToken: accessToken }));
+  if (!SecretCode) throw new Error("Cognito did not return a TOTP secret");
+  return SecretCode;
+}
+
+/** False when the code does not match the secret. */
+export async function verifyTotp(accessToken: string, code: string): Promise<boolean> {
+  try {
+    const { Status } = await cognito().send(new VerifySoftwareTokenCommand({ AccessToken: accessToken, UserCode: code }));
+    return Status === "SUCCESS";
+  } catch (error) {
+    const name = (error as { name?: string }).name;
+    if (name === "CodeMismatchException" || name === "EnableSoftwareTokenMFAException") return false;
+    throw error;
+  }
+}
+
+/** Makes managed login ask for the code at every sign-in. */
+export async function preferTotp(accessToken: string): Promise<void> {
+  await cognito().send(new SetUserMFAPreferenceCommand({
+    AccessToken: accessToken,
+    SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true },
+  }));
 }

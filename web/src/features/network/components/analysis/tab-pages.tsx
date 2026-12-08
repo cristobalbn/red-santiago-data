@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { can } from "@/server/auth/session";
 
-import { operatorMetrics, routeMetrics, routeZone, stopMetrics, weeklyBoardings } from "../../demo";
 import { buildExportUrl, hasActiveFilters, type NetworkFilters } from "../../filters";
 import {
   getNetworkPublicationMeta,
@@ -17,7 +16,6 @@ import {
   listStopsForAnalysis,
 } from "../../server/queries";
 import { PublicationMetaBar } from "../publication-meta";
-import { DemoNotice } from "./demo-notice";
 import { OperatorsAnalysis } from "./operators-analysis";
 import { RoutesAnalysis } from "./routes-analysis";
 import { StopsAnalysis } from "./stops-analysis";
@@ -73,8 +71,7 @@ export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
           exportLabel="Exportar paraderos CSV"
         />
       ) : null}
-      <DemoNotice real="Los paraderos, sus comunas y los recorridos que pasan por ellos" />
-      <StopsAnalysis stops={stopMetrics(stops)} weekly={weeklyBoardings()} filters={filters} />
+      <StopsAnalysis stops={stops} filters={filters} />
     </>
   );
 }
@@ -96,8 +93,7 @@ export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: Network
           exportLabel="Exportar recorridos CSV"
         />
       ) : null}
-      <DemoNotice real="Los recorridos, sus empresas, largos y paraderos" />
-      <RoutesAnalysis routes={routeMetrics(routes)} filters={filters} canOpenRoutes={await can(VIEW_PERMISSIONS.routes)} />
+      <RoutesAnalysis routes={routes.map(({ code, operator, color, meters, stops }) => ({ code, operator, color, meters, stops }))} filters={filters} canOpenRoutes={await can(VIEW_PERMISSIONS.routes)} />
     </>
   );
 }
@@ -119,22 +115,17 @@ export async function OperatorsTab({ filters = EMPTY_FILTERS }: { filters?: Netw
           exportLabel="Exportar operadores CSV"
         />
       ) : null}
-      <DemoNotice real="Las empresas, sus colores, recorridos y kilómetros" />
-      <OperatorsAnalysis operators={operatorMetrics(operators)} />
+      <OperatorsAnalysis operators={operators} />
     </>
   );
 }
 
 export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
-  const [schedules, routes, meta] = await Promise.all([
+  const [schedules, meta] = await Promise.all([
     listScheduleWindows(filters),
-    listNetworkRoutes(VIEW_PERMISSIONS.networkTimes, filters),
     getNetworkPublicationMeta(VIEW_PERMISSIONS.networkTimes),
   ]);
   if (schedules.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/times" />;
-  const zones = [...new Set(routes.map((r) => routeZone(r.code)))].sort((a, b) =>
-    a === "Troncal" ? -1 : b === "Troncal" ? 1 : a.localeCompare(b),
-  );
   return (
     <>
       {meta ? (
@@ -144,8 +135,7 @@ export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
           scope={describeTabScope(filters, "ventanas horarias", schedules.length)}
         />
       ) : null}
-      <DemoNotice real="Los horarios de primera y última salida" />
-      <TimesAnalysis schedules={schedules} zones={zones} />
+      <TimesAnalysis schedules={schedules} />
     </>
   );
 }
@@ -155,11 +145,6 @@ export function TabSkeleton() {
     <div className="flex flex-col gap-3">
       <p role="status" className="sr-only">Cargando análisis de la red…</p>
       <Skeleton className="h-14 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-36 rounded-2xl" />
-        ))}
-      </div>
       <Skeleton className="h-96 rounded-2xl" />
     </div>
   );

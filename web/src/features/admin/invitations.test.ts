@@ -278,7 +278,10 @@ describe.skipIf(!port)("admin invitations with PostgreSQL", () => {
     expect((await invite("admin")).status).toBe("error");
     expect(inviteCognitoUser).not.toHaveBeenCalled();
     expect(await database.select().from(userRoles)).toMatchObject([{ userId: user.id, roleId: viewer.id }]);
-    expect(await database.select().from(auditLogs)).toEqual([]);
+    expect(await database.select().from(auditLogs)).toMatchObject([{
+      action: "admin.request_failed", entity: "invitation", entityId: email,
+      metadata: { request: "invite_user", result: "error", reason: "Ese correo ya tiene una cuenta." },
+    }]);
   });
 
   it("leaves an ambiguous remote result unresolved", async () => {
