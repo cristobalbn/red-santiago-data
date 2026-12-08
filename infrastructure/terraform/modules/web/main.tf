@@ -18,6 +18,17 @@ terraform {
   }
 }
 
+variable "operator_function_arn" {
+  description = "Pipeline operator Lambda (null until the pipeline exists)"
+  type        = string
+  default     = null
+}
+
+variable "operator_function_name" {
+  type    = string
+  default = null
+}
+
 variable "name_prefix" {
   type = string
 }
@@ -171,6 +182,14 @@ data "aws_iam_policy_document" "web" {
     sid       = "Config"
     actions   = ["ssm:GetParametersByPath"]
     resources = ["arn:aws:ssm:${local.region}:${local.account_id}:parameter${var.ssm_prefix}"]
+  }
+  dynamic "statement" {
+    for_each = var.operator_function_arn == null ? [] : [var.operator_function_arn]
+    content {
+      sid       = "PipelineOperator" # loads and quarantine decisions (decision 032)
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
+    }
   }
   statement {
     sid     = "ReadLake"
@@ -348,12 +367,12 @@ resource "aws_lambda_function" "web" {
     security_group_ids = [aws_security_group.lambda.id]
   }
   environment {
-    variables = {
+    variables = merge({
       SSM_PREFIX       = var.ssm_prefix
       RUN_MIGRATIONS   = "true"
       DATA_LAKE_BUCKET = var.data_lake_bucket
       DB_POOL_MAX      = "2"
-    }
+    }, var.operator_function_name == null ? {} : { OPERATOR_FUNCTION_NAME = var.operator_function_name })
   }
   depends_on = [aws_route.private_default, aws_iam_role_policy_attachment.vpc_access]
 }

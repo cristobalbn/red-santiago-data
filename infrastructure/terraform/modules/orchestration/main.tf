@@ -399,7 +399,7 @@ locals {
         Type           = "Task"
         Resource       = "arn:aws:states:::lambda:invoke"
         Parameters     = { FunctionName = var.finalizer_function_arn }
-        ResultSelector = { "done.$" = "$.Payload.done", "changed.$" = "$.Payload.changed", "status.$" = "$.Payload.status" }
+        ResultSelector = { "done.$" = "$.Payload.done", "changed.$" = "$.Payload.changed", "status.$" = "$.Payload.status", "marker.$" = "$.Payload.marker" }
         ResultPath     = "$.run"
         Retry          = local.lambda_retry
         Next           = "IsSweepDone"
@@ -436,6 +436,14 @@ locals {
         ResultPath = null
         Retry      = local.lambda_retry
         Catch      = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "PublishAfterFailure" }]
+        Next       = "MarkBuilt"
+      }
+      MarkBuilt = {
+        Type       = "Task"
+        Resource   = "arn:aws:states:::lambda:invoke"
+        Parameters = { FunctionName = var.finalizer_function_arn, Payload = { "built.$" = "$.run.marker" } }
+        ResultPath = null
+        Retry      = local.lambda_retry
         Next       = "Publish"
       }
       Publish = {

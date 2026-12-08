@@ -64,4 +64,14 @@ describe("pipeline diagnostics", () => {
     for (const secret of ["secret_run", "secret_route", "secret_glue", "secret_dbt"]) expect(text).toContain(secret);
     expect(mocks.requireView).toHaveBeenCalledWith(VIEW_PERMISSIONS.pipelines);
   });
+
+  it("keeps partial runs in the history without using them to date the last full sweep", async () => {
+    mocks.requireView.mockResolvedValue({ permissions: [VIEW_PERMISSIONS.pipelines] });
+    const partial = { ...run, id: "partial", scope: "partial", finishedAt: "2026-12-08T07:21:00Z" };
+    mocks.readRunsSnapshot.mockResolvedValue({ generatedAt: partial.finishedAt, runs: [partial, run] });
+
+    const { runs, phases } = await getPipelineOperations();
+    expect(runs?.map(({ id }) => id)).toEqual(["partial", "sweep"]);
+    expect(phases[0].at).toEqual(new Date(run.finishedAt));
+  });
 });

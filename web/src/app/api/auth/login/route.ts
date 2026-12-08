@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
     code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
     code_challenge_method: "S256",
     state,
+    lang: "es",
   });
 
   const response = NextResponse.redirect(authorizationUrl);

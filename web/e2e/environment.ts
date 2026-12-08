@@ -28,6 +28,8 @@ export const testEnv = {
   AWS_ENDPOINT_URL_GLUE: awsUrl,
   AWS_ENDPOINT_URL_SQS: awsUrl,
   AWS_ENDPOINT_URL_ATHENA: awsUrl,
+  AWS_ENDPOINT_URL_LAMBDA: awsUrl,
+  OPERATOR_FUNCTION_NAME: "fixture-operator",
   AWS_ACCESS_KEY_ID: "fixture",
   AWS_SECRET_ACCESS_KEY: "fixture",
   AWS_SESSION_TOKEN: "",

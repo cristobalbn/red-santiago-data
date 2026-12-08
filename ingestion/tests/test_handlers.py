@@ -93,3 +93,18 @@ def test_plan_only_enqueues_requested_codes(store):
     bodies = [json.loads(e["MessageBody"])["code"] for b in sqs.batches for e in b]
     assert bodies == ["103"]
     assert record["routes_enqueued"] == 1
+
+
+def test_run_is_recorded_even_if_enqueueing_fails(tmp_path):
+    class BrokenQueue:
+        def send_message_batch(self, **_):
+            raise OSError("SQS unavailable")
+
+    class Client:
+        def list_route_codes(self):
+            return ["101"]
+
+    store = LocalStore(tmp_path)
+    with pytest.raises(OSError):
+        plan(Client(), store, BrokenQueue(), "queue", date(2026, 11, 22))
+    assert store.list("ops/pipeline_runs/")

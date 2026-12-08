@@ -5,7 +5,8 @@ Key layout (identical locally and in S3):
     bronze/redcl/recorrido/codsint=<code>/fetched_date=<YYYY-MM-DD>/<code>_<hash>.json.gz
     bronze/redcl/servicios/latest.json.gz
     bronze/redcl/servicios/fetched_date=<YYYY-MM-DD>/servicios_<hash>.json.gz
-    bronze/redcl/_quarantine/<dataset>/fetched_date=<YYYY-MM-DD>/<name>.json.gz
+
+Only the quarantine gate (decision 032) writes here.
 """
 
 from __future__ import annotations
@@ -66,13 +67,3 @@ def write_if_changed(
 def read_latest(store: ObjectStore, dataset_prefix: str) -> Any | None:
     body = store.get(f"{dataset_prefix}/latest.json.gz")
     return None if body is None else json.loads(gzip.decompress(body))
-
-
-def quarantine(store: ObjectStore, dataset: str, name: str, raw: Any, fetched: date) -> str:
-    """Keep payloads that broke the contract, for later inspection."""
-    key = (
-        f"{PREFIX}/_quarantine/{dataset}/fetched_date={fetched.isoformat()}/"
-        f"{_segment(name)}.json.gz"
-    )
-    store.put(key, _gzip(json.dumps(raw, ensure_ascii=False).encode("utf-8")))
-    return key

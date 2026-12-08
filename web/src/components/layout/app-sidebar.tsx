@@ -14,6 +14,7 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -27,7 +28,7 @@ import { isActive } from "@/lib/is-active";
  */
 export type NavLinkGroup = {
   label: string;
-  items: { title: string; section: string; link: string; icon: ReactNode }[];
+  items: { title: string; section: string; link: string; icon: ReactNode; pending?: number }[];
 };
 
 type VisibleNavigation = { groups: readonly NavLinkGroup[] };
@@ -44,28 +45,35 @@ function NavGroups({ groups, pathname }: VisibleNavigation & { pathname: string 
       </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
-          {group.items.map((item) => (
-            <SidebarMenuItem key={item.section}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={pathname !== null && isActive(pathname, item.section)}
-                className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
-                render={
-                  <Link
-                    href={item.link}
-                    prefetch={false}
-                    aria-current={pathname === item.link ? "page" : undefined}
-                    onNavigate={() => {
-                      if (isMobile) setOpenMobile(false);
-                    }}
-                  />
-                }
-              >
-                {item.icon}
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {group.items.map((item) => {
+            const pendingLabel = item.pending === undefined ? undefined
+              : item.pending === 1 ? "1 caso pendiente" : `${item.pending} casos pendientes`;
+            return (
+              <SidebarMenuItem key={item.section}>
+                <SidebarMenuButton
+                  tooltip={pendingLabel ? `${item.title} (${pendingLabel})` : item.title}
+                  isActive={pathname !== null && isActive(pathname, item.section)}
+                  className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
+                  render={
+                    <Link
+                      href={item.link}
+                      prefetch={false}
+                      aria-current={pathname === item.link ? "page" : undefined}
+                      onNavigate={() => {
+                        if (isMobile) setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  {item.icon}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+                {item.pending !== undefined && (
+                  <SidebarMenuBadge aria-label={pendingLabel}>{item.pending}</SidebarMenuBadge>
+                )}
+              </SidebarMenuItem>
+            );
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

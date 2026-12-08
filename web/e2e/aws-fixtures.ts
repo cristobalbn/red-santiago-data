@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 
 import { awsUrl, testEnv } from "./environment";
 import { servingFiles } from "./network-fixtures";
+import { operatorFiles, operatorResponse, resetOperator } from "./operator-fixtures";
 
 const table = {
   Name: "dim_route",
@@ -53,6 +54,19 @@ createServer(async (req, res) => {
     res.end("ok");
     return;
   }
+  if (req.method === "POST" && pathname === "/reset-operator") {
+    resetOperator();
+    res.end("ok");
+    return;
+  }
+  if (req.method === "POST" && pathname === "/2015-03-31/functions/fixture-operator/invocations") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const request = JSON.parse(Buffer.concat(chunks).toString());
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(operatorResponse(request)));
+    return;
+  }
   if ((pathname === bucketPath || pathname === `${bucketPath}/`) && searchParams.get("list-type") === "2") {
     const contents = searchParams.get("prefix") === "ops/data_quality/" ? `<Contents><Key>${qualityKey}</Key></Contents>` : "";
     res.writeHead(200, { "content-type": "application/xml" });
@@ -66,7 +80,7 @@ createServer(async (req, res) => {
       res.end(JSON.stringify(qualityDocument));
       return;
     }
-    const object = servingFiles.get(key);
+    const object = servingFiles.get(key) ?? operatorFiles.get(key);
     if (object) {
       res.writeHead(200, { "content-type": "application/json", "content-encoding": "gzip", etag: '"fixture"' });
       res.end(gzipSync(JSON.stringify(object)));

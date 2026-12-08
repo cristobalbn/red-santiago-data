@@ -19,6 +19,7 @@ export type ServingRun = {
   pipeline: string;
   status: "running" | "succeeded" | "failed" | "aborted";
   trigger: "schedule" | "manual";
+  scope?: "full" | "partial";
   startedAt: string;
   finishedAt: string | null;
   stats: Record<string, unknown>;

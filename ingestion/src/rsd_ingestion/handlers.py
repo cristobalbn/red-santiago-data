@@ -6,9 +6,10 @@ planner (EventBridge Scheduler, daily 04:00 America/Santiago):
     messages are processed strictly one batch at a time).
 
 finalizer (Step Functions, after the sweep):
-    closes finished runs and publishes serving/runs.json for the web
-    (see runs.py). Reports whether the newest run is done and how many
-    routes changed, so the orchestration knows whether to rebuild Silver/Gold.
+    closes finished runs, applies the quarantine gate (publishes clean
+    candidates, holds anomalous ones) and publishes serving/runs.json.
+    Reports whether the newest run is done and how many routes were published,
+    so the orchestration knows whether to rebuild Silver/Gold.
 
 fetcher (SQS FIFO event source):
     processes each message with `process_route`. Route-level failures are
@@ -23,16 +24,25 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from . import bronze
+from .gate.gate import mark_built
 from .redcl import CircuitOpenError, RedClClient
 from .redcl.contracts import validate_route_codes
 from .runs import finalize_runs
 from .storage import ObjectStore, S3Store
-from .sweep import RUNS_PREFIX, SERVICES_PREFIX, RouteResult, RouteStatus, process_route
+from .sweep import (
+    RUNS_PREFIX,
+    SERVICES_PREFIX,
+    RouteResult,
+    RouteStatus,
+    process_route,
+    stage_listing,
+)
 
 SANTIAGO = ZoneInfo("America/Santiago")
 MESSAGE_GROUP = "redcl-sweep"
@@ -59,6 +69,7 @@ def plan(
     fetched: date,
     limit: int | None = None,
     only: list[str] | None = None,
+    trigger: str | None = None,
 ) -> dict:
     """`limit` caps how many routes are enqueued and `only` restricts them to the
     given codes (manual test runs and targeted reprocessing)."""
@@ -69,10 +80,25 @@ def plan(
     previous = bronze.read_latest(store, SERVICES_PREFIX)
     added = sorted(set(codes) - set(previous)) if previous is not None else []
     removed = sorted(set(previous) - set(codes)) if previous is not None else []
-    bronze.write_if_changed(store, SERVICES_PREFIX, "servicios", codes, fetched)
+    listing = stage_listing(store, codes)
 
     wanted = set(only) if only else None
     selected = [c for c in codes if wanted is None or c in wanted][:limit]
+    record = {
+        "run_id": run_id,
+        "pipeline": "redcl_daily_sweep",
+        "status": "enqueued",
+        "started_at": datetime.now(SANTIAGO).isoformat(timespec="seconds"),
+        "fetched_date": day,
+        "routes_listed": len(codes),
+        "routes_enqueued": len(selected),
+        "routes_added": added,
+        "routes_removed": removed,
+        "scope": "full" if wanted is None and limit is None else "partial",
+        "listing": listing,
+        **({"trigger": trigger} if trigger else {}),
+    }
+    store.put(f"{RUNS_PREFIX}/run_date={day}/{run_id}.json", json.dumps(record).encode())
     for start in range(0, len(selected), SQS_BATCH):
         entries = [
             {
@@ -87,18 +113,6 @@ def plan(
         if response.get("Failed"):
             raise RuntimeError(f"failed to enqueue: {response['Failed']}")
 
-    record = {
-        "run_id": run_id,
-        "pipeline": "redcl_daily_sweep",
-        "status": "enqueued",
-        "started_at": datetime.now(SANTIAGO).isoformat(timespec="seconds"),
-        "fetched_date": day,
-        "routes_listed": len(codes),
-        "routes_enqueued": len(selected),
-        "routes_added": added,
-        "routes_removed": removed,
-    }
-    store.put(f"{RUNS_PREFIX}/run_date={day}/{run_id}.json", json.dumps(record).encode())
     return record
 
 
@@ -111,11 +125,11 @@ def fetch_batch(client: RedClClient, store: ObjectStore, records: list[dict]) ->
             if store.get_metadata(abort_key(day, run_id)) is not None:
                 continue
             try:
-                result = process_route(client, store, code, date.fromisoformat(day))
+                result = process_route(client, store, code)
             except CircuitOpenError as error:
                 store.put(abort_key(day, run_id), str(error).encode())
                 result = RouteResult(code, RouteStatus.FETCH_ERROR, f"aborted: {error}")
-            body = json.dumps({"code": code, "status": result.status, "detail": result.detail})
+            body = json.dumps(asdict(result))
             store.put(f"{results_prefix(day, run_id)}/{code}.json", body.encode())
         except Exception:
             failures.append({"itemIdentifier": record["messageId"]})
@@ -151,6 +165,7 @@ def planner_handler(event: dict, context: Any) -> dict:
         santiago_today(),
         limit=event.get("limit"),
         only=event.get("codes"),
+        trigger=event.get("trigger"),
     )
 
 
@@ -161,4 +176,22 @@ def fetcher_handler(event: dict, context: Any) -> dict:
 
 def finalizer_handler(event: dict, context: Any) -> dict:
     store, _ = _aws()
-    return finalize_runs(store)
+    if isinstance(event, dict) and "built" in event:
+        mark_built(store, event["built"])
+        return {}
+    topic = os.environ.get("ALERTS_TOPIC_ARN")
+    return finalize_runs(store, notify=_notifier(topic) if topic else None)
+
+
+def _notifier(topic: str) -> Any:
+    def notify(titles: list[str]) -> None:
+        import boto3  # provided by the Lambda runtime
+
+        lines = "\n".join(f"- {title}" for title in titles[:20])
+        boto3.client("sns").publish(
+            TopicArn=topic,
+            Subject="Red Santiago Data: datos en cuarentena",
+            Message=f"Hay {len(titles)} caso(s) por revisar en la sección Revisión:\n{lines}",
+        )
+
+    return notify

@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  ClipboardCheck,
   Database,
   LayoutDashboard,
   type LucideIcon,
@@ -99,6 +100,13 @@ export const navigation: NavGroup[] = [
         description: "Definiciones, ejecuciones e historial de los pipelines.",
       },
       {
+        title: "Revisión",
+        href: "/quarantine",
+        icon: ClipboardCheck,
+        permission: PERMISSIONS.reviewQuarantine,
+        description: "Revisa los cambios de la red que quedaron en cuarentena.",
+      },
+      {
         title: "Fuentes",
         href: "/sources",
         icon: Database,
@@ -152,7 +160,7 @@ export function landingHref(item: NavItem, hrefs: readonly string[]): string | u
 
 /** Every page that can be granted, as labelled in Administration. */
 export const PAGE_OPTIONS: { code: Permission; title: string }[] = navItems
-  .filter(({ permission }) => permission !== PERMISSIONS.manageUsers)
+  .filter(({ permission }) => permission !== PERMISSIONS.manageUsers && permission !== PERMISSIONS.reviewQuarantine)
   .flatMap((item): { code: Permission; title: string }[] => item.pages
     ? NETWORK_PAGES.map(({ permission, label }) => ({ code: permission, title: `${item.title} · ${label}` }))
     : [{ code: item.permission, title: item.permission === PERMISSIONS.query ? "Explorador SQL" : item.title }]);

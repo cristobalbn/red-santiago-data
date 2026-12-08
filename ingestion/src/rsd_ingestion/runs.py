@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from .gate.gate import apply_gate, unbuilt_marker
 from .storage import ObjectStore
 from .sweep import RUNS_PREFIX
 
@@ -76,21 +78,28 @@ def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) 
 
 
 def _trigger(record: dict) -> str:
+    if record.get("trigger"):
+        return record["trigger"]
     enqueued = record.get("routes_enqueued")
     return "manual" if enqueued is not None and enqueued < record["routes_listed"] else "schedule"
 
 
-def finalize_runs(store: ObjectStore, now: datetime | None = None) -> dict:
+def finalize_runs(
+    store: ObjectStore,
+    now: datetime | None = None,
+    notify: Callable[[list[str]], None] | None = None,
+) -> dict:
     """Close finished runs, publish serving/runs.json and report on the newest run."""
     now = now or datetime.now(UTC)
     runs: list[dict] = []
+    records = []
     for key, _ in store.list(f"{RUNS_PREFIX}/"):
-        if not key.endswith(".json"):
-            continue
-        body = store.get(key)
-        if body is None:
-            continue
-        record = json.loads(body)
+        body = store.get(key) if key.endswith(".json") else None
+        if body is not None:
+            records.append((key, json.loads(body)))
+    notices: list[str] = []
+    # Oldest first: a later run's candidates replace the earlier ones.
+    for key, record in sorted(records, key=lambda entry: entry[1]["started_at"]):
         if record.get("status") not in TERMINAL:
             day = record.get("fetched_date") or record["started_at"][:10]
             objects = store.list(f"{RESULTS_PREFIX}/run_date={day}/run_id={record['run_id']}/")
@@ -104,6 +113,10 @@ def finalize_runs(store: ObjectStore, now: datetime | None = None) -> dict:
                 "error": derived.error,
             }
             if derived.status in TERMINAL:
+                if "fetched_date" in record:
+                    outcome = apply_gate(store, record, results, now)
+                    derived.stats.update(published=outcome.published, held=outcome.held)
+                    notices += outcome.notices
                 # The run ended when its last route result was written.
                 last_write = max((modified for _, modified in objects), default=now)
                 record["finished_at"] = last_write.isoformat(timespec="seconds")
@@ -117,6 +130,8 @@ def finalize_runs(store: ObjectStore, now: datetime | None = None) -> dict:
             "pipeline": r.get("pipeline", "redcl_daily_sweep"),
             "status": r["status"] if r["status"] != "enqueued" else "running",
             "trigger": _trigger(r),
+            "scope": r.get("scope")
+            or ("partial" if r.get("routes_enqueued", 0) < r.get("routes_listed", 0) else "full"),
             "startedAt": r["started_at"],
             "finishedAt": r.get("finished_at"),
             "stats": r.get("stats", {}),
@@ -129,12 +144,16 @@ def finalize_runs(store: ObjectStore, now: datetime | None = None) -> dict:
         json.dumps({"generatedAt": now.isoformat(timespec="seconds"), "runs": serving}).encode(),
     )
 
+    if notices and notify:
+        notify(notices)
+
     latest = serving[0] if serving else None
-    stats = latest["stats"] if latest else {}
     return {
         "runId": latest["id"] if latest else None,
         "status": latest["status"] if latest else None,
         "done": latest is None or latest["status"] in TERMINAL,
-        "changed": stats.get("new", 0) + stats.get("changed", 0),
+        # Anything published and not built yet, by this run or an earlier one.
+        "changed": int(bool(marker := unbuilt_marker(store))),
+        "marker": marker,
         "runs": len(serving),
     }

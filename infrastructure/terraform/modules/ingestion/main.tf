@@ -82,6 +82,14 @@ data "aws_iam_policy_document" "lambda_assume" {
   }
 }
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
+locals {
+  # Created by the monitoring module; built by name to avoid a module cycle.
+  alerts_topic_arn = "arn:aws:sns:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:${var.name_prefix}-alerts"
+}
+
 data "aws_iam_policy_document" "planner" {
   statement {
     sid       = "Logs"
@@ -92,9 +100,14 @@ data "aws_iam_policy_document" "planner" {
     sid     = "LakeReadWrite"
     actions = ["s3:GetObject", "s3:PutObject"]
     resources = [
-      "${var.data_lake_bucket_arn}/bronze/redcl/servicios/*",
       "${var.data_lake_bucket_arn}/ops/pipeline_runs/*",
+      "${var.data_lake_bucket_arn}/ops/quarantine/candidates/_servicios/*",
     ]
+  }
+  statement {
+    sid       = "ReadPublishedList"
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/bronze/redcl/servicios/*"]
   }
   statement {
     sid       = "LakeList" # lets GetObject on a missing key return 404 instead of 403
@@ -118,10 +131,14 @@ data "aws_iam_policy_document" "fetcher" {
     sid     = "LakeReadWrite"
     actions = ["s3:GetObject", "s3:PutObject"]
     resources = [
-      "${var.data_lake_bucket_arn}/bronze/redcl/recorrido/*",
-      "${var.data_lake_bucket_arn}/bronze/redcl/_quarantine/*",
+      "${var.data_lake_bucket_arn}/ops/quarantine/candidates/*",
       "${var.data_lake_bucket_arn}/ops/route_results/*",
     ]
+  }
+  statement {
+    sid       = "ComparePublished" # the gate is the only writer of Bronze
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/bronze/redcl/recorrido/*"]
   }
   statement {
     sid       = "LakeList"
@@ -148,6 +165,33 @@ data "aws_iam_policy_document" "finalizer" {
       "${var.data_lake_bucket_arn}/ops/pipeline_runs/*",
       "${var.data_lake_bucket_arn}/serving/runs.json",
     ]
+  }
+  statement {
+    sid     = "QuarantineGate"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "${var.data_lake_bucket_arn}/bronze/redcl/recorrido/*",
+      "${var.data_lake_bucket_arn}/bronze/redcl/servicios/*",
+      "${var.data_lake_bucket_arn}/ops/quarantine/state.json",
+      "${var.data_lake_bucket_arn}/ops/quarantine/unbuilt",
+      "${var.data_lake_bucket_arn}/serving/quarantine.json",
+      "${var.data_lake_bucket_arn}/serving/quarantine/*",
+    ]
+  }
+  statement {
+    sid       = "ReadCandidates"
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/ops/quarantine/candidates/*"]
+  }
+  statement {
+    sid       = "ClearUnbuiltMark"
+    actions   = ["s3:DeleteObject"]
+    resources = ["${var.data_lake_bucket_arn}/ops/quarantine/unbuilt"]
+  }
+  statement {
+    sid       = "NotifyReview"
+    actions   = ["sns:Publish"]
+    resources = [local.alerts_topic_arn]
   }
   statement {
     sid       = "ReadResults"
@@ -262,8 +306,8 @@ resource "aws_lambda_function" "finalizer" {
   handler          = "rsd_ingestion.handlers.finalizer_handler"
   filename         = var.lambda_zip
   source_code_hash = filebase64sha256(var.lambda_zip)
-  memory_size      = 256
-  timeout          = 120
+  memory_size      = 512
+  timeout          = 300
   logging_config {
     log_format = "Text"
     log_group  = aws_cloudwatch_log_group.finalizer.name
@@ -271,6 +315,7 @@ resource "aws_lambda_function" "finalizer" {
   environment {
     variables = {
       DATA_LAKE_BUCKET = var.data_lake_bucket
+      ALERTS_TOPIC_ARN = local.alerts_topic_arn
     }
   }
 }
@@ -339,6 +384,10 @@ output "planner_function_name" {
 
 output "fetcher_function_name" {
   value = aws_lambda_function.fetcher.function_name
+}
+
+output "planner_function_arn" {
+  value = aws_lambda_function.planner.arn
 }
 
 output "finalizer_function_arn" {

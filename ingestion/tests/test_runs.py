@@ -84,7 +84,14 @@ def test_finalize_closes_runs_and_publishes_serving(store):
         put(store, results_key(rid, code), {"code": code, "status": status})
 
     report = finalize_runs(store, now=NOW)
-    assert report == {"runId": rid, "status": "succeeded", "done": True, "changed": 2, "runs": 1}
+    assert report == {
+        "runId": rid,
+        "status": "succeeded",
+        "done": True,
+        "changed": 0,
+        "marker": "",
+        "runs": 1,
+    }
 
     saved = json.loads(store.get(f"ops/pipeline_runs/run_date=2026-11-22/{rid}.json"))
     assert saved["status"] == "succeeded"

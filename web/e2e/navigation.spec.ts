@@ -26,7 +26,9 @@ for (const { role, explorer, admin } of cases) {
       await expect(transport.getByRole("link", { name: "Análisis de la red" })).toHaveAttribute("aria-current", "page");
       await expect(transport.getByRole("link", { name: "Recorridos" })).toHaveAttribute("href", "/routes");
       await expect(data.getByRole("link", { name: "Explorador" })).toHaveCount(Number(explorer));
-      await expect(operations.getByRole("link")).toHaveText(["Actividad de ingesta", "Pipelines", "Fuentes", "Monitoreo", "Calidad"]);
+      await expect(operations.getByRole("link")).toHaveText([
+        "Actividad de ingesta", "Pipelines", ...(admin ? ["Revisión"] : []), "Fuentes", "Monitoreo", "Calidad",
+      ]);
       await expect(administration).toHaveCount(Number(admin));
       await expect(administration.getByRole("link", { name: "Usuarios y auditoría" })).toHaveCount(Number(admin));
     });

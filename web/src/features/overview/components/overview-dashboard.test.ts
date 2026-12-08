@@ -70,6 +70,20 @@ describe("Overview freshness and coverage", () => {
     expect(renderToStaticMarkup(await OverviewActivity())).toContain("Cambios: 0, errores: null");
   });
 
+  it("does not let a partial run update sweep freshness or coverage", async () => {
+    readRunsSnapshot.mockResolvedValue({
+      generatedAt: publishedAt,
+      runs: [
+        { ...run, id: "partial", scope: "partial", stats: { ...run.stats, routesListed: 1 } },
+        { ...run, startedAt: "2026-10-01T07:00:00Z", finishedAt: "2026-10-01T07:21:00Z" },
+      ],
+    });
+    const html = renderToStaticMarkup(await OverviewDashboard());
+    expect(html).toContain("Datos desactualizados");
+    expect(html).toContain("2026-10-01T07:21:00.000Z");
+    expect(html).toContain(">5</dd>");
+  });
+
   it("distinguishes a missing publication from a published empty history", async () => {
     readRunsSnapshot.mockResolvedValueOnce(null).mockResolvedValueOnce({ generatedAt: publishedAt, runs: [] });
 

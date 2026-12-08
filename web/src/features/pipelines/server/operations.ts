@@ -97,12 +97,13 @@ export const getPipelineOperations = cache(async (): Promise<PipelineOperations>
   const evaluations = gold.status === "fulfilled" ? gold.value : null;
   const runs = history.status === "fulfilled" ? history.value : null;
   const sweeps = runs?.filter((run) => run.pipeline === SWEEP_PIPELINE);
+  const fullSweep = sweeps?.find((run) => run.scope !== "partial");
 
   return {
     canDiagnose,
     runs: runs?.slice(0, 30).map((run) => redactRun(run, canDiagnose)) ?? null,
     phases: buildPhases({
-      run: sweeps ? (sweeps[0] ?? null) : undefined,
+      run: sweeps ? (fullSweep ?? null) : undefined,
       attempts,
       evaluations,
       builtAt: published.status === "fulfilled" ? published.value : undefined,

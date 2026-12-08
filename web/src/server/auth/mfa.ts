@@ -44,6 +44,7 @@ export async function startMfaSignIn(user: CurrentUser): Promise<string> {
     state,
     prompt: "login",
     login_hint: user.email,
+    lang: "es",
   });
   const pending = { verifier, state, returnTo: MFA_PAGE, mfaUserId: user.id, startedAt: Math.floor(Date.now() / 1000) };
   (await cookies()).set(
