@@ -37,7 +37,7 @@ export function PublicationMetaBar({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <p>
             Datos de red.cl. Versión publicada el{" "}
-            <time dateTime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>.
+            <time dateTime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>
           </p>
           {isStale ? <StatusPill tone="caution">Publicación desactualizada</StatusPill> : null}
           <span className="text-muted-foreground">{scope}</span>
