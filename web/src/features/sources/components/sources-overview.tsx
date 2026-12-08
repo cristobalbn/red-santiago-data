@@ -88,7 +88,7 @@ function SourceSection({ overview }: { overview: SourceOverview }) {
           id={`problems-${source.key}`}
           flush={problems.length > 0}
           title="Recorridos con problemas"
-          description={`Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze.${canDiagnose ? "" : " El detalle requiere la vista de Monitoreo."}`}
+          description={"Según la última ingesta. Las respuestas que no cumplen el contrato quedan en cuarentena en Bronze."}
           actions={
             errorCount > 0 ? <StatusPill tone="critical">{formatNumber(errorCount)}</StatusPill> : null
           }

@@ -10,7 +10,7 @@ for (const account of [testAdmin, ...testAccounts.slice(0, 2)]) {
     await context.addCookies([{ name: SESSION_COOKIE, value, url: appUrl, httpOnly: true, sameSite: "Lax" }]);
     await page.goto("/explorer");
     if (account.email === "viewer@example.test") {
-      await expect(page.getByText("Necesitas permiso para consultar datos.")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
       await expect(page.locator("#sql")).toHaveCount(0);
     } else {
       await expect(page.locator("#sql")).toBeVisible();
@@ -19,7 +19,7 @@ for (const account of [testAdmin, ...testAccounts.slice(0, 2)]) {
     if (account.email === testAdmin.email) {
       await expect(page.getByText("Invitar usuario", { exact: true }).first()).toBeVisible();
     } else {
-      await expect(page.getByText("Esta sección es solo para administradores.")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
     }
   });
 }

@@ -5,8 +5,24 @@ import type { NextConfig } from "next";
 // In AWS the variables come from the Lambda environment instead.
 if (process.env.NODE_ENV !== "production") config({ path: "../.env", quiet: true });
 
+// The Content-Security-Policy is set in src/proxy.ts. CloudFront adds none of these.
+const securityHeaders = [
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  // Handled in src/proxy.ts, so that redirect cannot answer without headers or checks.
+  skipTrailingSlashRedirect: true,
+  // next/image is not used: without the optimizer there is one endpoint less.
+  images: { unoptimized: true },
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   output: "standalone",
   cacheComponents: true,
   devIndicators: false,

@@ -1,23 +1,17 @@
 import type { Metadata } from "next";
-import { ShieldAlert } from "lucide-react";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SqlExplorer } from "@/features/explorer/components/sql-explorer";
-import { hasPermission, PERMISSIONS } from "@/server/auth/permissions";
-import { requireUser } from "@/server/auth/session";
+import { PERMISSIONS } from "@/server/auth/permissions";
+import { requireView } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Explorador" };
 
 async function ExplorerGate() {
-  const user = await requireUser();
-  return hasPermission(user.permissions, PERMISSIONS.query) ? (
-    <SqlExplorer />
-  ) : (
-    <EmptyState icon={ShieldAlert} title="Sin acceso" description="Necesitas permiso para consultar datos. Pide acceso a un administrador." />
-  );
+  await requireView(PERMISSIONS.query);
+  return <SqlExplorer />;
 }
 
 export default function ExplorerPage() {

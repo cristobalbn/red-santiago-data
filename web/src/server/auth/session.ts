@@ -6,9 +6,10 @@ import { cache } from "react";
 
 import { env } from "@/server/env";
 
-import { hasPermission, type Permission, type ViewPermission } from "./permissions";
+import { userFromToken } from "./current-user";
+import { hasPermission, type Permission } from "./permissions";
 import { decryptToken, encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS, type SessionData } from "./session-token";
-import { type CurrentUser, loadUser, revokeSessions } from "./users";
+import { type CurrentUser, revokeSessions } from "./users";
 
 export async function createSession(data: SessionData): Promise<void> {
   const token = await encryptToken(data, env().AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
@@ -33,13 +34,15 @@ export async function destroySession(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-/** An active user with a role, fresh permissions and a session not revoked since (once per request). */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await readSession();
-  if (!session) return null;
-  const user = await loadUser(session.userId);
-  return user?.isActive && user.roles.length > 0 && user.sessionVersion === session.sv ? user : null;
-});
+/** The signed-in user, if the session still holds (once per request). */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> =>
+  userFromToken((await cookies()).get(SESSION_COOKIE)?.value));
+
+/** Whether to show something, such as a link to a page, to the current user. */
+export async function can(permission: Permission): Promise<boolean> {
+  const user = await getCurrentUser();
+  return user !== null && hasPermission(user.permissions, permission);
+}
 
 /** For pages: redirects to login when there is no valid session. */
 export async function requireUser(): Promise<CurrentUser> {
@@ -48,8 +51,11 @@ export async function requireUser(): Promise<CurrentUser> {
   return user;
 }
 
-/** Guards page reads, including nested routes and independently streamed components. */
-export async function requireView(permission: ViewPermission | readonly ViewPermission[]): Promise<CurrentUser> {
+/**
+ * Guards page reads, including nested routes and independently streamed components.
+ * The proxy already answers 404 before streaming; this is the second check.
+ */
+export async function requireView(permission: Permission | readonly Permission[]): Promise<CurrentUser> {
   const user = await requireUser();
   const allowed = typeof permission === "string" ? [permission] : permission;
   if (!allowed.some((candidate) => hasPermission(user.permissions, candidate))) notFound();

@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-import { appUrl, awsUrl, testEnv } from "./e2e/environment";
+import { appPort, appUrl, awsUrl, testEnv } from "./e2e/environment";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,7 +23,7 @@ export default defineConfig({
       env: testEnv,
     },
     {
-      command: "npm run start -- --hostname 127.0.0.1 --port 3910",
+      command: `npm run start -- --hostname localhost --port ${appPort}`,
       url: `${appUrl}/api/health`,
       env: testEnv,
     },

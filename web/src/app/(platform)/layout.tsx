@@ -1,27 +1,30 @@
 import { Suspense } from "react";
 
-import { AppSidebar, CurrentSection, SidebarLinks } from "@/components/layout/app-sidebar";
+import { AppSidebar, CurrentSection, type NavLinkGroup, SidebarLinks } from "@/components/layout/app-sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { visibleNavHrefs } from "@/config/navigation";
+import { landingHref, navigation, visibleNavHrefs } from "@/config/navigation";
 import { getCurrentUser } from "@/server/auth/session";
 
-const publicHrefs = visibleNavHrefs([]);
-
-async function getNavigationHrefs() {
+async function getNavigationGroups(): Promise<NavLinkGroup[]> {
   const user = await getCurrentUser();
-  return user ? visibleNavHrefs(user.permissions) : publicHrefs;
+  const hrefs = visibleNavHrefs(user?.permissions ?? []);
+  return navigation.map((group) => ({
+    label: group.label,
+    items: group.items.flatMap((item) => {
+      const link = landingHref(item, hrefs);
+      return link ? [{ title: item.title, section: item.href, link, icon: <item.icon aria-hidden /> }] : [];
+    }),
+  })).filter(({ items }) => items.length > 0);
 }
 
 async function PlatformSidebarLinks() {
-  const hrefs = await getNavigationHrefs();
-  return <SidebarLinks hrefs={hrefs} />;
+  return <SidebarLinks groups={await getNavigationGroups()} />;
 }
 
 async function PlatformCurrentSection() {
-  const hrefs = await getNavigationHrefs();
-  return <CurrentSection hrefs={hrefs} />;
+  return <CurrentSection groups={await getNavigationGroups()} />;
 }
 
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
@@ -36,7 +39,7 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
       </a>
       <AppSidebar
         links={
-          <Suspense fallback={<SidebarLinks hrefs={publicHrefs} />}>
+          <Suspense fallback={<SidebarLinks groups={[]} />}>
             <PlatformSidebarLinks />
           </Suspense>
         }

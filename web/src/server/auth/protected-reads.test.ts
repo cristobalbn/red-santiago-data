@@ -155,8 +155,8 @@ describe("view-scoped read authorization", () => {
 
     getCurrentUser.mockResolvedValueOnce({ permissions: [VIEW_PERMISSIONS.routes] });
     const forbidden = await getNetworkLines();
-    expect(forbidden.status).toBe(403);
-    expect(await forbidden.json()).toEqual({ error: "forbidden" });
+    expect(forbidden.status).toBe(404);
+    expect(await forbidden.json()).toEqual({ error: "not_found" });
     expect(forbidden.headers.get("cache-control")).toContain("no-store");
     expect(readNetworkLines).not.toHaveBeenCalled();
 
@@ -174,8 +174,8 @@ describe("view-scoped read authorization", () => {
 
     getCurrentUser.mockResolvedValueOnce({ permissions: [VIEW_PERMISSIONS.catalog] });
     const forbidden = await call();
-    expect(forbidden.status).toBe(403);
-    expect(await forbidden.json()).toEqual({ error: "forbidden" });
+    expect(forbidden.status).toBe(404);
+    expect(await forbidden.json()).toEqual({ error: "not_found" });
     expect(readNetworkStops).not.toHaveBeenCalled();
 
     for (const permission of [VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes]) {

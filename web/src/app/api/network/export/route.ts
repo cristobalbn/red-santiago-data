@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { z } from "zod";
 
+import { DEFAULT_EXPORT_DATASET, EXPORT_PERMISSIONS } from "@/config/access";
 import {
   buildComunaComparisonRows,
   buildComunaProfile,
@@ -16,7 +17,7 @@ import {
 } from "@/features/network/filters";
 import { readConfirmedNetworkSnapshot } from "@/features/network/server/queries";
 import { toCsv } from "@/lib/csv-export";
-import { hasPermission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { hasPermission } from "@/server/auth/permissions";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { auditLogs } from "@/server/db/schema";
@@ -27,19 +28,8 @@ const NO_CACHE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
 } as const;
 
-/** Each dataset needs the permission of the page it is exported from. */
-const DATASET_PERMISSION = {
-  overview: VIEW_PERMISSIONS.network,
-  compare: VIEW_PERMISSIONS.networkCompare,
-  stops: VIEW_PERMISSIONS.networkStops,
-  routes: VIEW_PERMISSIONS.networkRoutes,
-  operators: VIEW_PERMISSIONS.networkOperators,
-  /** The route finder, /routes. */
-  finder: VIEW_PERMISSIONS.routes,
-} as const;
-
 const querySchema = z.object({
-  dataset: z.enum(["overview", "routes", "finder", "stops", "operators", "compare"]).default("routes"),
+  dataset: z.enum(["overview", "routes", "finder", "stops", "operators", "compare"]).default(DEFAULT_EXPORT_DATASET),
   q: z.string().trim().max(120).optional(),
   mode: z.enum(["operators", "comunas"]).optional(),
   a: z.string().trim().max(120).optional(),
@@ -67,8 +57,9 @@ export async function GET(request: Request) {
     return Response.json({ error: "invalid_parameters" }, { status: 400, headers: NO_CACHE_HEADERS });
   }
 
-  if (!hasPermission(user.permissions, DATASET_PERMISSION[parsed.data.dataset])) {
-    return Response.json({ error: "forbidden" }, { status: 403, headers: NO_CACHE_HEADERS });
+  // 404, not 403: a denied export looks like one that does not exist.
+  if (!hasPermission(user.permissions, EXPORT_PERMISSIONS[parsed.data.dataset])) {
+    return Response.json({ error: "not_found" }, { status: 404, headers: NO_CACHE_HEADERS });
   }
 
   const snapshot = await readConfirmedNetworkSnapshot();

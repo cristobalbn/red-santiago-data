@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { can } from "@/server/auth/session";
 
 import { operatorMetrics, routeMetrics, routeZone, stopMetrics, weeklyBoardings } from "../../demo";
 import { buildExportUrl, hasActiveFilters, type NetworkFilters } from "../../filters";
@@ -96,7 +97,7 @@ export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: Network
         />
       ) : null}
       <DemoNotice real="Los recorridos, sus empresas, largos y paraderos" />
-      <RoutesAnalysis routes={routeMetrics(routes)} filters={filters} />
+      <RoutesAnalysis routes={routeMetrics(routes)} filters={filters} canOpenRoutes={await can(VIEW_PERMISSIONS.routes)} />
     </>
   );
 }
@@ -151,7 +152,8 @@ export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
 
 export function TabSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
+      <p role="status" className="sr-only">Cargando análisis de la red…</p>
       <Skeleton className="h-14 rounded-2xl" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (

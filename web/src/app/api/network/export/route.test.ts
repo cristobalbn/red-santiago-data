@@ -92,17 +92,17 @@ describe("GET /api/network/export", () => {
     const others = Object.values(VIEW_PERMISSIONS).filter((code) => code !== permission);
 
     getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: others });
-    expect((await GET(request())).status).toBe(403);
+    expect((await GET(request())).status).toBe(404);
     expect(readConfirmedNetworkSnapshot).not.toHaveBeenCalled();
 
     getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [permission] });
     expect((await GET(request())).status).toBe(200);
   });
 
-  it("denies users without network:view (even with routes:view) with 403 and no-store", async () => {
+  it("denies users without network:view (even with routes:view) with 404 and no-store", async () => {
     getCurrentUser.mockResolvedValueOnce({ id: "u1", permissions: [VIEW_PERMISSIONS.routes] });
     const response = await GET(new Request("http://localhost/api/network/export?dataset=routes"));
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(readConfirmedNetworkSnapshot).not.toHaveBeenCalled();
     expect(insertValues).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
@@ -175,6 +175,24 @@ describe.skipIf(!port)("admin invitations with PostgreSQL", () => {
     expect(results.map((result) => result.status).sort()).toEqual(["error", "ok"]);
     expect(inviteCognitoUser).toHaveBeenCalledOnce();
     expect(await grantedRoles()).toHaveLength(1);
+  });
+
+  it("does not invite an account that appears after the first check", async () => {
+    let pending!: ReturnType<typeof invite>;
+    await database.transaction(async (tx) => {
+      // Holds the invitation between its first check and its insert.
+      await tx.select().from(roles).where(eq(roles.name, "viewer")).for("update");
+      pending = invite("viewer");
+      await vi.waitFor(async () => {
+        const { rows } = await database.execute(sql`select 1 from pg_stat_activity where wait_event_type = 'Lock'`);
+        expect(rows.length).toBeGreaterThan(0);
+      });
+      await database.insert(users).values({ cognitoSub: sub, email: "invitee@example.test" });
+    });
+
+    expect((await pending).status).toBe("error");
+    expect(inviteCognitoUser).not.toHaveBeenCalled();
+    expect(await database.select().from(invitations)).toEqual([]);
   });
 
   it("grants one role once when retries run at the same time", async () => {

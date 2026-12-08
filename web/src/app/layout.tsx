@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Red Santiago Data", template: "%s · Red Santiago Data" },
   description: "Plataforma de datos sobre la red de buses de Santiago.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -11,6 +11,10 @@ import { formatNumber } from "@/lib/format";
 
 import { DIRECTION_LABEL, formatKm } from "../domain";
 import { buildExportUrl, hasActiveFilters, type NetworkFilters } from "../filters";
+import { MaybeLink } from "@/components/maybe-link";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { can } from "@/server/auth/session";
+
 import { getNetworkOverview } from "../server/queries";
 import { ComunaChart, LengthHistogram, OperatorChart, ServiceHoursChart } from "./network-charts";
 import { NetworkMap } from "./network-map";
@@ -59,7 +63,7 @@ function describeScope(overview: NonNullable<Awaited<ReturnType<typeof getNetwor
 }
 
 export async function NetworkOverview({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
-  const overview = await getNetworkOverview(filters);
+  const [overview, canOpenRoutes] = await Promise.all([getNetworkOverview(filters), can(VIEW_PERMISSIONS.routes)]);
   if (!overview) {
     return (
       <EmptyState
@@ -136,6 +140,7 @@ export async function NetworkOverview({ filters = EMPTY_FILTERS }: { filters?: N
           <NetworkMap
             key={`${overview.filters.operator ?? ""}|${overview.filters.comuna ?? ""}`}
             points={stopPoints}
+            canOpenRoutes={canOpenRoutes}
           />
         ) : (
           <p className="px-5 pb-5 text-sm text-board-muted">
@@ -226,10 +231,10 @@ export async function NetworkOverview({ filters = EMPTY_FILTERS }: { filters?: N
               {overview.longest.map((route) => (
                 <TableRow key={`${route.code}-${route.direction}`} className="group/row">
                   <TableCell>
-                    <Link href={`/routes/${encodeURIComponent(route.code)}`} className="inline-flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
+                    <MaybeLink enabled={canOpenRoutes} href={`/routes/${encodeURIComponent(route.code)}`} className="inline-flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
                       <RouteSign code={route.code} color={route.color} size="sm" />
                       <span className="text-xs text-muted-foreground">{DIRECTION_LABEL[route.direction] ?? route.direction}</span>
-                    </Link>
+                    </MaybeLink>
                   </TableCell>
                   <TableCell className="whitespace-normal">{route.destination ?? "—"}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{formatKm(route.meters)}</TableCell>
@@ -245,7 +250,8 @@ export async function NetworkOverview({ filters = EMPTY_FILTERS }: { filters?: N
 
 export function NetworkOverviewSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
+      <p role="status" className="sr-only">Cargando resumen de la red…</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-36 rounded-2xl" />

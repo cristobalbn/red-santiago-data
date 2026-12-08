@@ -9,6 +9,8 @@ import { PublicationMetaBar } from "@/features/network/components/publication-me
 import type { CompareMode } from "@/features/network/compare";
 import { buildExportUrl, parseNetworkFilters } from "@/features/network/filters";
 import { getNetworkComparison } from "@/features/network/server/queries";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { can } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Comparar · Análisis de la red" };
 
@@ -61,7 +63,7 @@ async function ComparisonTab({
         exportHref={exportHref}
         exportLabel="Exportar comparación CSV"
       />
-      <NetworkComparisonView data={data} />
+      <NetworkComparisonView data={data} canOpenRoutes={await can(VIEW_PERMISSIONS.routes)} />
     </>
   );
 }

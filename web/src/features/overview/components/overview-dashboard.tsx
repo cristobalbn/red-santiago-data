@@ -1,3 +1,5 @@
+import { IfAllowed } from "@/components/if-allowed";
+import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { AlertTriangle, ArrowUpRight, Clock3, GitCompareArrows, Route } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -44,12 +46,14 @@ export function OverviewIntro({ activity }: { activity: ReactNode }) {
         <p className="max-w-[38ch] text-base leading-relaxed text-muted-foreground">
           Revisa los cambios de la red y los resultados de cada barrido.
         </p>
-        <Link
-          href="/pipelines"
-          className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-4.5 motion-reduce:transition-none")}
-        >
-          Ver ejecuciones <ArrowUpRight data-icon="inline-end" aria-hidden />
-        </Link>
+        <IfAllowed permission={VIEW_PERMISSIONS.pipelines}>
+          <Link
+            href="/pipelines"
+            className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-4.5 motion-reduce:transition-none")}
+          >
+            Ver ejecuciones <ArrowUpRight data-icon="inline-end" aria-hidden />
+          </Link>
+        </IfAllowed>
       </div>
       <section
         aria-labelledby="run-activity-title"
@@ -59,12 +63,14 @@ export function OverviewIntro({ activity }: { activity: ReactNode }) {
           <h2 id="run-activity-title" className="text-base font-medium tracking-tight">
             Actividad por barrido
           </h2>
-          <Link
-            href="/monitoring"
-            className="flex items-center gap-1 rounded-sm text-xs text-activity-muted hover:text-activity-foreground focus-visible:outline-2 focus-visible:outline-activity-changes"
-          >
-            Monitoreo <ArrowUpRight className="size-3.5" aria-hidden />
-          </Link>
+          <IfAllowed permission={VIEW_PERMISSIONS.monitoring}>
+            <Link
+              href="/monitoring"
+              className="flex items-center gap-1 rounded-sm text-xs text-activity-muted hover:text-activity-foreground focus-visible:outline-2 focus-visible:outline-activity-changes"
+            >
+              Monitoreo <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </IfAllowed>
         </div>
         {activity}
       </section>
@@ -109,9 +115,11 @@ function LatestRun({ run }: { run: RunRow | undefined }) {
           </div>
         </div>
       ) : (
-        <Link className="w-fit rounded-sm text-sm font-medium underline underline-offset-4" href="/pipelines">
-          Ir a Pipelines
-        </Link>
+        <IfAllowed permission={VIEW_PERMISSIONS.pipelines}>
+          <Link className="w-fit rounded-sm text-sm font-medium underline underline-offset-4" href="/pipelines">
+            Ir a Pipelines
+          </Link>
+        </IfAllowed>
       )}
     </Panel>
   );
@@ -123,12 +131,14 @@ function RecentActivity({ runs }: { runs: RunRow[] }) {
       id="recent-activity-title"
       title="Ejecuciones recientes"
       actions={
-        <Link
-          href="/pipelines"
-          className="flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          Ver todas <ArrowUpRight className="size-3.5" aria-hidden />
-        </Link>
+        <IfAllowed permission={VIEW_PERMISSIONS.pipelines}>
+          <Link
+            href="/pipelines"
+            className="flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            Ver todas <ArrowUpRight className="size-3.5" aria-hidden />
+          </Link>
+        </IfAllowed>
       }
     >
       {runs.length > 0 ? (

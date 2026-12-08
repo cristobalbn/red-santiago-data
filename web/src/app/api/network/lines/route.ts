@@ -12,7 +12,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401, headers });
   if (!hasPermission(user.permissions, VIEW_PERMISSIONS.network)) {
-    return Response.json({ error: "forbidden" }, { status: 403, headers });
+    return Response.json({ error: "not_found" }, { status: 404, headers });
   }
   return Response.json(await readNetworkLines(), { headers });
 }

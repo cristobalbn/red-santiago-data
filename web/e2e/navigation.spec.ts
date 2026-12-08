@@ -36,14 +36,14 @@ for (const { role, explorer, admin } of cases) {
 test.describe("direct access for a viewer", () => {
   test.use({ userRole: "viewer" });
 
-  test("still enforces the server checks", async ({ page }) => {
-    await page.goto("/admin");
-    await expect(page.getByText("Sin acceso", { exact: true })).toBeVisible();
-    await expect(page.getByRole("banner").getByText("Usuarios y auditoría")).toHaveCount(0);
-
-    await page.goto("/explorer");
-    await expect(page.getByText("Necesitas permiso para consultar datos.")).toBeVisible();
-    await expect(page.locator("#sql")).toHaveCount(0);
-    await expect(page.getByRole("banner").getByText("Explorador")).toHaveCount(0);
+  test("answers a plain 404 for administration and the explorer", async ({ page }) => {
+    for (const path of ["/admin", "/explorer"]) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveTitle("Página no encontrada · Red Santiago Data");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
+      await expect(page.getByText(/Administración|Explorador|Usuarios/)).toHaveCount(0);
+      await expect(page.locator("#sql")).toHaveCount(0);
+    }
   });
 });

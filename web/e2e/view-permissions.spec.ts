@@ -85,9 +85,7 @@ test("scopes menu, home redirect, HTML/RSC streams and APIs to granted view perm
 
     // Network-wide lines API is forbidden without network:view.
     const linesForbidden = await context.request.get("/api/network/lines");
-    expect(linesForbidden.status()).toBe(403);
-    expect(await linesForbidden.json()).toEqual({ error: "forbidden" });
-    expect(linesForbidden.headers()["cache-control"]).toContain("no-store");
+    expect(linesForbidden.status()).toBe(404);
 
     // Direct HTML and RSC requests to ungranted views withhold data on the server.
     const deniedViews = [
@@ -101,9 +99,9 @@ test("scopes menu, home redirect, HTML/RSC streams and APIs to granted view perm
     ];
     for (const rsc of [false, true]) {
       for (const { path, secret } of deniedViews) {
-        const { body } = await getStream(context, path, rsc);
+        const { response, body } = await getStream(context, path, rsc);
+        expect(response.status(), `${path} (rsc=${rsc}) must be a 404`).toBe(404);
         expect(body.includes(secret), `${path} (rsc=${rsc}) must withhold ${secret}`).toBe(false);
-        expect(body.includes("NEXT_HTTP_ERROR_FALLBACK;404"), `${path} (rsc=${rsc}) must signal 404`).toBe(true);
       }
     }
 
@@ -121,13 +119,12 @@ test("scopes menu, home redirect, HTML/RSC streams and APIs to granted view perm
       .where(eq(roles.id, scopedRole.id));
 
     const stopRevoked = await context.request.get("/api/network/stops/PB20");
-    expect(stopRevoked.status()).toBe(403);
-    expect(await stopRevoked.json()).toEqual({ error: "forbidden" });
+    expect(stopRevoked.status()).toBe(404);
 
     for (const rsc of [false, true]) {
-      const { body } = await getStream(context, "/catalog", rsc);
+      const { response, body } = await getStream(context, "/catalog", rsc);
       expect(body.includes("catalog_fixture_dataset_description")).toBe(false);
-      expect(body.includes("NEXT_HTTP_ERROR_FALLBACK;404")).toBe(true);
+      expect(response.status()).toBe(404);
     }
 
     await page.goto("/");

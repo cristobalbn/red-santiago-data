@@ -1,7 +1,9 @@
 "use client";
 
 import type { EChartsCoreOption, ECharts } from "echarts/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
 
 import { CHART_FONT } from "./theme";
 
@@ -33,6 +35,7 @@ export function EChart({ option, className, ariaLabel, onSelect, onSelectItem }:
   const latest = useRef(option);
   const select = useRef(onSelect);
   const selectItem = useRef(onSelectItem);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     select.current = onSelect;
@@ -40,23 +43,37 @@ export function EChart({ option, className, ariaLabel, onSelect, onSelectItem }:
   }, [onSelect, onSelectItem]);
 
   useEffect(() => {
+    const container = ref.current;
+    if (!container) return;
     let disposed = false;
-    let observer: ResizeObserver | undefined;
-    import("./echarts-setup").then(({ echarts }) => {
-      if (disposed || !ref.current) return;
-      const instance = echarts.init(ref.current, null, { renderer: "canvas" });
-      chart.current = instance;
-      instance.on("click", (params) => {
-        if (typeof params.dataIndex === "number") select.current?.(params.dataIndex);
-        selectItem.current?.(params.data);
+    let resize: ResizeObserver | undefined;
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      visibility.disconnect();
+      import("./echarts-setup").then(({ echarts }) => {
+        if (disposed) return;
+        const instance = echarts.init(container, null, { renderer: "canvas" });
+        chart.current = instance;
+        instance.on("click", (params) => {
+          if (typeof params.dataIndex === "number") select.current?.(params.dataIndex);
+          selectItem.current?.(params.data);
+        });
+        instance.setOption(withDefaults(latest.current), { notMerge: true });
+        resize = new ResizeObserver(() => instance.resize());
+        resize.observe(container);
+        setStatus("ready");
+      }).catch(() => {
+        if (disposed) return;
+        chart.current?.dispose();
+        chart.current = null;
+        setStatus("error");
       });
-      instance.setOption(withDefaults(latest.current), { notMerge: true });
-      observer = new ResizeObserver(() => instance.resize());
-      observer.observe(ref.current);
-    });
+    }, { rootMargin: "120px 0px" });
+    visibility.observe(container);
     return () => {
       disposed = true;
-      observer?.disconnect();
+      visibility.disconnect();
+      resize?.disconnect();
       chart.current?.dispose();
       chart.current = null;
     };
@@ -67,5 +84,14 @@ export function EChart({ option, className, ariaLabel, onSelect, onSelectItem }:
     chart.current?.setOption(withDefaults(option), { notMerge: true });
   }, [option]);
 
-  return <div ref={ref} role="img" aria-label={ariaLabel} className={className} />;
+  return (
+    <div className={cn("relative", className)}>
+      <div ref={ref} role="img" aria-label={ariaLabel} className="size-full" />
+      {status !== "ready" && (
+        <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-sm text-muted-foreground">
+          {status === "loading" ? "Cargando gráfico…" : "No se pudo cargar el gráfico. Recarga la página para reintentar."}
+        </p>
+      )}
+    </div>
+  );
 }

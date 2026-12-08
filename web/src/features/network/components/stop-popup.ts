@@ -4,7 +4,7 @@ import type { StopDetail } from "../server/queries";
  * Builds the DOM content of a map popup for one stop. Text is set with
  * textContent (never innerHTML), so names coming from the source are inert.
  */
-export async function stopPopup(code: string, currentRoute?: string): Promise<HTMLElement> {
+export async function stopPopup(code: string, { currentRoute, linkRoutes }: { currentRoute?: string; linkRoutes: boolean }): Promise<HTMLElement> {
   const root = document.createElement("div");
   root.className = "grid gap-2 text-sm";
 
@@ -49,8 +49,8 @@ export async function stopPopup(code: string, currentRoute?: string): Promise<HT
   list.className = "flex max-h-36 flex-wrap gap-1 overflow-auto";
   root.append(list);
   for (const route of routes) {
-    const link = document.createElement("a");
-    link.href = `/routes/${encodeURIComponent(route.code)}`;
+    const link = document.createElement(linkRoutes ? "a" : "span");
+    if (link instanceof HTMLAnchorElement) link.href = `/routes/${encodeURIComponent(route.code)}`;
     link.textContent = route.code;
     link.setAttribute("aria-label", `Recorrido ${route.code}`);
     link.title = stop.routes

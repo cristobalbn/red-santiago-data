@@ -19,21 +19,23 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isActive, landingHref, navItems, navigation } from "@/config/navigation";
+import { isActive } from "@/lib/is-active";
 
-type VisibleNavigation = { hrefs: readonly string[] };
+/**
+ * Built on the server with the granted sections only: importing the navigation
+ * config here would ship every page name to every browser.
+ */
+export type NavLinkGroup = {
+  label: string;
+  items: { title: string; section: string; link: string; icon: ReactNode }[];
+};
+
+type VisibleNavigation = { groups: readonly NavLinkGroup[] };
 
 /** Navigation groups; `pathname` is null while the URL is not yet known (prerender). */
-function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string | null }) {
+function NavGroups({ groups, pathname }: VisibleNavigation & { pathname: string | null }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const groupId = useId();
-  const groups = navigation.map((group) => ({
-    ...group,
-    items: group.items.flatMap((item) => {
-      const link = landingHref(item, hrefs);
-      return link ? [{ ...item, link }] : [];
-    }),
-  })).filter(({ items }) => items.length > 0);
 
   return groups.map((group, index) => (
     <SidebarGroup key={group.label} className="py-2.5" role="group" aria-labelledby={`${groupId}-${index}`}>
@@ -43,14 +45,15 @@ function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string |
       <SidebarGroupContent>
         <SidebarMenu className="gap-1">
           {group.items.map((item) => (
-            <SidebarMenuItem key={item.href}>
+            <SidebarMenuItem key={item.section}>
               <SidebarMenuButton
                 tooltip={item.title}
-                isActive={pathname !== null && isActive(pathname, item.href)}
+                isActive={pathname !== null && isActive(pathname, item.section)}
                 className="relative h-8 text-[0.875rem] data-active:bg-sidebar-accent data-active:font-semibold data-active:shadow-surface data-active:[&_svg]:text-identity-accent data-active:before:absolute data-active:before:inset-y-2.5 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-identity-accent group-data-[collapsible=icon]:before:hidden motion-safe:transition-colors motion-reduce:transition-none"
                 render={
                   <Link
                     href={item.link}
+                    prefetch={false}
                     aria-current={pathname === item.link ? "page" : undefined}
                     onNavigate={() => {
                       if (isMobile) setOpenMobile(false);
@@ -58,7 +61,7 @@ function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string |
                   />
                 }
               >
-                <item.icon aria-hidden />
+                {item.icon}
                 <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -69,25 +72,25 @@ function NavGroups({ hrefs, pathname }: VisibleNavigation & { pathname: string |
   ));
 }
 
-function ActiveNavGroups({ hrefs }: VisibleNavigation) {
-  return <NavGroups hrefs={hrefs} pathname={usePathname()} />;
+function ActiveNavGroups({ groups }: VisibleNavigation) {
+  return <NavGroups groups={groups} pathname={usePathname()} />;
 }
 
-export function SidebarLinks({ hrefs }: VisibleNavigation) {
+export function SidebarLinks({ groups }: VisibleNavigation) {
   return (
-    <Suspense fallback={<NavGroups hrefs={hrefs} pathname={null} />}>
-      <ActiveNavGroups hrefs={hrefs} />
+    <Suspense fallback={<NavGroups groups={groups} pathname={null} />}>
+      <ActiveNavGroups groups={groups} />
     </Suspense>
   );
 }
 
-export function CurrentSection({ hrefs }: VisibleNavigation) {
+export function CurrentSection({ groups }: VisibleNavigation) {
   const pathname = usePathname();
-  const section = navItems.find((item) => landingHref(item, hrefs) && isActive(pathname, item.href));
+  const section = groups.flatMap((group) => group.items).find((item) => isActive(pathname, item.section));
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Link href="/" className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
+      <Link href="/" prefetch={false} className="shrink-0 rounded-sm font-semibold text-foreground md:hidden">
         Red Santiago Data
       </Link>
       {section ? (
@@ -110,7 +113,7 @@ export function AppSidebar({ links, footer }: { links: ReactNode; footer?: React
               size="lg"
               className="group-data-[collapsible=icon]:h-12!"
               tooltip="Red Santiago Data"
-              render={<Link href="/" aria-label="Red Santiago Data" />}
+              render={<Link href="/" prefetch={false} aria-label="Red Santiago Data" />}
             >
               <div className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                 <BusFront className="size-[1.125rem]" aria-hidden />

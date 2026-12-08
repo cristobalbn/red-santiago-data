@@ -15,7 +15,7 @@ const secretData = "catalog_fixture_dataset_description";
 async function reads(request: APIRequestContext, cookie: string) {
   const headers = { cookie: `${SESSION_COOKIE}=${cookie}` };
   const api = await request.get("/api/network/lines", { headers, maxRedirects: 0 });
-  const html = await request.get("/catalog", { headers });
+  const html = await request.get("/catalog", { headers, maxRedirects: 0 });
   // Next may first redirect an RSC request to the same path with a cache-busting parameter.
   // Followed by hand: an automatic redirect would drop the manual cookie header.
   const options = { headers: { ...headers, RSC: "1" }, maxRedirects: 0 };
@@ -28,7 +28,8 @@ async function reads(request: APIRequestContext, cookie: string) {
 }
 
 const allowed = { api: 200, html: true, rsc: true };
-const denied = { api: 401, html: false, rsc: false };
+// Sent to sign in before anything is read.
+const denied = { api: 307, html: false, rsc: false };
 
 test("una cookie copiada deja de servir al cerrar sesión en HTML, RSC y API", async ({ playwright }) => {
   const pool = new Pool({ connectionString: testEnv.DATABASE_URL });

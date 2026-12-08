@@ -1,11 +1,13 @@
 import "server-only";
 
+import { cache } from "react";
 import { z } from "zod";
 
 import { NETWORK_PAGES } from "@/config/navigation";
 import { VIEW_PERMISSIONS, type ViewPermission } from "@/server/auth/permissions";
 import { requireView } from "@/server/auth/session";
 import {
+  readNetworkChangesDocument,
   readNetworkMeta,
   readNetworkRoutes,
   readNetworkRoutesDocument,
@@ -77,10 +79,11 @@ export type ConfirmedNetworkSnapshot = {
 };
 
 const publicationDate = z.iso.datetime({ offset: true });
+const observationDate = z.iso.date();
 const publicationMaxAgeMs = 48 * 60 * 60 * 1000;
 const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
 
-export async function readConfirmedNetworkSnapshot(): Promise<ConfirmedNetworkSnapshot | null> {
+export const readConfirmedNetworkSnapshot = cache(async (): Promise<ConfirmedNetworkSnapshot | null> => {
   const [metaResult, routesResult, stopsResult, schedulesResult] = await Promise.allSettled([
     readNetworkMeta(),
     readNetworkRoutesDocument(),
@@ -109,7 +112,7 @@ export async function readConfirmedNetworkSnapshot(): Promise<ConfirmedNetworkSn
     stops,
     schedules,
   };
-}
+});
 
 function operatorsOf(routes: ServingRoute[]) {
   const byName = new Map<string, { name: string; color: string | null; routes: number; meters: number }>();
@@ -172,6 +175,27 @@ export async function getNetworkPublicationMeta(
     hasStopsData: snapshot.stops !== null,
     hasSchedulesData: snapshot.schedules !== null,
   };
+}
+
+/** Count the published version events by observation month, without filling gaps. */
+export async function getNetworkTrends() {
+  await requireView(VIEW_PERMISSIONS.network);
+  const [snapshot, history] = await Promise.all([
+    readConfirmedNetworkSnapshot(),
+    readNetworkChangesDocument().catch(() => null),
+  ]);
+  if (!snapshot || !history || !Array.isArray(history.changes) || Date.parse(history.builtAt) !== snapshot.publishedAt.getTime()) return null;
+
+  const months = new Map<string, { month: string; first: number; changed: number }>();
+  for (const { date, type } of history.changes) {
+    if (!observationDate.safeParse(date).success || (type !== "new" && type !== "changed")) continue;
+    const month = date.slice(0, 7);
+    const counts = months.get(month) ?? { month, first: 0, changed: 0 };
+    if (type === "new") counts.first++;
+    else counts.changed++;
+    months.set(month, counts);
+  }
+  return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
 export async function getNetworkOverview(filters: NetworkFilters = EMPTY_FILTERS): Promise<NetworkOverview | null> {
