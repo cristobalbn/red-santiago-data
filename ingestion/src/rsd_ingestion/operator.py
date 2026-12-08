@@ -14,6 +14,7 @@ import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
+from zoneinfo import ZoneInfo
 
 from . import bronze
 from .gate.gate import SERVICES_PREFIX, DecisionError, decide
@@ -25,6 +26,7 @@ LOCK_KEY = "ops/loads/lock"
 LOCK_TTL = timedelta(minutes=5)
 FULL_COOLDOWN = timedelta(hours=12)
 MAX_CODES = 20
+SANTIAGO = ZoneInfo("America/Santiago")
 LOADS_LIMIT = 50
 _CODE = re.compile(r"[A-Za-z0-9]{1,8}")
 
@@ -98,10 +100,10 @@ def _load(store: ObjectStore, pipeline: Pipeline, event: dict, now: datetime) ->
     actor = _text(event, "actor", 1, 320, "Falta quién pide la carga.")
     codes = _codes(store, event.get("codes")) if kind == "routes" else []
     if kind == "full" and (allowed := next_full_at(store, now)):
-        since = allowed.isoformat(timespec="minutes")
+        since = allowed.astimezone(SANTIAGO).strftime("%d-%m a las %H:%M")
         raise Refused(
             "cooldown",
-            f"La próxima recarga completa se permite desde {since}.",
+            f"La próxima recarga completa se permite desde el {since} (hora de Santiago).",
         )
 
     run_id = None
