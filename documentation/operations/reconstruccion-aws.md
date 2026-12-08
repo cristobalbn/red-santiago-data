@@ -1,8 +1,8 @@
 # Reconstrucción en AWS desde cero
 
-Verificado el 2026-12-07 (solo lectura): en `us-east-2` no quedan recursos `rsd`, ni bucket de estado, data lake, RDS, snapshots, Cognito, Lambdas ni colas. **Los datos no se recuperan desde la cuenta.** El resto sale de leer el repo: este plan no se ha ejecutado. Operar solo sobre recursos de este proyecto; no importar, modificar ni borrar nada más.
+**Hoy (2026-12-08) no hace falta reconstruir:** la infraestructura existe y está apagada. Basta `make dev-up` y, al terminar, `make dev-down`.
 
-**Actualización 2026-12-08:** el plan se ejecutó y la infraestructura quedó creada y apagada (resultados en [el plan del panel](../plan-panel-corporativo.md)). Para volver a usarla basta `make dev-up` y, al terminar, `make dev-down`. Observado: Docker Desktop debe estar abierto antes de `make dbt-image`; el proveedor OIDC de GitHub ya existe en la cuenta.
+Esta guía sirve si se destruye o se cambia de cuenta. Se ejecutó el 2026-12-08 sobre una cuenta sin recursos del proyecto ([resultados](../plan-panel-corporativo.md)). Observado: Docker Desktop debe estar abierto antes de `make dbt-image`; el proveedor OIDC de GitHub ya existe en la cuenta. Operar solo sobre recursos de este proyecto; no importar, modificar ni borrar nada más. Destruir el data lake es irreversible: red.cl solo entrega la red vigente.
 
 ## 0. Antes de crear nada
 1. **Gasto (usuario):** en Billing / Cost Explorer, revisar cuánto del tope de USD 20 ya está usado y que queden créditos (el Free plan vence el 2027-05-21). Fijar fecha de destrucción según §6.
@@ -28,10 +28,10 @@ aws iam list-roles --query "Roles[?starts_with(RoleName,'rsd-')].RoleName"
 ```
    Con otra cuenta, cambiar el ID en `bootstrap/backend.hcl`, `environments/dev/backend.hcl` y `processing/dbt/profiles.yml`.
 
-## 1. Qué fallaría hoy
+## 1. Qué puede fallar
 | Paso | Problema | Qué hacer |
 |---|---|---|
-| `terraform init` | Los `.terraform/` del checkout principal recuerdan el backend borrado | Usar `-reconfigure` (§2) |
+| `terraform init` | Si se borró el bucket de estado, los `.terraform/` locales aún recuerdan ese backend | Usar `-reconfigure` (§2) |
 | `make tf-init` / `apply` antes del bootstrap | El bucket de estado no existe | Bootstrap primero |
 | `apply` de dev | Falla si ya existen los log groups `/aws-glue/jobs/{output,error,logs-v2}` (nombres no propios del proyecto) | Detenerse y decidir; importarlos implica que `destroy` los borre |
 | `apply` de `github` | Falla si ya existe el proveedor OIDC de GitHub | No importarlo; cambiar el código para leerlo como `data` |
@@ -58,9 +58,9 @@ make dev-up
 ```
 **Usuario, tras `tf-apply`:** confirmar el correo de suscripción SNS (sin eso no llegan alarmas; los avisos de Budgets no piden confirmación) y guardar la contraseña temporal de Cognito, que vence en 7 días. Si venció: `aws cognito-idp admin-create-user --user-pool-id <id> --username <correo> --message-action RESEND`.
 
-**Imágenes:** `dbt-image` publica `rsd-dev-dbt` y guarda la etiqueta en SSM; `dev-up` publica `rsd-dev-web`. **Migraciones:** RDS es privado; las migraciones Drizzle (`0000`–`0008`) corren solas al arrancar la Lambda web (`RUN_MIGRATIONS=true`). `make db-migrate` es solo para la base local.
+**Imágenes:** `dbt-image` publica `rsd-dev-dbt` y guarda la etiqueta en SSM; `dev-up` publica `rsd-dev-web`. **Migraciones:** RDS es privado; las migraciones Drizzle corren solas al arrancar la Lambda web (`RUN_MIGRATIONS=true`). `make db-migrate` es solo para la base local.
 
-**Primera carga** (única llamada real a red.cl, ~21 min, 1 request cada 3 s; no repetirla):
+**Primera carga** (llama a red.cl, ~22 min, 1 request cada 3 s; no repetirla sin motivo). Con el lake vacío no hay versión anterior contra la cual comparar: un recorrido que ya venga con valores defectuosos queda retenido en Revisión. La carga inicial a través de la cuarentena no se ha probado (la del 2026-12-08 fue anterior).
 ```bash
 aws lambda invoke --function-name rsd-dev-redcl-planner out.json && cat out.json && rm out.json
 # esperar a que la cola quede vacía

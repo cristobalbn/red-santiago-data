@@ -1,5 +1,10 @@
 # Modernización visual y movimiento estratégico — Investigación
 
+> **Implementado el 2026-12-08** (PR #33 y #34): estela de trazado y baliza en los mapas (con un marcador HTML y CSS, no `StyleImageInterface`), transiciones con `<ViewTransition>`, línea de flujo en Pipelines y linaje en tres columnas, transición de datos en ECharts, haz de luz (`.beam`) y conteo de cifras (componente propio, sin `@number-flow/react`). **No implementado:** animaciones ligadas al scroll (idea 7).
+> El haz propuesto en la idea 5 (borde cónico animado) repintaba la tarjeta completa y era muy lento sin GPU; quedó como un brillo superior que solo anima `transform` y `opacity`.
+>
+> El resto del documento es la investigación original, escrita antes de implementar.
+
 Contexto actual (`web/src`): plataforma *dark-only* (`#0b0b0c` / `#141415` / `#101011`, acento `#ff4d61`, tipografía Instrument Sans + Geist Mono, superficie `.board-surface` con matriz de puntos). Ya cuenta con `page-enter`, indicador deslizante en `AnalysisTabs`, reproducción de bus en `RouteExplorer` y respeto base a `prefers-reduced-motion` en CSS, `MapCanvas` y `EChart`. El objetivo es sumar toques futuristas y movimiento **solo en momentos clave**, sin dependencias pesadas ni perder legibilidad de herramienta de datos.
 
 ## 1. Referentes reales y cómo lo implementan
