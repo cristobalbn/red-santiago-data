@@ -19,6 +19,17 @@ export const test = base.extend<{ isolateBrowser: void; userRole: keyof typeof t
         await route.abort();
       }
     });
+    // Chromium on Linux emits mouse events at (0,0) while a page loads, with no pointer there. That is over the
+    // sidebar, which then expands over the content and swallows clicks. No test points there, so drop them.
+    // React derives mouseenter from mouseout as well as mouseover.
+    await context.addInitScript(() => {
+      for (const type of ["mouseover", "mouseout", "mousemove", "pointerover", "pointerout", "pointermove"]) {
+        window.addEventListener(type, (event) => {
+          const { clientX, clientY } = event as MouseEvent;
+          if (clientX === 0 && clientY === 0) event.stopImmediatePropagation();
+        }, true);
+      }
+    });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await use();
