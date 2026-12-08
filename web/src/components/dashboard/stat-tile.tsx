@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CountUp } from "./count-up";
+
 type StatTileProps = {
   label: string;
   value: ReactNode;
@@ -22,7 +24,7 @@ export function StatTile({ label, value, hint, icon: Icon, alert, surface = "car
     <div
       className={cn(
         "relative flex min-h-36 min-w-0 flex-col overflow-hidden rounded-2xl border p-5",
-        board ? "board-surface border-board-line text-board-foreground" : "bg-card shadow-surface",
+        board ? "board-surface beam border-board-line text-board-foreground" : "bg-card shadow-surface",
         className,
       )}
     >
@@ -44,7 +46,7 @@ export function StatTile({ label, value, hint, icon: Icon, alert, surface = "car
           alert && (board ? "text-signal" : "text-destructive"),
         )}
       >
-        {value}
+        {typeof value === "string" ? <CountUp value={value} /> : value}
       </dd>
       {hint ? (
         <dd className={cn("mt-1.5 text-xs leading-snug", board ? "text-board-muted" : "text-muted-foreground")}>{hint}</dd>

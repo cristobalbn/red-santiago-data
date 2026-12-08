@@ -57,7 +57,7 @@ export function OverviewIntro({ activity }: { activity: ReactNode }) {
       </div>
       <section
         aria-labelledby="run-activity-title"
-        className="overview-activity grid min-h-63 min-w-0 content-start gap-3 overflow-hidden rounded-2xl border border-activity-line bg-activity p-4 text-activity-foreground sm:p-5"
+        className="overview-activity beam relative grid min-h-63 min-w-0 content-start gap-3 overflow-hidden rounded-2xl border border-activity-line bg-activity p-4 text-activity-foreground sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="run-activity-title" className="text-base font-medium tracking-tight">

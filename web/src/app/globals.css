@@ -338,6 +338,50 @@
   }
 }
 
+/*
+ * Light beam: a 1px highlight on the border of the main surface of a view. It
+ * goes round once on arrival (and on hover) and then rests along the top edge.
+ */
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from var(--beam-angle), transparent 0 62%, var(--identity-accent) 82%, #ffd0d6 90%, transparent 97%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+@keyframes beam-turn {
+  from { --beam-angle: 0deg; }
+  to { --beam-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .beam::before {
+    animation: beam-turn 2.2s 200ms var(--ease-out-soft) both;
+  }
+
+  .beam:hover::before {
+    animation-name: beam-turn-again;
+    animation-delay: 0s;
+  }
+}
+
+/* A second name restarts the turn. */
+@keyframes beam-turn-again {
+  from { --beam-angle: 0deg; }
+  to { --beam-angle: 360deg; }
+}
+
 /* ---------------------------------------------------------------- maps */
 
 /* Beacons: the selected stop and the bus that rides a route. */
