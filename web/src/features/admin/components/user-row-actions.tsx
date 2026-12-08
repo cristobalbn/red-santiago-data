@@ -29,11 +29,12 @@ export function UserRowActions({ userId, email, areas, role, isActive, cognitoUn
         <NativeSelect
           id={`role-${userId}`}
           name="role"
-          defaultValue={role ?? "viewer"}
+          defaultValue={role ?? ""}
           disabled={rolePending || isSelf}
           title={isSelf ? "No puedes cambiar tu propio rol" : undefined}
           onChange={(event) => event.currentTarget.form?.requestSubmit()}
         >
+          {role ? null : <option value="" disabled>Sin rol</option>}
           <RoleOptions areas={areas} />
         </NativeSelect>
       </form>
