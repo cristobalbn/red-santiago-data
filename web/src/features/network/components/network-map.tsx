@@ -5,7 +5,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { MapCanvas } from "@/components/map/map-canvas";
 import { formatNumber } from "@/lib/format";
+import { animate, easeOut, prefersReducedMotion } from "@/lib/motion";
 
+import { SWEEP_BANDS, sweepBands, sweepLight } from "../sweep";
 import { stopPopup } from "./stop-popup";
 
 type Mode = "heat" | "stops" | "lines";
@@ -18,8 +20,62 @@ const MODES: { id: Mode; label: string }[] = [
 
 const THRESHOLDS = [1, 5, 10, 20];
 
+const SWEEP_MS = 2400;
+const HEAT_OPACITY = ["interpolate", ["linear"], ["zoom"], 13, 0.95, 15, 0.25] as const;
+
+/**
+ * The opening moment: a wave of light crosses the stops from the middle of the
+ * city and leaves the heat map behind. Each band is its own layer with a constant
+ * opacity, so a frame only updates uniforms. Returns a function that ends it.
+ */
+function lightUp(map: MapLibreMap): () => void {
+  const layers = Array.from({ length: SWEEP_BANDS }, (_, band) => `sweep-${band}`);
+  const instant = { duration: 0, delay: 0 };
+  map.setPaintProperty("stops-heat", "heatmap-opacity-transition", instant);
+  map.setPaintProperty("stops-heat", "heatmap-opacity", 0);
+  layers.forEach((id, band) =>
+    map.addLayer({
+      id,
+      type: "circle",
+      source: "stops",
+      filter: ["==", ["get", "band"], band],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 12, 10, 15, 18],
+        "circle-color": ["interpolate", ["linear"], ["get", "routes"], 1, "#ff5265", 8, "#ffb3bc", 20, "#ffffff"],
+        "circle-blur": 0.75,
+        "circle-opacity": 0,
+        "circle-opacity-transition": instant,
+      },
+    }),
+  );
+
+  let cancel: (() => void) | undefined;
+  let done = false;
+  const end = () => {
+    if (done) return;
+    done = true;
+    cancel?.();
+    visibility.disconnect();
+    for (const id of layers) map.removeLayer(id);
+    map.setPaintProperty("stops-heat", "heatmap-opacity", HEAT_OPACITY as never);
+  };
+  // The map sits below the figures: wait until there is something to watch.
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    visibility.disconnect();
+    cancel = animate(SWEEP_MS, (t) => {
+      if (t === 1) return end();
+      layers.forEach((id, band) => map.setPaintProperty(id, "circle-opacity", sweepLight(band, t)));
+      map.setPaintProperty("stops-heat", "heatmap-opacity", 0.95 * easeOut(Math.max(0, (t - 0.25) / 0.75)));
+    });
+  }, { threshold: 0.35 });
+  visibility.observe(map.getContainer());
+  return end;
+}
+
 export function NetworkMap({ points, canOpenRoutes }: { points: [number, number, number, string][]; canOpenRoutes: boolean }) {
   const mapRef = useRef<MapLibreMap | null>(null);
+  const endSweep = useRef<(() => void) | null>(null);
   const [mode, setMode] = useState<Mode>("heat");
   const [minRoutes, setMinRoutes] = useState(1);
   const maxRoutes = useMemo(() => points.reduce((max, p) => Math.max(max, p[2]), 0), [points]);
@@ -43,14 +99,15 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
   const onReady = useCallback(
     (map: MapLibreMap, maplibre: typeof import("maplibre-gl")) => {
       mapRef.current = map;
+      const bands = sweepBands(points);
       map.addSource("stops", {
         type: "geojson",
         data: {
           type: "FeatureCollection",
-          features: points.map(([lon, lat, routes, code]) => ({
+          features: points.map(([lon, lat, routes, code], index) => ({
             type: "Feature",
             geometry: { type: "Point", coordinates: [lon, lat] },
-            properties: { routes, code },
+            properties: { routes, code, band: bands[index] },
           })),
         },
       });
@@ -63,7 +120,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
           "heatmap-weight": ["interpolate", ["linear"], ["get", "routes"], 1, 0.08, 10, 0.45, 30, 1],
           "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 14, 2.2],
           "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 12, 14, 15, 26],
-          "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.95, 15, 0.25],
+          "heatmap-opacity": HEAT_OPACITY as never,
           "heatmap-color": [
             "interpolate",
             ["linear"],
@@ -90,6 +147,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
         },
       });
       applyView(map, "heat", 1);
+      endSweep.current = prefersReducedMotion() ? null : lightUp(map);
 
       let popup: Popup | undefined;
       const onClick = async (event: { features?: { properties: Record<string, unknown> }[]; lngLat: { lng: number; lat: number } }) => {
@@ -104,6 +162,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
       map.on("click", "stops-dots", onClick);
       map.on("mouseenter", "stops-dots", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "stops-dots", () => (map.getCanvas().style.cursor = ""));
+      return () => endSweep.current?.();
     },
     [applyView, points, canOpenRoutes],
   );
@@ -154,6 +213,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
     setMinRoutes(nextMin);
     const map = mapRef.current;
     if (!map?.getLayer("stops-heat")) return;
+    endSweep.current?.();
     if (nextMode === "lines") await ensureLines(map);
     applyView(map, nextMode, nextMin);
   };
