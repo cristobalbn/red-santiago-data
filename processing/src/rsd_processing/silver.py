@@ -17,6 +17,7 @@ Normalizations applied here:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 DIRECTIONS = ("ida", "regreso")
@@ -205,6 +206,21 @@ def flatten_route(route_code: str, payload: dict) -> dict[str, list[Row]]:
                 }
             )
     return out
+
+
+def last_of_each_day(files: Iterable[tuple[str, Any]]) -> set[str]:
+    """Of the (key, written_at) bronze versions, the last one of each route and day.
+
+    A route can change twice in a day (a manual load, an approved case): Bronze
+    keeps both, Silver takes the last so history has one version per date.
+    """
+    last: dict[tuple[str, str], tuple[Any, str]] = {}
+    for key, written_at in files:
+        code, fetched, _ = parse_version_key(key)
+        candidate = (written_at, key)
+        if (code, fetched) not in last or candidate > last[code, fetched]:
+            last[code, fetched] = candidate
+    return {key for _, key in last.values()}
 
 
 def parse_version_key(key: str) -> tuple[str, str, str]:

@@ -30,7 +30,10 @@ LOWERCASE_WORDS = {"de", "del", "y"}
 
 
 def current(gold: str) -> str:
-    return f"with cur as (select route_code, content_hash from {gold}.dim_route where is_current)"
+    return (
+        "with cur as (select route_code, content_hash, valid_from "
+        f"from {gold}.dim_route where is_current)"
+    )
 
 
 def queries(silver: str, gold: str) -> dict[str, str]:
@@ -41,7 +44,8 @@ def queries(silver: str, gold: str) -> dict[str, str]:
     def joined(table: str, alias: str = "s") -> str:
         return (
             f"{silver}.{table} {alias} join cur c "
-            f"on c.route_code = {alias}.route_code and c.content_hash = {alias}.content_hash"
+            f"on c.route_code = {alias}.route_code and c.content_hash = {alias}.content_hash "
+            f"and c.valid_from = {alias}.fetched_date"
         )
 
     return {
@@ -256,7 +260,7 @@ def build(
             )
 
     changes: dict[str, list[dict]] = defaultdict(list)
-    for c in unique_by(data["changes"], lambda c: f"{c['route_code']}|{c['content_hash']}"):
+    for c in unique_by(data["changes"], lambda c: f"{c['route_code']}|{c['change_date']}"):
         if c["route_code"] and c["change_date"]:
             changes[c["route_code"]].append(
                 {

@@ -2,10 +2,10 @@ version: 2
 
 models:
   - name: dim_route
-    description: Historial (SCD2) de recorridos. Una fila por versión almacenada en Bronze.
+    description: Historial (SCD2) de recorridos. Una fila por versión y fecha (la última de cada día).
     columns:
       - name: route_version_key
-        description: Clave de la versión (código del recorrido + hash del contenido).
+        description: Clave de la versión (código del recorrido + hash del contenido + fecha).
         data_tests: [unique, not_null]
       - name: route_code
         description: Código público del recorrido (p. ej. 101, B08, 210v).
@@ -32,7 +32,7 @@ models:
     description: Historial (SCD2) de paraderos. Un cambio de nombre, comuna, eje o coordenadas abre una versión nueva.
     columns:
       - name: stop_version_key
-        description: Clave de la versión (código del paradero + hash de sus atributos).
+        description: Clave de la versión (código del paradero + hash de sus atributos + fecha).
         data_tests: [unique, not_null]
       - name: stop_code
         description: Código del paradero (p. ej. PA433).

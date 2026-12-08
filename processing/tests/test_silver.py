@@ -7,6 +7,7 @@ from rsd_processing.silver import (
     TABLE_DESCRIPTIONS,
     TABLES,
     flatten_route,
+    last_of_each_day,
     normalize_day_type,
     parse_version_key,
 )
@@ -100,3 +101,15 @@ def test_parse_version_key():
 
 def test_every_table_has_a_description():
     assert set(TABLE_DESCRIPTIONS) == set(TABLES)
+
+
+def test_only_the_last_version_of_each_day_is_kept():
+    def key(day, digest):
+        return f"bronze/redcl/recorrido/codsint=101/fetched_date={day}/101_{digest}.json.gz"
+
+    files = [
+        (key("2026-12-07", "a"), 1),
+        (key("2026-12-08", "c"), 3),  # written back after "b": the day ends on it
+        (key("2026-12-08", "b"), 2),
+    ]
+    assert last_of_each_day(files) == {key("2026-12-07", "a"), key("2026-12-08", "c")}

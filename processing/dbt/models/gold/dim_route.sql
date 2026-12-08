@@ -5,7 +5,7 @@ with versions as (
 )
 
 select
-    route_code || '-' || content_hash as route_version_key,
+    route_code || '-' || content_hash || '-' || cast(fetched_date as varchar) as route_version_key,
     route_code,
     content_hash,
     operator_id,

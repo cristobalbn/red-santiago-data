@@ -1,4 +1,4 @@
-"""Glue/Spark job: rebuild Silver from every bronze route version.
+"""Glue/Spark job: rebuild Silver from the bronze route versions (last of each day).
 
 Full rebuild on each run: the whole history is a few MB, so this is simpler
 and idempotent compared to incremental merges.
@@ -37,6 +37,7 @@ from rsd_processing.silver import (
     TABLES,
     VERSION_COLUMNS,
     flatten_route,
+    last_of_each_day,
     parse_version_key,
 )
 
@@ -81,7 +82,16 @@ def main(argv: list[str]) -> None:
     spark = SparkSession.builder.appName("rsd-bronze-to-silver").getOrCreate()
     source = args.source_path.rstrip("/") + "/" + VERSION_GLOB
 
-    rows = spark.sparkContext.binaryFiles(source).flatMap(explode_file).cache()
+    files = (
+        spark.read.format("binaryFile").load(source).select("path", "modificationTime", "content")
+    )
+    listing = files.select("path", "modificationTime").collect()
+    wanted = last_of_each_day((row.path, row.modificationTime) for row in listing)
+    rows = (
+        files.rdd.filter(lambda row: row.path in wanted)
+        .flatMap(lambda row: explode_file((row.path, bytes(row.content))))
+        .cache()
+    )
     for table in TABLES:
         schema = schema_for(table)
         data = rows.filter(lambda item, t=table: item[0] == t).map(

@@ -39,7 +39,7 @@ versions as (
 )
 
 select
-    stop_code || '-' || attributes_hash as stop_version_key,
+    stop_code || '-' || attributes_hash || '-' || cast(fetched_date as varchar) as stop_version_key,
     stop_code,
     stop_name,
     comuna,
