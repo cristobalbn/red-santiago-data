@@ -223,6 +223,20 @@
   background-size: auto, 22px 22px;
 }
 
+/* List to detail: the shared element travels, the rest does not move. */
+::view-transition-group(.morph) {
+  animation-duration: 340ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* ---------------------------------------------------------------- maps */
 
 /* Beacons: the selected stop and the bus that rides a route. */

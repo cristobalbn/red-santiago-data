@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { Panel } from "@/components/dashboard/panel";
 import { StatusPill } from "@/components/dashboard/status-pill";
+import { Arrived, Carried, Shared } from "@/components/shared-element";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DAY_TYPES, DIRECTION_LABEL } from "@/features/network/domain";
@@ -126,7 +127,10 @@ async function RouteView({ params }: { params: PageProps<"/routes/[code]">["para
     <>
       <header className="flex flex-col border-b pb-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-          <RouteSign code={route.code} color={route.color} size="lg" className="motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-500" />
+          <Shared name={`route-${route.code}`}>
+            <RouteSign code={route.code} color={route.color} size="lg" />
+          </Shared>
+          <Arrived />
           <div className="min-w-0 space-y-1.5">
             <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.035em] text-balance">
               <span>{regreso?.destination ?? ida?.destination ?? route.code}</span>
@@ -170,7 +174,9 @@ export default function RoutePage(props: PageProps<"/routes/[code]">) {
       <Suspense
         fallback={
           <div aria-busy="true" className="flex flex-col gap-3">
-            <Skeleton className="h-20 w-2/3 rounded-2xl" />
+            <div className="flex h-20 items-start">
+              <Carried fallback={<Skeleton className="h-16 w-24 rounded-xl" />} />
+            </div>
             <Skeleton className="h-36 rounded-2xl" />
             <Skeleton className="h-[34rem] rounded-2xl" />
           </div>
