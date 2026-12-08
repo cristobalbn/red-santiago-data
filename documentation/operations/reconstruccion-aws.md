@@ -56,7 +56,7 @@ make dev-up
 ```
 **Usuario, tras `tf-apply`:** confirmar el correo de suscripción SNS (sin eso no llegan alarmas; los avisos de Budgets no piden confirmación) y guardar la contraseña temporal de Cognito, que vence en 7 días. Si venció: `aws cognito-idp admin-create-user --user-pool-id <id> --username <correo> --message-action RESEND`.
 
-**Imágenes:** `dbt-image` publica `rsd-dev-dbt` y guarda la etiqueta en SSM; `dev-up` publica `rsd-dev-web`. **Migraciones:** RDS es privado; las 5 migraciones Drizzle corren solas al arrancar la Lambda web (`RUN_MIGRATIONS=true`). `make db-migrate` es solo para la base local.
+**Imágenes:** `dbt-image` publica `rsd-dev-dbt` y guarda la etiqueta en SSM; `dev-up` publica `rsd-dev-web`. **Migraciones:** RDS es privado; las migraciones Drizzle (`0000`–`0008`) corren solas al arrancar la Lambda web (`RUN_MIGRATIONS=true`). `make db-migrate` es solo para la base local.
 
 **Primera carga** (única llamada real a red.cl, ~21 min, 1 request cada 3 s; no repetirla):
 ```bash

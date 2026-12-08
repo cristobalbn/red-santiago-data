@@ -3,7 +3,7 @@ name = "rsd-dbt"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "botocore[crt]>=1.44.9",
+    "botocore[crt]>=1.44.12",
     "dbt-athena>=1.11.2",
     "dbt-core>=1.12.7",
 ]

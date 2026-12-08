@@ -29,6 +29,8 @@ test("filters the map, loads route shapes and changes the analysis tab", async (
   await expect(publication.locator("time")).toHaveAttribute("datetime", "2026-11-22T07:35:00.000Z");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  // Chromium on Linux can emit a mouseover at (0,0) while loading, which expands the sidebar over this button.
+  await page.mouse.move(720, 450);
   await page.getByRole("group", { name: "Vista del mapa" }).getByRole("button", { name: "Paraderos" }).click();
   await expect(page.getByText("14 paraderos visibles")).toBeVisible();
   await page.getByRole("button", { name: "5", exact: true }).click();
@@ -90,6 +92,8 @@ test("searches routes without accents and opens the selected route", async ({ pa
 });
 
 test("plays the route, switches directions and opens the stop page", async ({ page }) => {
+  // Two maps rendered in software take about 20 s on two CPUs, too close to the default 30 s.
+  test.slow();
   await page.goto("/routes/101");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByText("Cargando mapa…")).toBeHidden();
