@@ -24,7 +24,7 @@ export async function LoadPanel() {
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-1 text-sm text-muted-foreground" role="status">
           <p>{status.ok ? (status.busy ? "Hay una carga en curso." : "Operador disponible.") : status.message}</p>
-          {status.ok && <p>{fullBlocked ? `Próximo barrido completo permitido desde el ${formatDateTime(nextFullAt)}.` : "Barrido completo habilitado."}</p>}
+          {status.ok && <p>{fullBlocked ? `Próximo barrido completo permitido desde: ${formatDateTime(nextFullAt)}` : "Barrido completo habilitado."}</p>}
         </div>
         <LoadForm disabled={!status.ok || status.busy} fullBlocked={fullBlocked} />
         <div className="border-t pt-4">

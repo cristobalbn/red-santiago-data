@@ -82,17 +82,17 @@ async function Review({ searchParams }: Pick<PageProps<"/quarantine">, "searchPa
               <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{selected.title}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{selected.itemCount} registros retenidos · {formatDateTime(new Date(selected.updatedAt))}</p>
+                  <p className="text-sm text-muted-foreground">{selected.itemCount === 1 ? "1 recorrido retenido" : `${selected.itemCount} recorridos retenidos`} · {formatDateTime(new Date(selected.updatedAt))}</p>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                  {selected.codes.length > 0 && <p className="break-words text-sm">{selected.codes.join(", ")}</p>}
+                  {selected.itemCount > 1 && <p className="break-words text-sm">{selected.codes.join(", ")}</p>}
                   {selected.findings.length > 0 && (
                     <ul className="list-disc pl-5 text-sm">{selected.findings.map(({ detail }, index) => <li key={index}>{detail}</li>)}</ul>
                   )}
                   {matchingDetail ? (
                     <>
                       {matchingDetail.items.map((item, index) => (
-                        <CaseComparison key={`${matchingDetail.revision}-${item.code}-${index}`} item={item} />
+                        <CaseComparison key={`${matchingDetail.revision}-${item.code}-${index}`} item={item} showFindings={selected.itemCount > 1} />
                       ))}
                       {status.ok && !status.busy && <DecisionForm key={selected.id} caseId={selected.id} revision={matchingDetail.revision} approvable={selected.approvable} />}
                     </>

@@ -27,7 +27,7 @@ function dependency(name: string, health: Health, detail: string): Signal {
 }
 
 function freshness(name: string, value: Freshness, detail: string): Signal {
-  const when = "at" in value ? ` Última: ${formatDateTime(value.at)}.` : "";
+  const when = "at" in value ? ` Última: ${formatDateTime(value.at)}` : "";
   return { name, detail: `${detail}${when}`, ...FRESHNESS[value.state] };
 }
 

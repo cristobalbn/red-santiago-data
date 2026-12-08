@@ -6,23 +6,33 @@ import { ComparisonMap } from "./comparison-map";
 const stopLabel = ({ code, name, lat, lon }: Stop) =>
   [code, name, lat !== null && lon !== null ? `${lat}, ${lon}` : null].filter(Boolean).join(" · ") || "Paradero sin datos";
 
+/** Longer lists start folded, so the map and the decision stay within reach. */
+const OPEN_LIMIT = 6;
+
 function Changes({ title, removed, added }: { title: string; removed: string[]; added: string[] }) {
+  const total = removed.length + added.length;
+  const lists = (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div>
+        <p className="text-muted-foreground">Antes</p>
+        <ul className="list-disc pl-5">{removed.map((label, index) => <li key={index}>{label}</li>)}</ul>
+      </div>
+      <div>
+        <p className="text-muted-foreground">Después</p>
+        <ul className="list-disc pl-5">{added.map((label, index) => <li key={index}>{label}</li>)}</ul>
+      </div>
+    </div>
+  );
   return (
     <div>
       <h5 className="font-medium">{title}</h5>
-      {removed.length + added.length === 0 ? (
+      {total === 0 ? (
         <p className="text-muted-foreground">Sin altas, bajas ni cambios de datos.</p>
-      ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div>
-            <p className="text-muted-foreground">Antes</p>
-            <ul className="list-disc pl-5">{removed.map((label, index) => <li key={index}>{label}</li>)}</ul>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Después</p>
-            <ul className="list-disc pl-5">{added.map((label, index) => <li key={index}>{label}</li>)}</ul>
-          </div>
-        </div>
+      ) : total <= OPEN_LIMIT ? lists : (
+        <details>
+          <summary className="cursor-pointer rounded-sm py-1">Ver el detalle: {removed.length} antes, {added.length} después</summary>
+          {lists}
+        </details>
       )}
     </div>
   );
@@ -49,7 +59,8 @@ function DirectionChanges({ direction, before, after }: {
   );
 }
 
-export function CaseComparison({ item }: { item: CaseItem }) {
+/** `showFindings` is off for a single route: the case already lists them. */
+export function CaseComparison({ item, showFindings }: { item: CaseItem; showFindings: boolean }) {
   const { code, findings, before, after } = item;
   const directions = (Object.keys(DIRECTIONS) as (keyof typeof DIRECTIONS)[]).flatMap((direction) => {
     const previous = before?.directions.find((entry) => entry.direction === direction);
@@ -60,7 +71,7 @@ export function CaseComparison({ item }: { item: CaseItem }) {
   return (
     <section className="flex flex-col gap-4 border-t pt-4">
       <h3 className="text-lg font-semibold">Recorrido {code}</h3>
-      {findings.length > 0 && <ul className="list-disc pl-5 text-sm">{findings.map(({ detail }, index) => <li key={index}>{detail}</li>)}</ul>}
+      {showFindings && findings.length > 0 && <ul className="list-disc pl-5 text-sm">{findings.map(({ detail }, index) => <li key={index}>{detail}</li>)}</ul>}
       {before || after ? (
         <>
           <p className="text-sm text-muted-foreground">Operador antes · {before?.operator ?? "Sin datos"}<br />Operador después · {after?.operator ?? "Sin datos"}</p>
