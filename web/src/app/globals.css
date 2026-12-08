@@ -339,47 +339,44 @@
 }
 
 /*
- * Light beam: a 1px highlight on the border of the main surface of a view. It
- * goes round once on arrival (and on hover) and then rests along the top edge.
+ * Light beam: a 1px highlight on the top edge of the main surface of a view. It
+ * sweeps in on arrival (and on hover) and then rests. Only transform and opacity
+ * move: animating a masked border repainted the whole card on every frame and
+ * froze views with a map on machines without a GPU.
  */
-@property --beam-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .beam::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 1rem auto;
   z-index: 1;
-  border-radius: inherit;
-  padding: 1px;
+  height: 1px;
   pointer-events: none;
-  background: conic-gradient(from var(--beam-angle), transparent 0 62%, var(--identity-accent) 82%, #ffd0d6 90%, transparent 97%);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transform-origin: left;
+  background: linear-gradient(90deg, transparent, var(--identity-accent) 55%, #ffd0d6 75%, transparent);
 }
 
-@keyframes beam-turn {
-  from { --beam-angle: 0deg; }
-  to { --beam-angle: 360deg; }
+@keyframes beam-sweep {
+  from { transform: scaleX(0); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .beam::before {
-    animation: beam-turn 2.2s 200ms var(--ease-out-soft) both;
+    animation: beam-sweep 1.4s 200ms var(--ease-out-soft) both;
   }
 
   .beam:hover::before {
-    animation-name: beam-turn-again;
+    animation-name: beam-sweep-again;
     animation-delay: 0s;
   }
 }
 
-/* A second name restarts the turn. */
-@keyframes beam-turn-again {
-  from { --beam-angle: 0deg; }
-  to { --beam-angle: 360deg; }
+/* A second name restarts the sweep. */
+@keyframes beam-sweep-again {
+  from { transform: scaleX(0); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 /* ---------------------------------------------------------------- maps */
