@@ -223,6 +223,107 @@
   background-size: auto, 22px 22px;
 }
 
+/* Pipeline flow: a node per phase and a line to the next one. */
+.phase-step {
+  --flow: var(--muted-foreground);
+  position: relative;
+}
+
+.phase-step[data-status="success"],
+.phase-step[data-status="skipped"] { --node: var(--foreground); }
+.phase-step[data-status="running"] { --node: var(--identity-accent); }
+.phase-step[data-status="partial"],
+.phase-step[data-status="stale"] { --node: var(--caution); }
+.phase-step[data-status="failed"] { --node: var(--destructive); }
+
+.phase-step[data-flow="lit"] { --flow: color-mix(in oklab, var(--foreground) 70%, transparent); }
+.phase-step[data-flow="running"] { --flow: var(--identity-accent); }
+.phase-step[data-flow="caution"] { --flow: var(--caution); }
+.phase-step[data-flow="failed"] { --flow: var(--destructive); }
+
+.phase-node {
+  position: absolute;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--node, var(--card));
+  border: 2px solid var(--node, var(--muted-foreground));
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--node, transparent) 55%, transparent);
+}
+
+.phase-link {
+  position: absolute;
+  background: var(--flow);
+}
+
+.phase-step[data-flow="unknown"] .phase-link {
+  opacity: 0.45;
+  mask-image: repeating-linear-gradient(var(--flow-angle), #000 0 4px, transparent 4px 9px);
+}
+
+.phase-step[data-flow="running"] .phase-link {
+  background: repeating-linear-gradient(var(--flow-angle), var(--flow) 0 10px, color-mix(in oklab, var(--flow) 25%, transparent) 10px 18px);
+}
+
+/* Stacked: the line runs down through the gap. */
+.phase-step { --flow-angle: 180deg; padding-left: 1.75rem; }
+.phase-node { left: 0; top: 1.1rem; }
+.phase-link { left: 4.5px; width: 2px; top: calc(1.1rem + 11px); bottom: calc(-1.25rem - 1.1rem); }
+.phase-step:last-child .phase-link { display: none; }
+
+@media (min-width: 80rem) {
+  .phase-step { --flow-angle: 90deg; padding: 1.75rem 0 0; }
+  .phase-node { left: 0.875rem; top: 0; }
+  .phase-link { left: calc(0.875rem + 11px); right: calc(-0.875rem - 0.75rem); width: auto; height: 2px; top: 4.5px; bottom: auto; }
+  .phase-step:last-child .phase-link { display: block; right: 0; opacity: 0.35; }
+}
+
+@keyframes phase-flow-x { from { background-position: 0 0; } to { background-position: 36px 0; } }
+@keyframes phase-flow-y { from { background-position: 0 0; } to { background-position: 0 36px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .phase-step[data-flow="running"] .phase-link {
+    background-size: 100% 36px;
+    animation: phase-flow-y 1.1s linear infinite;
+  }
+
+  @media (min-width: 80rem) {
+    .phase-step[data-flow="running"] .phase-link {
+      background-size: 36px 100%;
+      animation-name: phase-flow-x;
+    }
+  }
+}
+
+/* Dataset lineage: sources, this table and consumers joined by their edges. */
+.lineage-node {
+  --edge: color-mix(in oklab, var(--foreground) 22%, transparent);
+  position: relative;
+}
+
+.lineage-node:hover,
+.lineage-node:focus-within { --edge: var(--identity-accent); z-index: 1; }
+.lineage-node:hover > :first-child,
+.lineage-node:focus-within > :first-child { border-color: var(--identity-accent); }
+
+@media (min-width: 64rem) {
+  /* A stub from each node to the trunk, and the trunk from its row to the middle. */
+  .lineage-node::before,
+  .lineage-node::after { content: ""; position: absolute; pointer-events: none; }
+  .lineage-node::before { top: 50%; width: 1.25rem; height: 1px; background: var(--edge); }
+  .lineage-node::after { width: 1px; background: var(--edge); top: -0.25rem; bottom: -0.25rem; }
+  .lineage-node:first-child::after { top: 50%; }
+  .lineage-node:last-child::after { bottom: 50%; }
+  .lineage-node:only-child::after { display: none; }
+  .lineage-in .lineage-node { padding-right: 1.25rem; }
+  .lineage-in .lineage-node::before,
+  .lineage-in .lineage-node::after { right: 0; }
+  .lineage-out .lineage-node { padding-left: 1.25rem; }
+  .lineage-out .lineage-node::before,
+  .lineage-out .lineage-node::after { left: 0; }
+}
+
 /* List to detail: the shared element travels, the rest does not move. */
 ::view-transition-group(.morph) {
   animation-duration: 340ms;
