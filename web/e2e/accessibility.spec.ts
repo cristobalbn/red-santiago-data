@@ -37,19 +37,17 @@ const pages = [
   ["/no-existe", "Página no encontrada"],
 ] as const;
 
-for (const colorScheme of ["light", "dark"] as const) {
-  for (const [path, heading] of pages) {
-    test(`${path} meets automated accessibility checks in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await page.goto(path, { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      if (["/", "/network", "/routes/101", "/stops/PB20"].includes(path)) {
-        await expect(page.getByRole("button", { name: "Acercar mapa" })).toBeVisible();
-        await expect(page.getByText("Cargando mapa…")).toBeHidden();
-      }
-      expect(await violations(page)).toEqual([]);
-    });
-  }
+for (const [path, heading] of pages) {
+  test(`${path} meets automated accessibility checks`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    if (["/", "/network", "/routes/101", "/stops/PB20"].includes(path)) {
+      await expect(page.getByRole("button", { name: "Acercar mapa" })).toBeVisible();
+      await expect(page.getByText("Cargando mapa…")).toBeHidden();
+    }
+    expect(await violations(page)).toEqual([]);
+  });
 }
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {

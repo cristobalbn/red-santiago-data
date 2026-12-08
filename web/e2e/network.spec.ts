@@ -113,9 +113,8 @@ test("plays the route, switches directions and opens the stop page", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Parque Recoleta");
 });
 
-test("keeps the network views within the mobile viewport in dark mode", async ({ page }) => {
+test("keeps the network views within the mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
   for (const [path, content] of [
     ["/network", "Intensidad de servicio"],
     ["/network/compare", "Tabla comparativa y definiciones"],

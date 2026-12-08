@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Instrument_Sans } from "next/font/google";
-import { ThemeProvider } from "@/components/theme-provider";
 
 import "./globals.css";
 
@@ -20,15 +19,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** The app has a single, dark theme. */
+export const viewport: Viewport = { colorScheme: "dark" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      suppressHydrationWarning
-      className={`${instrument.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${instrument.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ThemeProvider>{children}</ThemeProvider>
+        {children}
       </body>
     </html>
   );

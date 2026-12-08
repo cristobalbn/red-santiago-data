@@ -1,11 +1,6 @@
-"use client";
-
-import { useTheme } from "next-themes";
-
 import { chartTheme, type ChartTheme } from "./theme";
 
-/** Palette for the active theme; charts recompute their option when it changes. */
+/** Palette for the app's dark theme. */
 export function useChartTheme(): ChartTheme {
-  const { resolvedTheme } = useTheme();
-  return chartTheme(resolvedTheme === "dark");
+  return chartTheme(true);
 }
