@@ -28,6 +28,13 @@ export const operatorFiles = new Map<string, unknown>([
   ["serving/loads.json", loads],
 ]);
 
+/** The spec changes this state; each run starts from the same data. */
+export function resetOperator() {
+  quarantine.open = [item];
+  quarantine.decided = [];
+  loads.loads = [];
+}
+
 export function operatorResponse(request: Record<string, unknown>) {
   if (request.action === "status") return { ok: true, busy: false, nextFullAt: null };
   const { reason, actor } = request;

@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 
 import { awsUrl, testEnv } from "./environment";
 import { servingFiles } from "./network-fixtures";
-import { operatorFiles, operatorResponse } from "./operator-fixtures";
+import { operatorFiles, operatorResponse, resetOperator } from "./operator-fixtures";
 
 const table = {
   Name: "dim_route",
@@ -51,6 +51,11 @@ function athenaAction(method = "", pathname: string) {
 createServer(async (req, res) => {
   const { pathname, searchParams } = new URL(req.url ?? "/", awsUrl);
   if (pathname === "/health") {
+    res.end("ok");
+    return;
+  }
+  if (req.method === "POST" && pathname === "/reset-operator") {
+    resetOperator();
     res.end("ok");
     return;
   }

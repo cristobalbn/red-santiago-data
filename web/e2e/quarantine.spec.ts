@@ -1,4 +1,9 @@
+import { awsUrl } from "./environment";
 import { expect, test } from "./fixtures";
+
+test.beforeEach(async ({ request }) => {
+  await request.post(`${awsUrl}/reset-operator`);
+});
 
 test("revisar un caso y lanzar una carga desde los datos de prueba", async ({ page }) => {
   await page.goto("/quarantine");
