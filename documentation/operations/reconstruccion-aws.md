@@ -2,6 +2,8 @@
 
 Verificado el 2026-12-07 (solo lectura): en `us-east-2` no quedan recursos `rsd`, ni bucket de estado, data lake, RDS, snapshots, Cognito, Lambdas ni colas. **Los datos no se recuperan desde la cuenta.** El resto sale de leer el repo: este plan no se ha ejecutado. Operar solo sobre recursos de este proyecto; no importar, modificar ni borrar nada más.
 
+**Actualización 2026-12-08:** el plan se ejecutó y la infraestructura quedó creada y apagada (resultados en [el plan del panel](../plan-panel-corporativo.md)). Para volver a usarla basta `make dev-up` y, al terminar, `make dev-down`. Observado: Docker Desktop debe estar abierto antes de `make dbt-image`; el proveedor OIDC de GitHub ya existe en la cuenta.
+
 ## 0. Antes de crear nada
 1. **Gasto (usuario):** en Billing / Cost Explorer, revisar cuánto del tope de USD 20 ya está usado y que queden créditos (el Free plan vence el 2027-05-21). Fijar fecha de destrucción según §6.
 2. **Dónde:** el checkout principal, en `main`, con Git Bash. Tiene `terraform.tfvars` (en un worktree hay que crearlo desde el `.example`).

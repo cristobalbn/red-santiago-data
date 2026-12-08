@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
 import { AppSidebar, CurrentSection, type NavLinkGroup, SidebarLinks } from "@/components/layout/app-sidebar";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { landingHref, navigation, visibleNavHrefs } from "@/config/navigation";
@@ -56,9 +55,6 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<span className="text-sm text-muted-foreground md:sr-only">Red Santiago Data</span>}>
             <PlatformCurrentSection />
           </Suspense>
-          <div className="ml-auto">
-            <ThemeToggle />
-          </div>
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[88rem] flex-1 flex-col px-4 pt-7 pb-14 md:px-8 md:pt-10">
           {children}

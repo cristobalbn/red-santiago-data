@@ -45,10 +45,9 @@ test("executes an example query and opens the catalog schema", async ({ page }) 
   await expect(page.getByText("route_code", { exact: true })).toBeVisible();
 });
 
-test("navigates from the mobile menu and retains the theme", async ({ page }) => {
+test("navigates from the mobile menu and stays dark with a light system preference", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/pipelines");
-  await page.getByRole("button", { name: "Cambiar entre tema claro y oscuro" }).click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await page.getByRole("button", { name: "Abrir o fijar el menú de navegación" }).click();
   const menu = page.getByRole("dialog");
