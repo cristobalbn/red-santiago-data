@@ -60,6 +60,7 @@ def test_full_load_has_a_cooldown(store):
     assert load(store, pipeline, type="full")["ok"]
     later = load(store, pipeline, now=NOW + timedelta(hours=1), type="full")
     assert later["code"] == "cooldown"
+    assert "(hora de Santiago)" in later["message"] and "+00:00" not in later["message"]
     assert load(store, pipeline, now=NOW + timedelta(hours=13), type="full")["ok"]
 
 

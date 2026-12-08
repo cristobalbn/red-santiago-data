@@ -33,6 +33,11 @@ export type QueryResult = {
 
 export class AthenaQueryError extends Error {}
 
+/** Athena puts ARNs and the account id in its reasons; the reader needs neither. */
+export function redactReason(reason: string): string {
+  return reason.replace(/arn:aws[\w-]*:[^\s"',)\]]+/g, "(recurso AWS)").replace(/(?<!\d)\d{12}(?!\d)/g, "(cuenta)");
+}
+
 async function startQuery(sql: string): Promise<string> {
   const { QueryExecutionId: queryId } = await athena().send(
     new StartQueryExecutionCommand({
@@ -57,7 +62,8 @@ async function waitForQuery(queryId: string) {
     const state = execution?.Status?.State;
     if (state === "SUCCEEDED") return execution;
     if (state === "FAILED" || state === "CANCELLED") {
-      throw new AthenaQueryError(execution?.Status?.StateChangeReason ?? `La consulta terminó en estado ${state}.`);
+      const reason = execution?.Status?.StateChangeReason;
+      throw new AthenaQueryError(reason ? redactReason(reason) : `La consulta terminó en estado ${state}.`);
     }
     if (Date.now() > deadline) {
       await athena().send(new StopQueryExecutionCommand({ QueryExecutionId: queryId }));
