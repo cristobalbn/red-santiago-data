@@ -5,7 +5,7 @@
 
 export const SWEEP_BANDS = 14;
 /** Bands that stay lit, fading, behind the wavefront. */
-const TRAIL = 5;
+const TRAIL = 4;
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 

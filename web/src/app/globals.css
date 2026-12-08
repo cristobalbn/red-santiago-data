@@ -400,7 +400,7 @@
 
 .map-beacon {
   pointer-events: none;
-  box-shadow: 0 0 14px 3px rgb(255 82 101 / 0.6);
+  box-shadow: 0 0 0 9px rgb(255 82 101 / 0.3), 0 0 22px 12px rgb(255 82 101 / 0.5);
 }
 
 /* MapLibre moves the marker itself with a transform, so only the ring is animated. */
@@ -408,10 +408,10 @@
 .route-bus::after {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -17px;
   border-radius: inherit;
-  border: 1.5px solid #ff5265;
-  opacity: 0.45;
+  border: 2px solid #ff5265;
+  opacity: 0.55;
 }
 
 .route-bus::after {

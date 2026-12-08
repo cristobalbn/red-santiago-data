@@ -40,9 +40,9 @@ function lightUp(map: MapLibreMap): () => void {
       source: "stops",
       filter: ["==", ["get", "band"], band],
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 12, 10, 15, 18],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 6, 15, 13],
         "circle-color": ["interpolate", ["linear"], ["get", "routes"], 1, "#ff5265", 8, "#ffb3bc", 20, "#ffffff"],
-        "circle-blur": 0.75,
+        "circle-blur": 0.5,
         "circle-opacity": 0,
         "circle-opacity-transition": instant,
       },
@@ -65,7 +65,7 @@ function lightUp(map: MapLibreMap): () => void {
     visibility.disconnect();
     cancel = animate(SWEEP_MS, (t) => {
       if (t === 1) return end();
-      layers.forEach((id, band) => map.setPaintProperty(id, "circle-opacity", sweepLight(band, t)));
+      layers.forEach((id, band) => map.setPaintProperty(id, "circle-opacity", sweepLight(band, t) * 0.85));
       map.setPaintProperty("stops-heat", "heatmap-opacity", 0.95 * easeOut(Math.max(0, (t - 0.25) / 0.75)));
     });
   }, { threshold: 0.35 });

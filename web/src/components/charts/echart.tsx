@@ -23,8 +23,15 @@ function withDefaults(option: EChartOption): EChartOption {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const themed = { textStyle: { fontFamily: CHART_FONT }, ...option };
   // A stable id per series lets an update move its marks instead of drawing new ones.
+  const ids = new Set<string>();
   const series = Array.isArray(option.series)
-    ? option.series.map((entry: { id?: string; name?: string }, index: number) => ({ id: entry.id ?? entry.name ?? `series-${index}`, ...entry }))
+    ? option.series.map((entry: { id?: string; name?: string }, index: number) => {
+        // Two series may share a name (comparing a selection with itself); ids cannot.
+        const wanted = entry.id ?? entry.name ?? `series-${index}`;
+        const id = ids.has(wanted) ? `${wanted}-${index}` : wanted;
+        ids.add(id);
+        return { ...entry, id };
+      })
     : option.series;
   return { ...themed, series, ...(reduceMotion ? { animation: false } : {}) };
 }

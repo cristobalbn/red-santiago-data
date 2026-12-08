@@ -26,7 +26,8 @@ export function SharedLink({ carry, onClick, ...props }: ComponentProps<typeof L
     <Link
       {...props}
       onClick={(event) => {
-        carried = carry;
+        // A modified click opens another tab: nothing travels in this one.
+        if (!(event.metaKey || event.ctrlKey || event.shiftKey)) carried = carry;
         onClick?.(event);
       }}
     />

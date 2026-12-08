@@ -17,6 +17,6 @@ describe("network map sweep", () => {
       expect(sweepLight(band, 0)).toBe(0);
       expect(sweepLight(band, 1)).toBe(0);
     }
-    expect(sweepLight(0, 1 / 19)).toBeCloseTo(1);
+    expect(sweepLight(0, 1 / 18)).toBeCloseTo(1);
   });
 });
