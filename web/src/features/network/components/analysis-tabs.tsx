@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { type NetworkFilters, parseNetworkFilters, withNetworkFilters } from "../filters";
 
 /** Sent by the server with the granted tabs only. */
-export type AnalysisTab = { href: string; label: string; icon: ReactNode; simulated: boolean };
+export type AnalysisTab = { href: string; label: string; icon: ReactNode };
 
 const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
 
@@ -36,7 +36,7 @@ export function AnalysisTabs({ pathname, filters = EMPTY_FILTERS, tabs }: {
   return (
     <nav aria-label="Secciones del análisis" className="-mb-px overflow-x-auto [scrollbar-width:none]">
       <div ref={nav} className="relative flex w-max gap-1">
-        {tabs.map(({ href, label, icon, simulated }) => (
+        {tabs.map(({ href, label, icon }) => (
           <Link
             key={href}
             href={withNetworkFilters(href, filters)}
@@ -49,9 +49,6 @@ export function AnalysisTabs({ pathname, filters = EMPTY_FILTERS, tabs }: {
           >
             {icon}
             {label}
-            {simulated ? (
-              <span className="size-1.5 rounded-full bg-caution/70" title="Usa datos simulados" aria-label="(datos simulados)" />
-            ) : null}
           </Link>
         ))}
         <span
