@@ -17,7 +17,7 @@ export function DatasetQualityPanel({ quality }: { quality: DatasetQuality }) {
     <Panel
       id="dataset-quality"
       title="Calidad"
-      description={quality.state === "evaluated" ? `Evaluada el ${formatDateTime(quality.checkedAt)}.` : undefined}
+      description={quality.state === "evaluated" ? `Evaluada el ${formatDateTime(quality.checkedAt)}` : undefined}
     >
       {quality.state === "evaluated" ? (
         <ul className="flex flex-col gap-2.5">
