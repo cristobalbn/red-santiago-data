@@ -1,239 +1,116 @@
-# Diseño técnico del MVP — Red Santiago Data
+# Diseño técnico — Red Santiago Data
 
-> Estado: **validado** (RDS, hosting en Lambda, Step Functions en fase 4) · Fecha: 2026-11-21 · Región: **us-east-2**
-> Leyenda: ✅ confirmado · 💡 recomendación (requiere validación) · ❓ pendiente de verificar
+> Estado vigente al **2026-12-08**, contrastado con el código y Terraform. Región: **us-east-2**.
+> El porqué de cada elección está en el [registro de decisiones](../decisions/README.md). La propuesta inicial del MVP (2026-11-21) queda en el historial de git.
 
-> **Actualización 2026-11-22 (decisiones 017 y 018).** Step Functions se adelantó: la cadena diaria ya no tiene pasos manuales y la web no tiene botón de sincronización.
->
-> ```
-> 04:00  EventBridge Scheduler ─► planner ─► SQS FIFO ─► fetcher ─► Bronze (S3)
-> 04:30  EventBridge Scheduler ─► Step Functions "daily-pipeline"
->          CloseRun (finalizer) ── cada 5 min hasta que el barrido termine ──┐
->          ¿cambió algún recorrido? ─ sí ─► Glue bronze→silver (.sync) ─► dbt Gold (Lambda contenedor)
->          └────────────────────────── no ─────────────────────────────────┴─► Publish (publisher)
->
-> Capa de servicio (S3, la lee la web con caché):
->   serving/runs.json            ejecuciones cerradas            (finalizer)
->   serving/network/*.json       red vigente: recorridos, paraderos, horarios, trazados (publisher)
->   ops/data_quality/*.json      resultados de los tests de dbt   (dbt)
-> ```
->
-> PostgreSQL (RDS) queda solo para datos transaccionales: usuarios, roles y auditoría. Lanzar a mano: `make pipeline-run` (`FORCE=1` reconstruye aunque no haya cambios) o `make pipeline-publish`.
-
-## 0. Contexto y restricciones
+## 1. Contexto y restricciones
 
 | Tema | Valor |
 |---|---|
-| Objetivo | Portafolio en GitHub. La web solo está arriba durante sesiones de trabajo. |
-| Cuenta AWS | ✅ Free plan, USD 100 en créditos, vence 2027-05-21. Es desechable. |
-| Región | ✅ us-east-2. Es la *home region*: las demás regiones devuelven AccessDenied. |
-| Presupuesto | ✅ Límite duro de USD 20 en total. Objetivo: menos de USD 5 al mes. |
-| Fuentes | ✅ `red.cl` `getservicios/all` (418 recorridos) y `conocerecorrido?codsint=X` (~75 KB c/u) |
-| Ingesta | ✅ Barrido diario a las 04:00 (America/Santiago), 1 llamada cada 3 s (~21 min). Solo se guarda lo que cambió. |
-| Volumen | ~31 MB por barrido. En Bronze solo entran cambios, así que se esperan menos de 1 GB en total. |
+| Objetivo | Portafolio y aprendizaje. La web solo está arriba durante sesiones de trabajo. |
+| Cuenta AWS | Free plan con créditos, vence 2027-05-21. Es desechable: el entregable es el repositorio. |
+| Presupuesto | Límite duro de USD 20 en total. |
+| Fuente | `red.cl`: `getservicios/all` (lista, 418 recorridos) y `conocerecorrido?codsint=X` (uno por recorrido). |
+| Cortesía con la fuente | 1 request cada 3 s, sin paralelismo, User-Agent identificable, backoff ante 429/5xx y corte tras 5 fallos seguidos. |
+| Volumen | Data lake de decenas de MB (medido el 2026-12-08: Bronze 8 MB, Silver 4 MB, Gold 1 MB, sin contar resultados de Athena). |
 
-## 1. Diagrama
+## 2. Flujo de datos
 
 ```text
-                    EventBridge Scheduler (04:00 CLT)
-                                 │
-                                 ▼
-  red.cl ◄── Lambda "planner" ── lista 418 recorridos ──► SQS FIFO (1 MessageGroup)
-                                                              │  DLQ FIFO
-                                                              ▼
-  red.cl ◄── Lambda "fetcher" (lotes de 10, sleep 3 s, backoff) ──┐
-                                                                  │ hash ≠ ETag anterior
-                                                                  ▼
-                                      S3  bronze/  (JSON gzip, solo cambios)
-                                                                  │
-                                       Glue job Spark (2 DPU, Flex)
-                                                                  ▼
-                                      S3  silver/  (Parquet+Snappy, Glue Catalog)
-                                                                  │
-                                       dbt Core + Athena (SCD2, tests)
-                                                                  ▼
-                                      S3  gold/   (Parquet, Glue Catalog)
-                                                                  │
-          CloudFront ──► Lambda Function URL (Next.js en contenedor, ECR)
-              (HTTPS)         │                │
-                              │                └─► Athena (Data Explorer)
-                              ▼  (VPC, subredes privadas, sin NAT)
-                 RDS PostgreSQL db.t4g.micro (start/stop por sesión)
-
-                 Cognito (login)         CloudWatch Logs (retención 14 días)
+EventBridge Scheduler (04:00 America/Santiago) ─┐
+App → Lambda operador ──────────────────────────┴─► planner ─► SQS FIFO (+ DLQ) ─► fetcher
+                                                                                    │ solo si cambió
+                                                                                    ▼
+                                                                  ops/quarantine/candidates/
+Step Functions "daily-pipeline" (04:30, o al terminar una carga/decisión)
+  CloseRun (finalizer): espera el fin del barrido y revisa los candidatos
+       ├─ limpio ──► bronze/            └─ anómalo ──► caso retenido (serving/quarantine*)
+  ¿hay algo nuevo en Bronze, o force? ── sí ─► Glue bronze→silver ─► dbt Gold (Lambda) ─┐
+                                      └─ no ───────────────────────────────────────────┴─► publisher ─► serving/
 ```
 
-## 2. Servicios AWS del MVP
+- El **fetcher** compara la huella del contenido con lo publicado; si no cambió, no guarda nada.
+- El **finalizer** publica lo limpio y retiene lo anómalo ([contrato](quarantine-contract.md)). Si cambia más del 30 % de los recorridos o desaparece más del 5 % de la lista, retiene el barrido entero.
+- Silver y Gold se reconstruyen solo si Bronze tiene algo que aún no se ha construido.
+- Si falla Silver o Gold, se publica lo que haya quedado construido, la ejecución termina fallida y se dispara la alarma.
+- Las Lambdas registran las ejecuciones en S3, no en PostgreSQL, porque la base está apagada fuera de las sesiones.
 
-| Servicio | Uso | Estado |
-|---|---|---|
-| S3 | Data lake (bronze/silver/gold), resultados de Athena, estado de Terraform | ✅ |
-| Lambda (Python) | planner y fetcher | ✅ |
-| SQS FIFO + DLQ | Cola serializada: un solo `MessageGroupId` garantiza que nunca haya dos llamadas en paralelo **sin depender de reserved concurrency**, que las cuentas nuevas suelen no permitir. | 💡 |
-| EventBridge Scheduler | Cron diario | ✅ |
-| Glue (job Spark + Data Catalog) | Bronze → Silver | ✅ (dimensionado al mínimo) |
-| Athena + dbt-athena | Silver → Gold, tests, Data Explorer | ✅ ❓ falta probar ejecución en Free plan |
-| RDS PostgreSQL (db.t4g.micro, Single-AZ, 20 GB gp3, privado) | Base transaccional de la app | ✅ |
-| VPC (subredes privadas, sin NAT) + endpoint gateway S3 + endpoints de interfaz efímeros | Conectividad privada web ↔ RDS | 💡 ver §7.1 |
-| Lambda (contenedor) + CloudFront + ECR | Hosting de Next.js | 💡 cambio respecto de Fargate, ver §8 |
-| Cognito (tier Lite/Essentials) | Autenticación | ✅ |
-| CloudWatch | Logs, métricas, alarmas | ✅ |
-| Budgets + Cost Anomaly Detection | Alertas de costo | ✅ |
-| Parameter Store (estándar) | Configuración y secretos | ✅ (reemplaza a Secrets Manager) |
+Los dos horarios están **desactivados** (`ingestion_schedule_enabled = false`) mientras no se quiera ingesta diaria.
 
-## 3. Fuera del MVP (y por qué)
+## 3. Data lake
 
-| Componente | Motivo |
+Un solo bucket `rsd-dev-datalake-<cuenta>`: cifrado (SSE-S3), sin acceso público, solo TLS y sin versionado de S3 (Bronze ya guarda cada versión como objeto propio).
+
+| Prefijo | Contenido |
 |---|---|
-| Step Functions | Una cola FIFO más un cron alcanzan. Se incorpora cuando haya dependencias reales (ingesta → Glue → dbt). |
-| ECS/Fargate | Necesita ALB o IP pública sin HTTPS. Lambda + CloudFront hace lo mismo con costo 0 en reposo. Opcional en una fase posterior como demo. |
-| NAT, ALB, VPC endpoints de interfaz, KMS propia, Secrets Manager, RDS Proxy | Costo fijo por hora sin beneficio a este volumen. |
-| API Gateway | La Function URL detrás de CloudFront cubre el caso. |
-| Despliegue automático en cada push | El CI valida cada cambio. El despliegue web de dev se inicia y se detiene manualmente desde GitHub Actions, con OIDC desde `main`. |
+| `ops/quarantine/` | Candidatos y estado de la revisión |
+| `bronze/redcl/` | JSON original comprimido, por recorrido y versión, y la lista de servicios |
+| `silver/` | Parquet: operadores, recorridos, sentidos, paraderos, paraderos por recorrido, trazados y horarios. Toma la última versión de cada día |
+| `gold/` | `dim_route` y `dim_stop` (SCD2), `fct_network_changes` y `agg_stops_by_comuna` |
+| `serving/` | Lo que lee la web: `runs.json`, `network/`, `quarantine.json`, `loads.json` |
+| `ops/pipeline_runs/`, `ops/data_quality/` | Registro de ejecuciones y resultados de las pruebas de dbt |
+| `athena-results/` | Resultados de consultas; se borran a los 7 días |
 
-## 4. Flujo de punta a punta
+Las reglas de calidad se aplican en dos momentos: antes de publicar (esquema y valores, en `ingestion/src/rsd_ingestion/gate/`) y después de construir (pruebas de dbt).
 
-1. **04:00:** Scheduler invoca a *planner*.
-2. *planner* llama a `getservicios/all`, encola 418 mensajes en el FIFO y registra el inicio en `pipeline_runs`.
-3. *fetcher* procesa lotes de 10. Por cada recorrido:
-   - GET con User-Agent identificable y timeout.
-   - JSON canónico (claves ordenadas), luego MD5.
-   - Compara con el hash guardado como metadata (`x-amz-meta-content-hash`) de `bronze/.../latest`, con un HEAD y sin descargar.
-   - Si cambió, escribe la versión con fecha.
-   - Espera 3 s.
-   - Ante 429/5xx: backoff exponencial. Si hay N errores seguidos, se corta el barrido.
-4. **Recorridos desaparecidos** (están en el estado anterior pero no en el listado): se registra un evento de "baja", sin descargar nada.
-5. **Glue** (manual en el MVP, programado después): procesa los nuevos objetos de Bronze y los aplana en las tablas Silver.
-6. **dbt** sobre Athena: construye las dimensiones SCD2 y los hechos Gold, y ejecuta los tests de calidad.
-7. **Next.js:** lee metadatos desde RDS y datos analíticos desde Athena.
+## 4. Cómputo
 
-> La ingesta corre a las 04:00, cuando RDS está detenido. Por eso **los pipelines registran sus ejecuciones en S3** (`ops/pipeline_runs/*.json`) y no en RDS. La app los importa a `pipeline_runs` al iniciar la sesión, o los consulta vía Athena.
+| Pieza | Configuración |
+|---|---|
+| Lambdas de ingesta | `planner`, `fetcher` (lotes de 5), `finalizer`; un mensaje va a la DLQ tras 3 intentos |
+| Lambda `operador` | Única vía de la web para pedir cargas y decidir retenciones, de una en una |
+| Glue | Un job Spark, 2 × G.1X, Flex, timeout de 10 min |
+| dbt | Lambda con imagen de contenedor (decisiones 018 a 020) |
+| Athena | Workgroup con tope de 1 GB por consulta |
+| Step Functions | Estándar, timeout de 4 h |
 
-### Convenciones S3 (un bucket, prefijos por capa)
-```text
-s3://rsd-<account>-datalake/
-  bronze/redcl/recorrido/codsint=101/fetched_date=2026-11-22/101_<hash>.json.gz
-  bronze/redcl/recorrido/codsint=101/latest.json          (última versión; su metadata guarda el hash)
-  bronze/redcl/servicios/fetched_date=2026-11-22/servicios.json.gz
-  silver/<tabla>/snapshot_date=YYYY-MM-DD/*.parquet
-  gold/<modelo>/...
-  athena-results/   (lifecycle: borrar a los 7 días)
-```
+## 5. Aplicación web
 
-### Silver (borrador)
-`operators`, `routes`, `route_directions` (ida/regreso), `stops` (deduplicados por `codSimt`), `route_stops` (orden y distancia), `route_shapes` (geometría), `schedules` (tipo de día, inicio, fin).
-
-### Gold (borrador)
-- **Dimensiones SCD2:** `dim_route` y `dim_stop`.
-- **Hechos:** `fct_network_changes` (qué cambió, cuándo y en qué campo).
-- **Agregados:** `agg_stops_by_comuna`, `agg_route_length`.
-
-### Reglas de calidad iniciales
-- `stopCoordenadaX` contiene la latitud: se normaliza y se valida con un test.
-- Las coordenadas deben caer dentro del bbox de la RM.
-- No debe haber paraderos duplicados.
-- Horarios con formato `HH:MM` válido.
-- Cada recorrido debe tener ida y regreso, o estar marcado explícitamente como circular.
-
-## 5. Arquitectura interna de Next.js (monolito modular)
+Next.js (App Router) en una Lambda con imagen de contenedor, detrás de CloudFront. La Function URL solo atiende peticiones con la cabecera secreta que añade CloudFront.
 
 ```text
 web/src/
-  app/                 rutas (App Router), layouts, route handlers (/api/*)
-  features/<dominio>/  overview, pipelines, sources, catalog, quality, explorer, admin
-     components/  server/ (casos de uso)  schemas/ (zod)
-  server/
-     db/          cliente Drizzle (node-postgres, pool chico) + esquema + migraciones
-     repositories/
-     integrations/  athena.ts, s3.ts, cognito.ts
-     auth/          sesión, middleware, autorización por permisos
-  components/ui/   componentes base (Tailwind)
-  lib/             utilidades puras
+  app/(platform)/      páginas (network, routes, stops, catalog, explorer, overview,
+                       pipelines, quarantine, sources, monitoring, quality, admin)
+  app/api/             auth, health y datos de red (incluida la exportación CSV)
+  features/<dominio>/  componentes, casos de uso y esquemas
+  server/              auth, db (Drizzle), integraciones AWS, auditoría, arranque
+  config/              navegación y tabla de acceso (access.ts)
+  proxy.ts             sesión, permisos y cabeceras antes de responder
 ```
-- 💡 **ORM: Drizzle.** Tipado fuerte, migraciones SQL versionadas y bundle liviano para Lambda (Prisma suma un engine más pesado). Pool de máx. 2 conexiones por instancia de Lambda y concurrencia de la Lambda web acotada, para no agotar las conexiones de un t4g.micro.
-- Autorización en el servidor (route handlers y server actions). El middleware solo redirige.
 
-## 6. Modelo inicial de PostgreSQL (fase 1: lo mínimo)
-`users`, `roles`, `user_roles`, `data_sources`, `pipelines`, `pipeline_runs`, `pipeline_tasks`, `data_quality_results`, `audit_logs`.
-Para después: `permissions` (granular), `projects`, `notifications` y `datasets` (lo cubre el Glue Catalog).
+- **Datos analíticos:** de `serving/` en S3, con caché en memoria y revalidación por ETag. El Explorador y el Catálogo usan Athena y Glue Data Catalog.
+- **PostgreSQL:** solo lo transaccional (`users`, `roles`, `user_roles`, `invitations`, `audit_logs`). Las migraciones corren al arrancar la Lambda.
+- **Acceso:** Cognito (inicio de sesión administrado, TOTP opcional), cookie de sesión cifrada y revocable, permisos por página, acción y exportación comprobados en el servidor (decisiones 022 a 028 y 031).
+- **Interfaz:** tema oscuro único, shadcn/ui, ECharts y MapLibre con teselas de OpenFreeMap.
 
-## 7. Terraform
+## 6. Infraestructura
 
-```text
-infrastructure/terraform/
-  bootstrap/            bucket de estado (lockfile nativo de S3, sin DynamoDB)
-  modules/  data_lake/  ingestion/  processing/  web/  database/  auth/  observability/
-  environments/dev/     main.tf, variables, tags por defecto
-```
-- `default_tags`: `Project=red-santiago-data`, `Environment=dev`, `ManagedBy=terraform`.
-- Dos capas: **persistente** (S3, Catalog, ECR, Cognito, VPC, RDS) y **efímera** (CloudFront, Lambda web, endpoints de interfaz), que se destruye al cerrar la sesión.
+Todo con Terraform (`infrastructure/terraform`), con las etiquetas `Project`, `Environment` y `ManagedBy`.
 
-### 7.1 Red (💡 recomendación)
-- VPC propia con 2 subredes privadas (RDS exige un subnet group de 2 AZ). **Sin NAT y sin IPv4 pública.**
-- RDS `publicly_accessible = false`. El security group solo acepta conexiones desde el SG de la Lambda web.
-- La Lambda web corre dentro de la VPC. Para llegar a AWS sin NAT:
-  - S3: endpoint **gateway**, gratis y permanente.
-  - Athena, Cognito y SSM: endpoints de **interfaz** (USD 0,01/h por AZ cada uno, verificado en us-east-2) en **una sola AZ** y **solo en la capa efímera**. Se crean con `web-up` y se destruyen con `web-down`.
-  - La validación de tokens de Cognito usa el JWKS, que se descarga al desplegar y se inyecta como configuración, así que no hace falta salir a internet.
-- Descartado: RDS público con SG abierto. Es más simple, pero expone el puerto 5432 a internet y suma IPv4 pagada. Es poco defendible en un portafolio.
+- **Capa persistente:** S3, Glue, Lambdas de datos, colas, Step Functions, ECR, Cognito, VPC, RDS, alarmas y presupuesto.
+- **Capa de sesión** (`make dev-up` / `make dev-down`): instancia NAT, Lambda web, Function URL y CloudFront.
 
-## 8. Cambios respecto del prompt maestro (requieren validación)
+**Red:** VPC propia. RDS en subredes privadas, sin acceso público. La Lambda web sale a internet por una instancia NAT `t4g.micro` que solo existe durante la sesión, y llega a S3 por un endpoint gateway sin costo. No hay NAT Gateway, balanceador ni endpoints de interfaz (decisión 033).
 
-| Antes | Propuesta | Por qué |
-|---|---|---|
-| us-east-1 | **us-east-2** | Lo impone la cuenta |
-| Next.js en ECS Fargate | **Next.js en contenedor → ECR → Lambda (Lambda Web Adapter) → CloudFront** | HTTPS gratis, costo 0 en reposo, sin ALB. Se mantienen Docker y ECR en el portafolio. |
-| 5–50 GB/mes | menos de 1 GB en total | Volumen real medido |
-| Step Functions desde el inicio | Fase 4 | Aún no hay dependencias que orquestar |
+**Base:** RDS PostgreSQL `db.t4g.micro`, 20 GB, respaldos de 1 día, protección contra borrado. Una tarea programada la detiene a las 02:00, lo que cubre también el reinicio automático de AWS a los 7 días.
 
-## 9. Ejecución y apagado
-- **Siempre encendido** (costo ~0): ingesta serverless, S3, Catalog, Cognito, ECR.
-- **RDS:** `make dev-up` lo inicia y espera a que esté `available`; `make dev-down` lo detiene.
-  - **Red de seguridad:** una Lambda programada (EventBridge Scheduler, cada noche) lo detiene si quedó encendido. También cubre el reinicio automático que hace AWS a los 7 días.
-  - Backups: retención de 1 día; el snapshot final se toma solo al destruir.
-- **Web:** `make web-down` destruye CloudFront y la Function URL. `make web-up` las recrea, en unos 5 min.
-- **Glue:** solo jobs, nunca sesiones interactivas. `Timeout=10 min`, `MaxRetries=0`, 2 DPU, Flex.
+## 7. Observabilidad y costos
 
-## 10. Costos estimados (us-east-2, lista de precios oficial al 2026-11-21, antes de créditos)
+- Logs en CloudWatch (14 días).
+- Tres alarmas por correo (SNS): ejecución de la cadena fallida, mensajes en la DLQ y errores del `planner`.
+- Presupuesto de USD 20 con avisos al 50 % y 80 % reales y al 100 % proyectado. Mide toda la cuenta.
+- Estimación de costos: [reconstrucción en AWS, §6](../operations/reconstruccion-aws.md).
 
-| Servicio | Supuesto | USD/mes |
-|---|---|---|
-| Lambda ingesta | ~13k invocaciones, ~5k GB-s | 0 (gratis siempre) |
-| SQS / Scheduler | ~13k mensajes / 30 invocaciones | 0 |
-| S3 | menos de 1 GB + requests | ~0,05 |
-| Glue | 30 jobs × 2 DPU × ~2 min × USD 0,29 | ~0,60 |
-| Athena | USD 5/TB, consultas de pocos MB | ~0,10 |
-| RDS db.t4g.micro | 48 h × USD 0,016 | ~0,77 |
-| RDS storage | 20 GB gp3 × USD 0,115 (se cobra aunque esté detenido) | 2,30 |
-| VPC endpoints de interfaz | 3 × 48 h × USD 0,01 (solo en sesión, 1 AZ) | ~1,44 |
-| Lambda web + CloudFront | uso esporádico | ~0 |
-| ECR | ~0,5 GB × USD 0,10 | ~0,05 |
-| CloudWatch Logs | menos de 5 GB | 0 |
-| **Total** | | **~USD 5,50/mes** |
+## 8. Riesgos y límites
 
-Con USD 100 de créditos y el Free plan, el riesgo de cobro real es nulo hasta mayo de 2027.
-
-## 11. Riesgos
-
-| Riesgo | Mitigación |
+| Riesgo | Situación |
 |---|---|
-| ❓ El Free plan bloquea la creación o ejecución de Athena, Glue o RDS | Prueba de humo de centavos antes de escribir Terraform |
-| red.cl cambia el formato o bloquea | Contratos con validación de esquema; los JSON crudos quedan en Bronze; backoff y corte automático |
-| RDS u endpoints olvidados encendidos | Lambda nocturna de apagado; `dev-down` verifica que no quede nada; alarma si RDS lleva más de 6 h `available` |
-| Lambda web agota las conexiones de RDS | Pool de 2 + concurrencia reservada baja (o tope de la Function URL) |
-| Una sesión de Glue o un job olvidado | Solo jobs con timeout; Budgets a USD 1/5/10 |
-| Cold start de Next.js en Lambda | Aceptable para una demo; se puede precalentar al inicio de la sesión |
-| Credenciales en el repo | Parameter Store, `.gitignore`, `aws login` temporal |
+| red.cl cambia el formato o bloquea | La revisión retiene lo distinto; el original queda en Bronze; backoff y corte |
+| Uso de los datos | Sin licencia ni condiciones confirmadas |
+| Pérdida del data lake | Sin versionado ni copia fuera de la cuenta; red.cl solo entrega la red vigente |
+| Instancia NAT olvidada | Sigue cobrando hasta `make dev-down`; el apagado nocturno solo cubre la base |
+| Abuso de la web | Sin WAF ni límite de peticiones |
+| Disponibilidad | Sin redundancia; no es un servicio de producción |
 
-## 12. Orden de implementación (incremental)
-
-1. **Bases:** estructura del repo, README, `.gitignore`, convenciones, Docker Compose (Postgres local), Makefile.
-2. **Prueba de humo AWS:** Athena, Glue, RDS y Lambda en el Free plan (centavos). Budgets.
-3. **Terraform bootstrap:** bucket de estado y el bucket del data lake.
-4. **Ingesta local:** cliente red.cl en Python con fixtures guardados y tests.
-5. **Ingesta en AWS:** planner, FIFO, fetcher y Bronze.
-6. **Silver:** job PySpark (desarrollado en local) y Glue Catalog.
-7. **Gold:** dbt-athena, SCD2 y tests.
-8. **Web, bases:** Next.js, Tailwind, Drizzle con Postgres local, layout y Overview.
-9. **Web:** Cognito, Pipelines, Catalog, Quality, Explorer.
-10. **Deploy web y CI/CD.**
+Pendientes de producto y seguridad: [plan del panel](../plan-panel-corporativo.md).

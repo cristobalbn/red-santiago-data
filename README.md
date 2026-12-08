@@ -1,62 +1,86 @@
 # Red Santiago Data
 
-Plataforma de ingeniería de datos sobre la red de buses de Santiago, construida en AWS con una aplicación web para administrarla y explorarla.
+Plataforma de datos sobre la red de buses de Santiago, construida en AWS, con una aplicación web para explorarla y administrarla. Proyecto de portafolio y aprendizaje.
 
-> **Estado:** MVP completo y funcionando de punta a punta. El pipeline corre solo todos los días; la web se levanta solo durante las sesiones de trabajo, así que no hay una demo pública permanente.
+> **Estado (2026-12-08):** funciona de punta a punta en AWS y está apagada: la web se levanta solo durante las sesiones de trabajo (no hay demo pública permanente) y la carga diaria está desactivada.
 
 ## Qué hace
-- **Ingesta respetuosa:** barrido diario de los 418 recorridos publicados por red.cl (1 request cada 3 s, de madrugada). Solo se guarda lo que cambió.
-- **Data lake medallion en S3:** Bronze (JSON crudo y versionado), Silver (Parquet normalizado, con Glue/PySpark) y Gold (modelos dimensionales con historial SCD2, con dbt + Athena).
-- **Orquestación diaria sin intervención (Step Functions):** a las 04:30 cierra el barrido, reconstruye Silver y Gold solo si algo cambió (dbt corre en una Lambda con imagen de contenedor) y publica una **capa de servicio** en S3 que la web lee directamente. No hay botones de "sincronizar".
-- **Calidad y alertas:** tests de dbt en cada build, alarmas por email si el pipeline falla o hay mensajes en la DLQ, y un presupuesto con tope de USD 20 para todo el proyecto.
-- **App web (Next.js):**
-  - **Red:** mapa de intensidad de servicio y trazados de los 417 recorridos, análisis por operador, comuna y hora, buscador de recorridos y ficha de cada recorrido (bus animado sobre el trazado, paraderos, combinaciones y horarios) y de cada paradero.
-  - **Plataforma:** ejecuciones del pipeline, fuentes, monitoreo, catálogo, calidad, explorador SQL sobre Athena (con exportación a CSV) y administración de usuarios.
-  - Tema claro y oscuro, diseño responsive y accesible.
+
+- **Ingesta respetuosa:** recorre los recorridos que publica red.cl (418) a 1 request cada 3 s, sin paralelismo. Solo guarda lo que cambió.
+- **Cuarentena antes de publicar:** lo anómalo queda retenido hasta que alguien lo aprueba o lo rechaza; un barrido sospechoso se retiene entero.
+- **Data lake medallion en S3:** Bronze (JSON original por versión), Silver (Parquet normalizado, con Glue/PySpark) y Gold (historial SCD2, con dbt y Athena).
+- **Orquestación (Step Functions):** cierra el barrido, reconstruye Silver y Gold solo si algo cambió y publica una capa de servicio en S3 que la web lee.
+- **Aplicación web (Next.js, tema oscuro):**
+  - **Transporte:** mapa de intensidad de servicio, comparaciones, paraderos, recorridos, empresas y tiempos; fichas de cada recorrido y paradero.
+  - **Datos y operación:** catálogo, explorador SQL, actividad de ingesta, pipelines (con cargas a pedido), revisión, fuentes, monitoreo y calidad.
+  - **Administración:** usuarios, roles, áreas, auditoría y segundo factor.
+- **Control:** pruebas de datos en cada build, alarmas por correo y un presupuesto de USD 20 para todo el proyecto.
 
 ## Arquitectura
-Ver [diseño del MVP](documentation/architecture/mvp-design.md) y [registro de decisiones](documentation/decisions/README.md).
 
 ```text
-04:00  red.cl → EventBridge → Lambda planner → SQS FIFO → Lambda fetcher → S3 bronze
-04:30  Step Functions: cierre del barrido → Glue (PySpark) → S3 silver
-                       → dbt + Athena (Lambda) → S3 gold → capa de servicio S3 (serving/)
-web    Next.js (Lambda + CloudFront) ← serving/ (S3)   ·   RDS PostgreSQL (usuarios y auditoría)   ·   Cognito
+Carga     EventBridge (04:00) o la app → planner → SQS FIFO → fetcher → S3 (en espera)
+Cierre    Step Functions (04:30): finalizer (revisa) → Bronze → Glue → Silver
+                                  → dbt + Athena → Gold → publisher → serving/
+Web       CloudFront → Next.js en Lambda ← serving/ (S3)
+                       RDS PostgreSQL (usuarios y auditoría) · Cognito · Athena
 ```
 
+Más detalle en el [diseño técnico](documentation/architecture/mvp-design.md), el [registro de decisiones](documentation/decisions/README.md) y el [contrato de cuarentena y cargas](documentation/architecture/quarantine-contract.md).
+
 ## Stack
-AWS (S3, Lambda, SQS, EventBridge, Glue, Athena, RDS, Cognito, CloudFront, ECR, CloudWatch) · Python · PySpark · dbt Core · Next.js · TypeScript · Tailwind · Drizzle · PostgreSQL · Terraform · Docker · GitHub Actions
 
-## Operación
+AWS (S3, Lambda, SQS, EventBridge, Step Functions, Glue, Athena, RDS, Cognito, CloudFront, ECR, CloudWatch, SNS, Budgets) · Python · PySpark · dbt Core · Next.js · TypeScript · Tailwind · shadcn/ui · Drizzle · PostgreSQL · MapLibre · ECharts · Terraform · Docker · GitHub Actions
 
-| Tarea | Comando |
+## Estructura del repositorio
+
+| Carpeta | Contenido |
 |---|---|
-| Levantar / bajar la web en AWS (con precalentamiento) | `make dev-up` / `make dev-down` |
-| Lanzar el pipeline completo ahora | `make pipeline-run` (`FORCE=1` reconstruye aunque no haya cambios) |
-| Publicar la imagen de dbt y aplicar la orquestación | `make dbt-image` |
+| `ingestion/` | Lambdas de ingesta, cuarentena y operador (Python) |
+| `processing/` | Job de Glue, publicación y proyecto dbt |
+| `web/` | Aplicación Next.js ([README](web/README.md)) |
+| `infrastructure/terraform/` | Infraestructura ([README](infrastructure/terraform/README.md)) |
+| `scripts/` | Sesión web, imagen de dbt y empaquetado |
+| `documentation/` | Diseño, decisiones, operación e investigación |
 
 ## Desarrollo local
+
 Requisitos: Docker, GNU make, Node.js 22+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Terraform y AWS CLI v2.
 
 ```bash
-make env      # crea .env desde .env.example
-make db-up    # PostgreSQL local
-make help     # lista todas las tareas
+make env          # crea .env desde .env.example (completar los valores)
+make web-install  # dependencias de la web
+make db-migrate   # PostgreSQL local y migraciones
+make web-dev      # http://localhost:3000
+make help         # todas las tareas
 ```
 
-## Integración continua
+Las pruebas usan datos guardados, nunca la API de red.cl: `make ingest-test processing-test web-check`.
 
-GitHub Actions ejecuta [CI](.github/workflows/ci.yml) en cada pull request hacia `main` y en cada push a `main`. Comprueba la ingesta con fixtures, las transformaciones de Silver, el lint, los tipos, los tests y el build de la web, y el formato y la validez de Terraform. El workflow usa los archivos de bloqueo del repositorio e inicializa Terraform con el backend deshabilitado. Corre sin credenciales de AWS ni llamadas a la API de red.cl.
+## Operación en AWS
 
-### Despliegue web por sesión
+Requiere `aws login`. Región única: `us-east-2`.
 
-En **Actions → Dev web session**, ejecuta el workflow manual desde `main` con `start` después de que pase CI. El resumen muestra la URL una vez que responde el endpoint de salud. Al terminar, ejecuta `stop` para retirar la capa web y detener RDS. El runner se autentica en AWS vía OIDC, con [un rol limitado a dev](infrastructure/terraform/README.md#habilitar-el-despliegue-desde-github).
+| Tarea | Comando |
+|---|---|
+| Abrir una sesión web (10 a 20 min, dirección nueva) | `make dev-up` |
+| Cerrarla: destruye la capa web y detiene la base, conservando los datos | `make dev-down` |
+| Cerrar el barrido y reconstruir (`FORCE=1` aunque no haya cambios) | `make pipeline-run` |
+| Publicar solo la capa de servicio | `make pipeline-publish` |
+| Publicar la imagen de dbt y aplicar la orquestación | `make dbt-image` |
 
-Desde el equipo local, los comandos equivalentes son `make dev-up` y `make dev-down`, con `aws login`.
+Para crear todo desde cero, ver [reconstrucción en AWS](documentation/operations/reconstruccion-aws.md).
 
-### Publicación de la imagen de dbt
+## Integración continua y entrega
 
-En **Actions → Publish dbt image**, ejecuta el workflow manual desde `main` después de que pase CI. La imagen queda en ECR con la etiqueta del commit y el resumen muestra su URI. Desde ese mismo commit, `make dbt-image` reutiliza la imagen publicada y aplica el cambio de orquestación con Terraform.
+[CI](.github/workflows/ci.yml) corre en cada pull request hacia `main` y en cada push a `main`: ingesta y transformaciones con datos guardados, lint, tipos, pruebas, build y recorridos en navegador de la web, y formato y validez de Terraform. No usa credenciales de AWS.
+
+Hay dos workflows manuales con OIDC ([sesión web](.github/workflows/dev-session.yml) e [imagen de dbt](.github/workflows/publish-dbt-image.yml)). **Hoy no están habilitados:** el entorno Terraform `github` [no se ha aplicado](infrastructure/terraform/README.md#habilitar-el-despliegue-desde-github).
 
 ## Costos
-Diseñado para costar menos de USD 6 al mes en AWS (us-east-2), con todo lo que tiene costo por hora apagado fuera de las sesiones. El pipeline diario cuesta centavos (Glue solo corre cuando cambia algún recorrido, ~USD 0,02) y un presupuesto de AWS avisa por email al 50 % y 80 % del tope de USD 20. El detalle está en el [diseño](documentation/architecture/mvp-design.md#10-costos-estimados-us-east-2-lista-de-precios-oficial-al-2026-11-21-antes-de-créditos).
+
+Estimado en cerca de USD 4,65 al mes con 48 horas de web e ingesta diaria, y USD 2,40 con todo parado (precios de lista de us-east-2 al 2026-12-07, [detalle](documentation/operations/reconstruccion-aws.md#6-costos-us-east-2-lista-oficial-publicada-al-2026-12-07-antes-de-créditos)). El presupuesto avisa al 50 % y 80 % del tope de USD 20, y si se proyecta superarlo.
+
+## Datos
+
+La fuente son APIs públicas de red.cl que no son de este proyecto. No hay una licencia ni condiciones de uso confirmadas para reutilizarlos ([detalle](documentation/research/fuentes-candidatas.md)).

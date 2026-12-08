@@ -5,7 +5,15 @@
 | `bootstrap/` | Bucket del estado de Terraform (`rsd-tfstate-<cuenta>`): versionado, cifrado, privado y solo con TLS | Se aplica una vez; su propio estado vive en el mismo bucket |
 | `environments/dev/` | Entorno de desarrollo. Compone los módulos | `dev/terraform.tfstate` |
 | `environments/github/` | Proveedor OIDC y roles de GitHub Actions para la sesión web y la imagen de dbt | `github/terraform.tfstate` |
-| `modules/data_lake/` | Bucket del data lake: cifrado, privado, solo TLS y con ciclo de vida (resultados de Athena 7 días, cuarentena 90 días) | — |
+| `modules/data_lake/` | Bucket del data lake: cifrado, privado, solo TLS; los resultados de Athena se borran a los 7 días | — |
+| `modules/ingestion/` | `planner`, `fetcher`, `finalizer`, cola FIFO con DLQ y horario de la carga | — |
+| `modules/processing/` | Job de Glue, bases del catálogo y workgroup de Athena | — |
+| `modules/orchestration/` | Step Functions, dbt, publisher, operador y horario del cierre | — |
+| `modules/network/` | VPC, subredes y endpoint gateway de S3 | — |
+| `modules/database/` | RDS PostgreSQL y apagado nocturno | — |
+| `modules/auth/` | Cognito: user pool, cliente y pantalla de ingreso | — |
+| `modules/web/` | Capa de sesión (instancia NAT, Lambda web, CloudFront) y repositorio de la imagen | — |
+| `modules/monitoring/` | Alarmas, SNS y presupuesto | — |
 
 El lock del estado usa el lockfile nativo de S3 (`use_lockfile`), sin DynamoDB.
 
@@ -14,9 +22,14 @@ El lock del estado usa el lockfile nativo de S3 (`use_lockfile`), sin DynamoDB.
 aws login                     # credenciales temporales
 make tf-plan                  # revisar cambios en dev
 make tf-apply                 # aplicar
+make dev-up / make dev-down   # abrir y cerrar la capa web
 ```
 
+`terraform.tfvars` (ignorado; ver el `.example`) define `admin_email` e `ingestion_schedule_enabled`. `session.auto.tfvars` lo escriben `dev-up` y `dev-down`: mientras exista con la web activa, un `apply` la conserva.
+
 ## Habilitar el despliegue desde GitHub
+
+**Sin aplicar al 2026-12-08:** dar a GitHub acceso a la cuenta está por decidir. Si el proveedor OIDC de GitHub ya existe en la cuenta (ocurre en la actual), el `apply` fallará hasta leerlo como `data`.
 
 Con dev ya provisionado, inicia sesión local con `aws login`. Aplica la configuración de identidad y registra el ARN como variable de Actions del repositorio.
 

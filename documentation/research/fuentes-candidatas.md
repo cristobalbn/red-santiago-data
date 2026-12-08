@@ -11,7 +11,7 @@ Este documento evalúa fuentes candidatas para ampliar los indicadores que se pu
 
 ## Licencia del GTFS de la DTPM: no confirmada (2026-12-07)
 
-El usuario aprobó incorporar el GTFS como segunda fuente, con la condición de confirmar primero que su uso está permitido. **No se pudo confirmar**, así que no hay ingesta, parser ni datos guardados (tampoco se descargó el ZIP), y la decisión 024 queda sin registrar.
+El usuario aprobó incorporar el GTFS como segunda fuente, con la condición de confirmar primero que su uso está permitido. **No se pudo confirmar**, así que no hay ingesta, parser ni datos guardados (tampoco se descargó el ZIP), y no hay una decisión registrada sobre el GTFS.
 
 | Fuente revisada | Resultado |
 |---|---|
@@ -26,6 +26,10 @@ El usuario aprobó incorporar el GTFS como segunda fuente, con la condición de 
 **Qué falta:** una respuesta escrita de la DTPM, o una licencia publicada. Canales: [Portal de Transparencia (DTPM)](https://www.portaltransparencia.cl/PortalPdT/directorio-de-organismos-regulados/?org=AN001) o [atencion.red.cl](https://atencion.red.cl/). Texto sugerido (lo envía el usuario):
 
 > Estoy desarrollando un proyecto de portafolio, sin fines de lucro, sobre la red de transporte público de Santiago. Quisiera usar el GTFS estático que publican en dtpm.cl/index.php/gtfs-vigente. ¿Bajo qué licencia o condiciones se puede usar? En particular: ¿puedo descargar cada versión, almacenarla, transformarla y mostrar resultados derivados (frecuencias, horarios y tiempos de viaje programados) en una aplicación web, y qué atribución exigen?
+
+## La fuente actual: red.cl
+
+Las APIs de red.cl que usa la ingesta tampoco tienen una licencia ni condiciones de uso confirmadas por este proyecto. Se consultan con un ritmo bajo e identificado; para un uso distinto del portafolio hay que pedir permiso.
 
 ## Próximo paso sugerido
 
