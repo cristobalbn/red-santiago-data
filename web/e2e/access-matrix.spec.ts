@@ -146,6 +146,10 @@ const may = (profile: Profile, url: string) => {
   return isGranted(findRoute(pathname)!, profile.permissions!, searchParams);
 };
 
+// Nothing here needs a map, and rendering them in software can leave headless Chromium without animation frames,
+// which React needs to reveal streamed content.
+test.use({ launchOptions: { args: ["--disable-webgl", "--disable-3d-apis"] } });
+
 test("denied pages, APIs and exports answer exactly like a URL that does not exist", async () => {
   test.setTimeout(300_000);
   for (const profile of signedIn()) {

@@ -19,14 +19,6 @@ export const test = base.extend<{ isolateBrowser: void; userRole: keyof typeof t
         await route.abort();
       }
     });
-    // Chromium on Linux emits a mouseover at (0,0) while a page loads. That is over the sidebar, which then
-    // expands over the content and swallows clicks, so move the pointer onto the content after navigating.
-    const goto = page.goto.bind(page);
-    page.goto = async (url, options) => {
-      const response = await goto(url, options);
-      await page.mouse.move(720, 450);
-      return response;
-    };
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await use();

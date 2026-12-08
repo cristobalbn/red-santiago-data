@@ -66,6 +66,8 @@ test("signing out is not blocked by the policy", async ({ context, page, userRol
   const value = await encryptToken({ userId: "00000000-0000-4000-8000-000000000000", sub: "x", email: "x@example.test", name: null, sv: 0 }, testEnv.AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
   await page.goto("/network");
   await context.addCookies([{ name: SESSION_COOKIE, value, url: appUrl, httpOnly: true, sameSite: "Lax" }]);
+  // Leave the (0,0) spot Chromium may report while loading, or the hover below is not seen as entering the sidebar.
+  await page.mouse.move(720, 450);
   await page.getByRole("navigation", { name: "Navegación principal" }).hover();
   // The browser follows the redirect to Cognito only if form-action allows it (the fixture then drops it).
   const cognito = page.waitForRequest((sent) => sent.url().startsWith(`${testEnv.AUTH_DOMAIN}/logout`));
