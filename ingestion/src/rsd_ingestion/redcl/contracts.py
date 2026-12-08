@@ -33,6 +33,8 @@ def validate_route(payload: Any) -> dict[str, Any]:
         raise ContractError("empty payload: the route is listed but has no data")
     # One-way routes omit the missing direction entirely (observed in production).
     _require(payload, ("negocio",), "route")
+    if not isinstance(payload["negocio"], dict):
+        raise ContractError("negocio must be an object")
     present = [d for d in DIRECTIONS if payload.get(d)]
     if not present:
         raise ContractError("route has neither 'ida' nor 'regreso'")
@@ -41,8 +43,16 @@ def validate_route(payload: Any) -> dict[str, Any]:
         _require(data, DIRECTION_KEYS, direction)
         if not isinstance(data["paraderos"], list) or not data["paraderos"]:
             raise ContractError(f"{direction}.paraderos must be a non-empty list")
+        for key, kind in (("path", list), ("horarios", dict)):
+            if not isinstance(data[key], list):
+                raise ContractError(f"{direction}.{key} must be a list")
+            if not all(isinstance(entry, kind) for entry in data[key]):
+                raise ContractError(f"{direction}.{key} has entries of the wrong type")
         for index, stop in enumerate(data["paraderos"]):
-            _require(stop, STOP_KEYS, f"{direction}.paraderos[{index}]")
+            where = f"{direction}.paraderos[{index}]"
+            _require(stop, STOP_KEYS, where)
+            if not isinstance(stop["pos"], list) or not isinstance(stop["stop"], dict):
+                raise ContractError(f"{where} has an invalid pos or stop")
     return payload
 
 

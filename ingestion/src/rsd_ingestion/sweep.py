@@ -14,11 +14,13 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from . import bronze
+from .canonical import content_hash
+from .gate import board
+from .gate.gate import SERVICES_PREFIX, apply_gate
 from .redcl import CircuitOpenError, ContractError, RedClClient, RedClError
 from .redcl.contracts import validate_route, validate_route_codes
 from .storage import ObjectStore
 
-SERVICES_PREFIX = f"{bronze.PREFIX}/servicios"
 RUNS_PREFIX = "ops/pipeline_runs"
 
 
@@ -37,6 +39,8 @@ class RouteResult:
     code: str
     status: RouteStatus
     detail: str | None = None
+    # Content hash of the candidate left for the quarantine gate.
+    hash: str | None = None
 
 
 @dataclass
@@ -51,6 +55,8 @@ class SweepReport:
     routes_removed: list[str] = field(default_factory=list)
     results: list[RouteResult] = field(default_factory=list)
     error: str | None = None
+    published: int = 0
+    held: int = 0
 
     def counts(self) -> dict[str, int]:
         totals = {status.value: 0 for status in RouteStatus}
@@ -67,8 +73,9 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def process_route(client: RedClClient, store: ObjectStore, code: str, fetched: date) -> RouteResult:
-    """Fetch one route and store it if it changed. Re-raises CircuitOpenError."""
+def process_route(client: RedClClient, store: ObjectStore, code: str) -> RouteResult:
+    """Fetch one route and, if it differs from what is published, leave it as a
+    candidate for the quarantine gate. Re-raises CircuitOpenError."""
     try:
         payload = client.get_route(code)
     except CircuitOpenError:
@@ -81,18 +88,27 @@ def process_route(client: RedClClient, store: ObjectStore, code: str, fetched: d
             code, RouteStatus.NO_DATA, "red.cl lista el recorrido pero lo publica vacío"
         )
 
+    digest = content_hash(payload)
+    published = store.get_metadata(f"{bronze.route_prefix(code)}/latest.json.gz")
+    if published is not None and published.get(bronze.HASH_KEY) == digest:
+        return RouteResult(code, RouteStatus.UNCHANGED)
+
+    board.save_candidate(store, code, digest, payload)
     try:
         validate_route(payload)
     except ContractError as error:
-        bronze.quarantine(store, "recorrido", code, payload, fetched)
-        return RouteResult(code, RouteStatus.CONTRACT_ERROR, str(error))
+        return RouteResult(code, RouteStatus.CONTRACT_ERROR, str(error), digest)
+    status = RouteStatus.NEW if published is None else RouteStatus.CHANGED
+    return RouteResult(code, status, hash=digest)
 
-    prefix = bronze.route_prefix(code)
-    existed = store.get_metadata(f"{prefix}/latest.json.gz") is not None
-    written = bronze.write_if_changed(store, prefix, code, payload, fetched)
-    if not written.changed:
-        return RouteResult(code, RouteStatus.UNCHANGED)
-    return RouteResult(code, RouteStatus.CHANGED if existed else RouteStatus.NEW)
+
+def stage_listing(store: ObjectStore, codes: list[str]) -> dict | None:
+    """Leave a changed route list as a candidate for the gate."""
+    if bronze.read_latest(store, SERVICES_PREFIX) == codes:
+        return None
+    digest = content_hash(codes)
+    board.save_candidate(store, board.LISTING, digest, codes)
+    return {"hash": digest}
 
 
 def run_sweep(
@@ -113,12 +129,23 @@ def run_sweep(
         if previous is not None:
             report.routes_added = sorted(set(codes) - set(previous))
             report.routes_removed = sorted(set(previous) - set(codes))
-        bronze.write_if_changed(store, SERVICES_PREFIX, "servicios", codes, fetched)
+        listing = stage_listing(store, codes)
 
         wanted = set(only) if only is not None else None
         selected = [c for c in codes if wanted is None or c in wanted]
         for code in selected[:limit]:
-            report.results.append(process_route(client, store, code, fetched))
+            report.results.append(process_route(client, store, code))
+        run = {
+            "run_id": report.run_id,
+            "fetched_date": fetched.isoformat(),
+            "scope": "full" if only is None and limit is None else "partial",
+            "routes_listed": report.routes_listed,
+            "routes_removed": report.routes_removed,
+            "listing": listing,
+        }
+        results = [asdict(result) for result in report.results]
+        outcome = apply_gate(store, run, results, datetime.now(UTC))
+        report.published, report.held = outcome.published, outcome.held
         report.status = "succeeded"
     except CircuitOpenError as error:
         report.status, report.error = "aborted", str(error)

@@ -1,6 +1,6 @@
 """Object storage abstraction for the data lake.
 
-The pipeline needs four operations, mirrored on S3 semantics:
+The pipeline needs a few operations, mirrored on S3 semantics:
 `get_metadata` (HEAD), `put`, `get` and `list` (keys with their last write).
 `LocalStore` writes to a folder with the same key layout the S3 bucket uses,
 so the whole flow can be exercised offline.
@@ -28,6 +28,12 @@ class ObjectStore(Protocol):
 
     def list(self, prefix: str) -> list[tuple[str, datetime]]:
         """Keys under a prefix with their last-modified time (UTC)."""
+
+    def put_if_absent(self, key: str, body: bytes) -> bool:
+        """Create an object only if the key is free (used as a lock)."""
+
+    def delete(self, key: str) -> None:
+        """Remove an object, if it exists."""
 
 
 class S3Store:
@@ -70,6 +76,19 @@ class S3Store:
             **extra,
         )
 
+    def put_if_absent(self, key: str, body: bytes) -> bool:
+        try:
+            self.client.put_object(Bucket=self.bucket, Key=key, Body=body, IfNoneMatch="*")
+        except Exception as error:
+            code = getattr(error, "response", {}).get("Error", {}).get("Code")
+            if code in {"PreconditionFailed", "ConditionalRequestConflict"}:
+                return False
+            raise
+        return True
+
+    def delete(self, key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+
     def list(self, prefix: str) -> list[tuple[str, datetime]]:
         keys: list[tuple[str, datetime]] = []
         paginator = self.client.get_paginator("list_objects_v2")
@@ -107,6 +126,19 @@ class LocalStore:
         path.write_bytes(body)
         sidecar = path.with_name(path.name + METADATA_SUFFIX)
         sidecar.write_text(json.dumps(metadata or {}, sort_keys=True), encoding="utf-8")
+
+    def put_if_absent(self, key: str, body: bytes) -> bool:
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with path.open("xb") as handle:
+                handle.write(body)
+        except FileExistsError:
+            return False
+        return True
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
     def list(self, prefix: str) -> list[tuple[str, datetime]]:
         root = self.root.resolve()

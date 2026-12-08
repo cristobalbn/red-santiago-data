@@ -77,13 +77,14 @@ def test_contract_violation_is_quarantined_not_stored(store, route_101, tmp_path
 
     assert statuses(report) == {"101": RouteStatus.CONTRACT_ERROR}
     assert store.get(f"{bronze.route_prefix('101')}/latest.json.gz") is None
-    assert list(tmp_path.glob("bronze/redcl/_quarantine/recorrido/*/101.json.gz"))
+    assert list(tmp_path.glob("ops/quarantine/candidates/101/*.json.gz"))
+    assert report.held == 1
 
 
 def test_empty_payload_is_no_data_not_an_error(store, tmp_path):
     report = run_sweep(FakeClient(["F25"], {"F25": {}}), store, DAY1)
     assert statuses(report) == {"F25": RouteStatus.NO_DATA}
-    assert not list((tmp_path / "bronze").rglob("*_quarantine*"))
+    assert not list(tmp_path.glob("ops/quarantine/candidates/F25/*"))
 
 
 def test_fetch_error_skips_route_and_continues(store, route_101):
