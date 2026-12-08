@@ -15,6 +15,7 @@ const stopViews = [VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes] as const;
 export const PAGE_ACCESS: Record<string, Access> = {
   "/": "session",
   "/admin": [PERMISSIONS.manageUsers],
+  "/admin/security": [PERMISSIONS.manageUsers],
   "/catalog": [VIEW_PERMISSIONS.catalog],
   "/catalog/[database]/[table]": [VIEW_PERMISSIONS.catalog],
   "/explorer": [PERMISSIONS.query],
@@ -74,6 +75,11 @@ export const SERVER_ACTIONS: Record<string, { page: string; permission: Permissi
       "setRoleViewsAction",
       "updateAreaAction",
     ],
+  },
+  "features/mfa/actions.ts": {
+    page: "/admin/security",
+    permission: PERMISSIONS.manageUsers,
+    names: ["confirmTotpAction", "generateTotpKeyAction", "startMfaSignInAction"],
   },
   "features/explorer/actions.ts": { page: "/explorer", permission: PERMISSIONS.query, names: ["runQueryAction"] },
 };

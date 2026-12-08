@@ -97,14 +97,18 @@ describe.skipIf(!port)("role view permissions with PostgreSQL", () => {
   ])("rejects role %s with views %j", async (role, views) => {
     expect((await save(role, views)).status).toBe("error");
     for (const initial of DEFAULT_ROLES) expect(await permissionsOf(initial.name)).toEqual(initial.permissions.toSorted());
-    expect(await database.select().from(auditLogs)).toEqual([]);
+    expect(await database.select().from(auditLogs)).toMatchObject([{
+      action: "admin.request_failed", entity: "role", entityId: role,
+      metadata: { request: "set_role_views", result: "error" },
+    }]);
   });
 
   it("refuses to overwrite a change made since the form was loaded", async () => {
     const results = await Promise.all([save("viewer", [VIEW_PERMISSIONS.network]), save("viewer", [VIEW_PERMISSIONS.routes])]);
     expect(results.map((result) => result.status).sort()).toEqual(["error", "ok"]);
     expect(await permissionsOf("viewer")).toHaveLength(1);
-    expect(await database.select().from(auditLogs)).toHaveLength(1);
+    const trail = await database.select().from(auditLogs);
+    expect(trail.map((entry) => entry.action).sort()).toEqual(["admin.request_failed", "admin.role_permissions_changed"]);
   });
 
   it("keeps the previous permissions if the audit cannot be written", async () => {

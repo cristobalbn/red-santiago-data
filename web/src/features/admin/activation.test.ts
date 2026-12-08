@@ -145,7 +145,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
     expect(result).toMatchObject({ status: "partial", message: expect.stringContaining("Cognito no confirmó") });
     expect(JSON.stringify(result)).not.toContain("internal timeout details");
     expect(await isActive()).toBe(false);
-    expect(await actions()).toEqual(["admin.user_disabled", "admin.cognito_disable_failed"]);
+    expect(await actions()).toEqual(["admin.user_disabled", "admin.cognito_disable_failed", "admin.request_failed"]);
     expect(await isCognitoUnknown()).toBe(true);
     expect(refresh).toHaveBeenCalled();
 
@@ -188,7 +188,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
 
     expect(await setActive(true)).toMatchObject({ status: "partial", message: expect.stringContaining("no se habilitó") });
     expect(await isActive()).toBe(false);
-    expect((await actions()).at(-1)).toBe("admin.cognito_enable_failed");
+    expect((await actions()).slice(-2)).toEqual(["admin.cognito_enable_failed", "admin.request_failed"]);
     expect(await isCognitoUnknown()).toBe(true);
   });
 
@@ -226,7 +226,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
   it("does not reactivate an account that is already active", async () => {
     expect((await setActive(true)).status).toBe("error");
     expect(setCognitoUserEnabled).not.toHaveBeenCalled();
-    expect(await actions()).toEqual([]);
+    expect(await actions()).toEqual(["admin.request_failed"]);
   });
 
   it("rejects self-deactivation and missing permission without side effects", async () => {
@@ -238,7 +238,11 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
 
     expect(await isActive()).toBe(true);
     expect(setCognitoUserEnabled).not.toHaveBeenCalled();
-    expect(await actions()).toEqual([]);
+    // Only the rejection of someone who may administer is recorded.
+    expect(await database.select().from(auditLogs)).toMatchObject([{
+      userId, action: "admin.request_failed", entity: "user", entityId: userId,
+      metadata: { request: "set_active", result: "error" },
+    }]);
   });
 
   describe("concurrent operations", () => {
@@ -353,7 +357,7 @@ describe.skipIf(!port)("user activation with PostgreSQL", () => {
         spy.mockRestore();
       }
       expect(setCognitoUserEnabled).not.toHaveBeenCalled();
-      expect(await actions()).toEqual(before);
+      expect(await actions()).toEqual([...before, "admin.request_failed"]);
     });
 
     it.each([false, true])("is not reported as changed if it vanishes during Cognito (active=%s)", async (active) => {

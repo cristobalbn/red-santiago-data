@@ -133,7 +133,10 @@ describe.skipIf(!port)("analyst areas with PostgreSQL", () => {
     async (code) => {
       expect((await create("Operaciones", [code])).status).toBe("error");
       expect(await database.select().from(roles)).toHaveLength(DEFAULT_ROLES.length);
-      expect(await actions()).toEqual([]);
+      expect(await database.select().from(auditLogs)).toMatchObject([{
+        userId: actorId, action: "admin.request_failed", entity: "role", entityId: "Operaciones",
+        metadata: { request: "create_area", result: "error" },
+      }]);
     },
   );
 

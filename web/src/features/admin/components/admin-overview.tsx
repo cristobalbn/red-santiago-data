@@ -31,6 +31,22 @@ const ACTION_LABEL: Record<string, string> = {
   "admin.area_created": "Área creada",
   "admin.area_updated": "Área modificada",
   "admin.area_deleted": "Área eliminada",
+  "admin.request_failed": "Operación sin completar",
+  "auth.mfa_totp_requested": "Alta de TOTP solicitada",
+  "auth.mfa_totp_enabled": "TOTP activado",
+  "auth.mfa_totp_failed": "Alta de TOTP fallida",
+};
+
+const REQUEST_LABEL: Record<string, string> = {
+  invite_user: "invitar usuario",
+  retry_invitation: "reintentar invitación",
+  discard_invitation: "descartar invitación",
+  set_role_views: "permisos de rol",
+  create_area: "crear área",
+  update_area: "modificar área",
+  delete_area: "eliminar área",
+  change_role: "cambiar rol",
+  set_active: "activar o desactivar",
 };
 
 export async function AdminOverview() {
@@ -147,6 +163,7 @@ export async function AdminOverview() {
                 <TableHead>Usuario</TableHead>
                 <TableHead>Acción</TableHead>
                 <TableHead>Objeto</TableHead>
+                <TableHead>Resultado</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -154,10 +171,21 @@ export async function AdminOverview() {
                 <TableRow key={entry.id}>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(entry.occurredAt)}</TableCell>
                   <TableCell>{entry.actor ?? "—"}</TableCell>
-                  <TableCell className="font-medium">{ACTION_LABEL[entry.action] ?? entry.action}</TableCell>
+                  <TableCell className="font-medium">
+                    {ACTION_LABEL[entry.action] ?? entry.action}
+                    {entry.request ? `: ${REQUEST_LABEL[entry.request] ?? entry.request}` : ""}
+                  </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {entry.entity}
                     {entry.entityId ? ` · ${entry.entityId.slice(0, 8)}` : ""}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {entry.result ? (
+                      <>
+                        <StatusPill tone="neutral">{entry.result === "partial" ? "Parcial" : "No realizado"}</StatusPill>
+                        {entry.reason ? <div className="mt-1">{entry.reason}</div> : null}
+                      </>
+                    ) : "—"}
                   </TableCell>
                 </TableRow>
               ))}
