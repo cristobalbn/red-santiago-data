@@ -9,8 +9,8 @@ import { animate, easeOut, prefersReducedMotion } from "@/lib/motion";
  * A figure that counts up once, when it arrives. The server sends the final
  * value; only the existing text node is rewritten, so React keeps owning it.
  */
-export function CountUp({ value }: { value: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
+export function CountUp({ value, className }: { value: string; className?: string }) {
+  const ref = useRef<HTMLElement>(null);
   const done = useRef(false);
 
   useLayoutEffect(() => {
@@ -28,5 +28,5 @@ export function CountUp({ value }: { value: string }) {
     return cancel;
   }, [value]);
 
-  return <span ref={ref}>{value}</span>;
+  return <dd ref={ref} className={className}>{value}</dd>;
 }
