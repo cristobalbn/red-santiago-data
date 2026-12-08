@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from .gate.gate import apply_gate
+from .gate.gate import apply_gate, unbuilt_marker
 from .storage import ObjectStore
 from .sweep import RUNS_PREFIX
 
@@ -148,11 +148,12 @@ def finalize_runs(
         notify(notices)
 
     latest = serving[0] if serving else None
-    stats = latest["stats"] if latest else {}
     return {
         "runId": latest["id"] if latest else None,
         "status": latest["status"] if latest else None,
         "done": latest is None or latest["status"] in TERMINAL,
-        "changed": stats.get("published", stats.get("new", 0) + stats.get("changed", 0)),
+        # Anything published and not built yet, by this run or an earlier one.
+        "changed": int(bool(marker := unbuilt_marker(store))),
+        "marker": marker,
         "runs": len(serving),
     }

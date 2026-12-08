@@ -20,12 +20,6 @@ variable "athena_results_retention_days" {
   default = 7
 }
 
-variable "quarantine_retention_days" {
-  description = "Held payloads (decision 032). Long: a pending case needs its payload"
-  type        = number
-  default     = 365
-}
-
 variable "force_destroy" {
   description = "Allow destroying the bucket with objects inside (dev only)"
   type        = bool
@@ -75,17 +69,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
     }
     expiration {
       days = var.athena_results_retention_days
-    }
-  }
-
-  rule {
-    id     = "expire-quarantine"
-    status = "Enabled"
-    filter {
-      prefix = "ops/quarantine/candidates/"
-    }
-    expiration {
-      days = var.quarantine_retention_days
     }
   }
 

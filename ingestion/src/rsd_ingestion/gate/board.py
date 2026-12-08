@@ -161,7 +161,6 @@ def save(store: ObjectStore, state: dict, now: datetime) -> None:
             "items": [_example(store, item) for item in examples],
         }
         store.put(f"serving/quarantine/{case['id']}.json", _json(detail))
-    store.put(STATE_KEY, _json(state))
     ordered = sorted(state["cases"].values(), key=lambda c: c["updatedAt"], reverse=True)
     document = {
         "updatedAt": now.isoformat(timespec="seconds"),
@@ -169,6 +168,8 @@ def save(store: ObjectStore, state: dict, now: datetime) -> None:
         "decided": state["decided"][:DECIDED_LIMIT],
     }
     store.put(SERVING_KEY, _json(document))
+    # Last: if anything above fails, retrying starts from the previous state.
+    store.put(STATE_KEY, _json(state))
 
 
 def _example(store: ObjectStore, item: dict) -> dict:

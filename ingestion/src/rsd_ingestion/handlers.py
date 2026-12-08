@@ -30,6 +30,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from . import bronze
+from .gate.gate import mark_built
 from .redcl import CircuitOpenError, RedClClient
 from .redcl.contracts import validate_route_codes
 from .runs import finalize_runs
@@ -83,20 +84,6 @@ def plan(
 
     wanted = set(only) if only else None
     selected = [c for c in codes if wanted is None or c in wanted][:limit]
-    for start in range(0, len(selected), SQS_BATCH):
-        entries = [
-            {
-                "Id": str(i),
-                "MessageBody": json.dumps({"run_id": run_id, "code": code, "fetched": day}),
-                "MessageGroupId": MESSAGE_GROUP,
-                "MessageDeduplicationId": f"{run_id}-{i}",
-            }
-            for i, code in enumerate(selected[start : start + SQS_BATCH], start=start)
-        ]
-        response = sqs.send_message_batch(QueueUrl=queue_url, Entries=entries)
-        if response.get("Failed"):
-            raise RuntimeError(f"failed to enqueue: {response['Failed']}")
-
     record = {
         "run_id": run_id,
         "pipeline": "redcl_daily_sweep",
@@ -112,6 +99,20 @@ def plan(
         **({"trigger": trigger} if trigger else {}),
     }
     store.put(f"{RUNS_PREFIX}/run_date={day}/{run_id}.json", json.dumps(record).encode())
+    for start in range(0, len(selected), SQS_BATCH):
+        entries = [
+            {
+                "Id": str(i),
+                "MessageBody": json.dumps({"run_id": run_id, "code": code, "fetched": day}),
+                "MessageGroupId": MESSAGE_GROUP,
+                "MessageDeduplicationId": f"{run_id}-{i}",
+            }
+            for i, code in enumerate(selected[start : start + SQS_BATCH], start=start)
+        ]
+        response = sqs.send_message_batch(QueueUrl=queue_url, Entries=entries)
+        if response.get("Failed"):
+            raise RuntimeError(f"failed to enqueue: {response['Failed']}")
+
     return record
 
 
@@ -175,6 +176,9 @@ def fetcher_handler(event: dict, context: Any) -> dict:
 
 def finalizer_handler(event: dict, context: Any) -> dict:
     store, _ = _aws()
+    if isinstance(event, dict) and "built" in event:
+        mark_built(store, event["built"])
+        return {}
     topic = os.environ.get("ALERTS_TOPIC_ARN")
     return finalize_runs(store, notify=_notifier(topic) if topic else None)
 

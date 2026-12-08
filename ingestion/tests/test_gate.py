@@ -7,7 +7,13 @@ from test_sweep import FakeClient
 
 from rsd_ingestion import bronze
 from rsd_ingestion.gate import board, rules
-from rsd_ingestion.gate.gate import SERVICES_PREFIX, DecisionError, decide
+from rsd_ingestion.gate.gate import (
+    SERVICES_PREFIX,
+    DecisionError,
+    decide,
+    mark_built,
+    unbuilt_marker,
+)
 from rsd_ingestion.storage import LocalStore
 from rsd_ingestion.sweep import run_sweep
 
@@ -167,3 +173,59 @@ def test_mass_removal_holds_the_route_list(store, routes):
 
     approve(store, case)
     assert bronze.read_latest(store, SERVICES_PREFIX) == CODES[:10]
+
+
+def test_a_held_sweep_never_includes_what_cannot_be_processed(store, routes):
+    for code in CODES[:8]:
+        routes[code]["ida"]["destino"] = "Cambio masivo"
+    del routes["119"]["negocio"]
+    sweep(store, routes)
+    cases = {case["id"]: case for case in board_document(store)["open"]}
+    assert set(cases) == {"sweep", "contract-119"}
+    assert "119" not in cases["sweep"]["codes"]
+
+
+def test_partial_load_does_not_publish_a_held_route_list(store, routes):
+    for code in CODES[:8]:
+        routes[code]["ida"]["destino"] = "Cambio masivo"
+    sweep(store, routes, codes=CODES[:-1])
+    sweep(store, routes, day=3, codes=CODES[:-1], only=["100"])
+    assert bronze.read_latest(store, SERVICES_PREFIX) == CODES
+    assert only_case(store)["itemCount"] == 8
+
+
+def test_tampered_candidate_is_not_published(store, routes):
+    routes["101"]["ida"]["tarifa"] = 800
+    sweep(store, routes)
+    case = only_case(store)
+    digest = board.load_state(store)["cases"][case["id"]]["items"][0]["hash"]
+    board.save_candidate(store, "101", digest, {**routes["101"], "extra": 1})
+    with pytest.raises(DecisionError):
+        approve(store, case)
+    assert "extra" not in published(store, "101")
+
+
+def test_failed_save_can_be_retried(store, routes, monkeypatch):
+    routes["101"]["ida"]["tarifa"] = 800
+    sweep(store, routes)
+    case, put = only_case(store), store.put
+
+    def failing(key, *args):
+        if key == board.SERVING_KEY:
+            raise OSError("S3 unavailable")
+        put(key, *args)
+
+    monkeypatch.setattr(store, "put", failing)
+    with pytest.raises(OSError):
+        approve(store, case)
+    monkeypatch.setattr(store, "put", put)
+    assert approve(store, case) == 1
+
+
+def test_rebuild_stays_pending_until_it_succeeds(store, routes):
+    marker = unbuilt_marker(store)
+    assert marker
+    mark_built(store, "older")
+    assert unbuilt_marker(store) == marker
+    mark_built(store, marker)
+    assert unbuilt_marker(store) == ""

@@ -8,10 +8,12 @@ held on the review board, and a suspicious sweep is held entirely.
 from __future__ import annotations
 
 import hashlib
+import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from .. import bronze
+from ..canonical import content_hash
 from ..storage import ObjectStore
 from . import board, rules
 
@@ -21,6 +23,8 @@ SWEEP_REMOVED_LIMIT = 0.05
 # Below this many routes a ratio means nothing (only matters for tiny datasets).
 SWEEP_MIN = 3
 SWEEP_ID = "sweep"
+# Present while Bronze holds something Silver/Gold have not been built from.
+UNBUILT_KEY = "ops/quarantine/unbuilt"
 # Route results that say what the source publishes now (a fetch error says nothing).
 SEEN = ("new", "changed", "unchanged", "contract_error")
 
@@ -40,11 +44,25 @@ class DecisionError(Exception):
 
 def _publish(store: ObjectStore, code: str, digest: str, fetched: str) -> None:
     payload = board.load_candidate(store, code, digest)
+    if content_hash(payload) != digest:
+        raise DecisionError("conflict", f"El contenido retenido de {code} no es el revisado.")
     if code == board.LISTING:
         prefix, name = SERVICES_PREFIX, "servicios"
     else:
         prefix, name = bronze.route_prefix(code), code
+    # Marked first: a crash after writing must still lead to a rebuild.
+    store.put(UNBUILT_KEY, uuid.uuid4().hex.encode())
     bronze.write_if_changed(store, prefix, name, payload, date.fromisoformat(fetched))
+
+
+def unbuilt_marker(store: ObjectStore) -> str:
+    return (store.get(UNBUILT_KEY) or b"").decode()
+
+
+def mark_built(store: ObjectStore, marker: str) -> None:
+    """Silver/Gold were rebuilt; keep the mark if something arrived meanwhile."""
+    if marker and unbuilt_marker(store) == marker:
+        store.delete(UNBUILT_KEY)
 
 
 def _sweep_reasons(store: ObjectStore, run: dict, results: list[dict]) -> list[dict]:
@@ -138,34 +156,38 @@ def apply_gate(store: ObjectStore, run: dict, results: list[dict], now: datetime
         else:
             fresh.append(result)
 
-    reasons = _sweep_reasons(store, run, fresh)
+    items = [_judge(store, result, accepted, fetched) for result in fresh]
+    # A partial load never replaces a held sweep, nor publishes its route list.
+    pending = None if full else cases.get(SWEEP_ID)
+    reasons = [] if pending else _sweep_reasons(store, run, fresh)
+    sweep = pending
     if reasons:
         # A suspicious sweep is held whole: clean routes and the route list too.
-        _forget(cases, {r["code"] for r in fresh})
+        _forget(cases, {item["code"] for item in items})
         sweep = cases[SWEEP_ID] = _new_case(SWEEP_ID, "sweep", run, now)
-        sweep["items"] = [_judge(store, r, accepted, fetched) for r in fresh]
         sweep["reasons"] = reasons
-        sweep["listing"] = {**listing, "fetched": fetched} if listing else None
-        outcome.held += len(sweep["items"])
-    else:
-        if listing:
+        in_sweep = {item["code"] for item in items}
+    if listing:
+        if sweep:
+            sweep["listing"] = {**listing, "fetched": fetched}
+        else:
             _publish(store, board.LISTING, listing["hash"], fetched)
-        for result in fresh:
-            item = _judge(store, result, accepted, fetched)
-            # While a sweep is held, a partial load must not leak its routes.
-            if item["code"] in in_sweep:
-                cases[SWEEP_ID]["items"].append(item)
-                outcome.held += 1
-            elif item["kind"] is None:
-                _publish(store, item["code"], item["hash"], fetched)
-                outcome.published += 1
-            else:
-                case_id = _case_id(item)
-                if case_id not in cases:
-                    cases[case_id] = _new_case(case_id, item["kind"], run, now)
-                cases[case_id]["items"].append(item)
-                cases[case_id]["runId"] = run["run_id"]
-                outcome.held += 1
+
+    for item in items:
+        # What cannot be processed is never part of something approvable.
+        if item["kind"] != "contract" and item["code"] in in_sweep:
+            sweep["items"].append(item)
+        elif item["kind"] is None:
+            _publish(store, item["code"], item["hash"], fetched)
+            outcome.published += 1
+            continue
+        else:
+            case_id = _case_id(item)
+            if case_id not in cases:
+                cases[case_id] = _new_case(case_id, item["kind"], run, now)
+            cases[case_id]["items"].append(item)
+            cases[case_id]["runId"] = run["run_id"]
+        outcome.held += 1
 
     for case_id in [k for k, c in cases.items() if not c["items"] and not c.get("listing")]:
         del cases[case_id]

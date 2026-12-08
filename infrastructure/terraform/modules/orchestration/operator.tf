@@ -40,7 +40,8 @@ data "aws_iam_policy_document" "operator" {
     resources = [
       "${var.data_lake_bucket_arn}/bronze/redcl/recorrido/*",
       "${var.data_lake_bucket_arn}/bronze/redcl/servicios/*",
-      "${var.data_lake_bucket_arn}/ops/quarantine/*",
+      "${var.data_lake_bucket_arn}/ops/quarantine/state.json",
+      "${var.data_lake_bucket_arn}/ops/quarantine/unbuilt",
       "${var.data_lake_bucket_arn}/ops/loads/*",
       "${var.data_lake_bucket_arn}/serving/quarantine.json",
       "${var.data_lake_bucket_arn}/serving/quarantine/*",
@@ -48,9 +49,12 @@ data "aws_iam_policy_document" "operator" {
     ]
   }
   statement {
-    sid       = "ReadRuns"
-    actions   = ["s3:GetObject"]
-    resources = ["${var.data_lake_bucket_arn}/serving/runs.json"]
+    sid     = "ReadOnly"
+    actions = ["s3:GetObject"]
+    resources = [
+      "${var.data_lake_bucket_arn}/serving/runs.json",
+      "${var.data_lake_bucket_arn}/ops/quarantine/candidates/*",
+    ]
   }
   statement {
     sid       = "ReleaseLock"

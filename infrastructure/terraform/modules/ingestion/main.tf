@@ -100,10 +100,14 @@ data "aws_iam_policy_document" "planner" {
     sid     = "LakeReadWrite"
     actions = ["s3:GetObject", "s3:PutObject"]
     resources = [
-      "${var.data_lake_bucket_arn}/bronze/redcl/servicios/*",
       "${var.data_lake_bucket_arn}/ops/pipeline_runs/*",
       "${var.data_lake_bucket_arn}/ops/quarantine/candidates/_servicios/*",
     ]
+  }
+  statement {
+    sid       = "ReadPublishedList"
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/bronze/redcl/servicios/*"]
   }
   statement {
     sid       = "LakeList" # lets GetObject on a missing key return 404 instead of 403
@@ -168,10 +172,21 @@ data "aws_iam_policy_document" "finalizer" {
     resources = [
       "${var.data_lake_bucket_arn}/bronze/redcl/recorrido/*",
       "${var.data_lake_bucket_arn}/bronze/redcl/servicios/*",
-      "${var.data_lake_bucket_arn}/ops/quarantine/*",
+      "${var.data_lake_bucket_arn}/ops/quarantine/state.json",
+      "${var.data_lake_bucket_arn}/ops/quarantine/unbuilt",
       "${var.data_lake_bucket_arn}/serving/quarantine.json",
       "${var.data_lake_bucket_arn}/serving/quarantine/*",
     ]
+  }
+  statement {
+    sid       = "ReadCandidates"
+    actions   = ["s3:GetObject"]
+    resources = ["${var.data_lake_bucket_arn}/ops/quarantine/candidates/*"]
+  }
+  statement {
+    sid       = "ClearUnbuiltMark"
+    actions   = ["s3:DeleteObject"]
+    resources = ["${var.data_lake_bucket_arn}/ops/quarantine/unbuilt"]
   }
   statement {
     sid       = "NotifyReview"

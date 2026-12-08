@@ -154,8 +154,12 @@ def _locked(store: ObjectStore, now: datetime) -> bool:
     held = store.get(LOCK_KEY)
     if held is not None and now - datetime.fromisoformat(held.decode()) < LOCK_TTL:
         return False
-    store.delete(LOCK_KEY)  # left behind by a request that died
-    return store.put_if_absent(LOCK_KEY, stamp)
+    # Left behind by a request that died: only one can claim that stale stamp.
+    claim = f"{LOCK_KEY}.taken-{held.decode() if held else 'free'}".replace(":", "")
+    if held is None or not store.put_if_absent(claim, stamp):
+        return False
+    store.put(LOCK_KEY, stamp)
+    return True
 
 
 def handle(store: ObjectStore, pipeline: Pipeline, event: dict, now: datetime) -> dict:

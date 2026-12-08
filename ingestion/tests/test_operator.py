@@ -92,3 +92,12 @@ def test_deciding_an_unknown_case(store):
 def test_status(store):
     status = handle(store, FakePipeline(), {"action": "status"}, NOW)
     assert status == {"ok": True, "busy": False, "nextFullAt": None}
+
+
+def test_only_one_request_takes_over_a_stale_lock(store):
+    store.put(LOCK_KEY, (NOW - timedelta(hours=1)).isoformat().encode())
+    stale = store.get(LOCK_KEY)
+    assert load(store, FakePipeline(), type="reprocess")["ok"]
+    # A second request that had read the same stale stamp cannot claim it again.
+    store.put(LOCK_KEY, stale)
+    assert load(store, FakePipeline(), type="reprocess")["code"] == "busy"
