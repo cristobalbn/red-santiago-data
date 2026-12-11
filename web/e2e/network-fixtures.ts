@@ -52,7 +52,7 @@ const lines: ServingLine[] = directions.map(({ direction, path }) => ({
 }));
 
 export const servingFiles = new Map<string, unknown>([
-  ["serving/network/meta.json", { builtAt, routes: routes.length, stops: stops.length, meters: 36_000 }],
+  ["serving/network/meta.json", { builtAt, builtFromRun: "daily-fixture", routes: routes.length, stops: stops.length, meters: 36_000 }],
   ["serving/network/routes.json", { builtAt, routes }],
   ["serving/network/changes.json", { builtAt, changes: [
     { routeCode: "101", date: "2026-09-15", type: "new" },
@@ -65,7 +65,7 @@ export const servingFiles = new Map<string, unknown>([
   ] }],
   ["serving/network/route/101.json", detail],
   ["serving/network/lines.json", { builtAt, lines }],
-  ["serving/runs.json", { generatedAt: builtAt, runs: [{
+  ["serving/runs.json", { generatedAt: builtAt, lastBuild: { id: "daily-fixture", source: "sweep", builtAt }, runs: [{
     id: "daily-fixture",
     pipeline: "redcl_daily_sweep",
     status: "succeeded",

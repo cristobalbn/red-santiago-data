@@ -1,5 +1,5 @@
-# Email alerts for the unattended daily pipeline and the project budget.
-# Costs: 3 CloudWatch alarms (10 are free), SNS email (free tier), AWS Budgets
+# Email alerts for the daily pipeline, Lambda functions, and project budget.
+# Costs: up to 8 CloudWatch alarms (10 alarm metrics), SNS email (free tier), AWS Budgets
 # (2 budgets per account are free).
 
 terraform {
@@ -38,6 +38,11 @@ variable "dlq_name" {
 
 variable "planner_function_name" {
   type = string
+}
+
+variable "lambda_error_function_names" {
+  description = "Additional Lambda names by alarm suffix"
+  type        = map(string)
 }
 
 variable "budget_limit_usd" {
@@ -125,6 +130,23 @@ resource "aws_cloudwatch_metric_alarm" "planner" {
   namespace           = "AWS/Lambda"
   metric_name         = "Errors"
   dimensions          = { FunctionName = var.planner_function_name }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = local.alarm_defaults.evaluation_periods
+  comparison_operator = local.alarm_defaults.comparison_operator
+  threshold           = local.alarm_defaults.threshold
+  treat_missing_data  = local.alarm_defaults.treat_missing_data
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
+  for_each = var.lambda_error_function_names
+
+  alarm_name          = "${var.name_prefix}-${each.key}-errors"
+  alarm_description   = "The ${each.key} Lambda reported errors. Inspect its CloudWatch logs."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
+  dimensions          = { FunctionName = each.value }
   statistic           = "Sum"
   period              = 3600
   evaluation_periods  = local.alarm_defaults.evaluation_periods

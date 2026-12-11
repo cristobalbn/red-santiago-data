@@ -13,6 +13,7 @@ const table = {
 const qualityKey = "ops/data_quality/fixture.json";
 const qualityDocument = {
   invocation_id: "fixture",
+  built_from_run: "daily-fixture",
   generated_at: "2026-11-22T07:35:00Z",
   results: [{
     test_id: "fixture.rule",
@@ -26,6 +27,12 @@ const qualityDocument = {
   }],
 };
 const jsonResponses = new Map<string, unknown>([
+  ["DescribeAlarms", { MetricAlarms: [{
+    AlarmName: "rsd-dev-routes-dlq-not-empty",
+    StateValue: "ALARM",
+    StateReason: "La cola de mensajes fallidos supera el umbral.",
+    StateTransitionedTimestamp: Date.parse("2026-11-22T07:30:00Z") / 1000,
+  }] }],
   ["GetJobRuns", { JobRuns: [] }],
   ["GetTable", { Table: table }],
   ["GetQueueUrl", { QueueUrl: `${awsUrl}/queue` }],

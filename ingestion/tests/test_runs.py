@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from rsd_ingestion.runs import SERVING_RUNS_KEY, derive_run, finalize_runs
+from rsd_ingestion.runs import SERVING_RUNS_KEY, derive_run, finalize_runs, record_build
 from rsd_ingestion.storage import LocalStore
 
 STARTED = "2026-11-22T04:00:00-03:00"
@@ -121,3 +121,25 @@ def test_running_run_is_reported_not_done(store):
 
 def test_empty_lake_is_done(store):
     assert finalize_runs(store, now=NOW)["done"] is True
+
+
+def test_record_build_is_kept_when_runs_are_republished(store):
+    rid = "11111111-1111-1111-1111-111111111111"
+    put(store, f"ops/pipeline_runs/run_date=2026-11-22/{rid}.json", record(run_id=rid))
+    finalize_runs(store, now=NOW)
+    assert "lastBuild" not in json.loads(store.get(SERVING_RUNS_KEY))  # old file: no field
+
+    build = record_build(store, rid, "sweep", now=NOW)
+    assert build == {"id": rid, "source": "sweep", "builtAt": NOW.isoformat(timespec="seconds")}
+    assert json.loads(store.get(SERVING_RUNS_KEY))["lastBuild"]["id"] == rid
+
+    finalize_runs(store, now=NOW + timedelta(days=1))
+    published = json.loads(store.get(SERVING_RUNS_KEY))
+    assert published["lastBuild"]["id"] == rid
+    assert published["runs"][0]["id"] == rid  # existing fields untouched
+
+
+def test_record_build_without_a_published_file_creates_it(store):
+    record_build(store, "exec-1", "execution", now=NOW)
+    document = json.loads(store.get(SERVING_RUNS_KEY))
+    assert document["lastBuild"]["source"] == "execution"

@@ -77,6 +77,27 @@ def derive_run(record: dict, results: list[dict], aborted: bool, now: datetime) 
     return Derived("running", stats, None)
 
 
+def _previous_document(store: ObjectStore) -> dict:
+    body = store.get(SERVING_RUNS_KEY)
+    return json.loads(body) if body else {}
+
+
+def record_build(
+    store: ObjectStore, build_id: str, source: str, now: datetime | None = None
+) -> dict:
+    """Record in serving/runs.json which id the last Silver/Gold rebuild came from.
+
+    `source` is "sweep" (build_id is the run_id of the sweep that triggered the rebuild)
+    or "execution" (forced rebuild: build_id is the Step Functions execution name).
+    `finalize_runs` keeps the field when it rewrites the file.
+    """
+    now = now or datetime.now(UTC)
+    build = {"id": build_id, "source": source, "builtAt": now.isoformat(timespec="seconds")}
+    document = {**_previous_document(store), "lastBuild": build}
+    store.put(SERVING_RUNS_KEY, json.dumps(document).encode())
+    return build
+
+
 def _trigger(record: dict) -> str:
     if record.get("trigger"):
         return record["trigger"]
@@ -139,10 +160,10 @@ def finalize_runs(
         }
         for r in runs[:SERVING_LIMIT]
     ]
-    store.put(
-        SERVING_RUNS_KEY,
-        json.dumps({"generatedAt": now.isoformat(timespec="seconds"), "runs": serving}).encode(),
-    )
+    document = {"generatedAt": now.isoformat(timespec="seconds"), "runs": serving}
+    if last_build := _previous_document(store).get("lastBuild"):  # absent until a traced rebuild
+        document["lastBuild"] = last_build
+    store.put(SERVING_RUNS_KEY, json.dumps(document).encode())
 
     if notices and notify:
         notify(notices)

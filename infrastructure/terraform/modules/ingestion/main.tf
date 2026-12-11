@@ -386,6 +386,10 @@ output "fetcher_function_name" {
   value = aws_lambda_function.fetcher.function_name
 }
 
+output "finalizer_function_name" {
+  value = aws_lambda_function.finalizer.function_name
+}
+
 output "planner_function_arn" {
   value = aws_lambda_function.planner.arn
 }

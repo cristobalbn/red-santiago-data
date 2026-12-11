@@ -1,5 +1,7 @@
 import "server-only";
 
+import { z } from "zod";
+
 import { getCachedJson, getJson, listObjects, mapLimit } from "@/server/integrations/s3";
 
 /**
@@ -26,8 +28,16 @@ export type ServingRun = {
   error: string | null;
 };
 
+/** Decision 035: origin of the last Silver/Gold rebuild. Optional; absent in older data. */
+export const lastBuildSchema = z.object({
+  id: z.string().min(1),
+  source: z.enum(["sweep", "execution"]),
+  builtAt: z.string().optional(),
+});
+export type LastBuild = z.infer<typeof lastBuildSchema>;
+
 export function readRunsSnapshot() {
-  return getCachedJson<{ generatedAt: string; runs: ServingRun[] }>("serving/runs.json", 60_000);
+  return getCachedJson<{ generatedAt: string; runs: ServingRun[]; lastBuild?: unknown }>("serving/runs.json", 60_000);
 }
 
 export async function readRuns(): Promise<ServingRun[]> {
@@ -93,7 +103,15 @@ export type ServingRouteDetail = ServingRoute & {
   changes: { date: string; type: string; stops: boolean; shape: boolean; schedule: boolean; operator: boolean }[];
 };
 
-export type NetworkMeta = { builtAt: string; routes: number; stops: number; meters: number; retired?: string[] };
+export type NetworkMeta = {
+  builtAt: string;
+  routes: number;
+  stops: number;
+  meters: number;
+  retired?: string[];
+  /** Decision 035: sweep (or execution) id the published network was built from. */
+  builtFromRun?: string;
+};
 
 const NETWORK = "serving/network";
 

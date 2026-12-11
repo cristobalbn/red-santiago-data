@@ -188,12 +188,16 @@ def route_sort_key(code: str) -> tuple[int, str]:
 
 
 def build(
-    data: dict[str, list[Row]], built_at: str, listed: set[str] | None = None
+    data: dict[str, list[Row]],
+    built_at: str,
+    listed: set[str] | None = None,
+    built_from_run: str | None = None,
 ) -> dict[str, Any]:
     """Turn the query results into the serving documents (path -> JSON value).
 
     `listed` is the latest red.cl route listing: a current route missing from it
     was retired (red.cl stopped publishing it) and is flagged `listed: false`.
+    `built_from_run` (optional) is the id that triggered the rebuild; it goes to meta.json.
     """
     routes = [
         r for r in unique_by(data["routes"], lambda r: r["route_code"] or "") if r["route_code"]
@@ -365,5 +369,6 @@ def build(
         "stops": len(stops),
         "meters": sum(d["meters"] for items in directions.values() for d in items),
         "retired": [s["code"] for s in summaries if not s["listed"]],
+        **({"builtFromRun": built_from_run} if built_from_run else {}),
     }
     return documents

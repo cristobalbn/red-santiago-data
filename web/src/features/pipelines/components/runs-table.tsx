@@ -10,7 +10,7 @@ import { getPipelineOperations } from "../server/operations";
 import { RunStatusBadge } from "./run-status-badge";
 
 export async function RunsTable() {
-  const { runs } = await getPipelineOperations();
+  const { runs, buildOrigin } = await getPipelineOperations();
 
   if (runs === null) {
     return (
@@ -62,6 +62,9 @@ export async function RunsTable() {
                   {formatDateTime(run.startedAt)}
                   {run.trigger === "manual" ? (
                     <span className="ml-2 rounded-md border px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">manual</span>
+                  ) : null}
+                  {buildOrigin.kind === "sweep" && buildOrigin.runId === run.id ? (
+                    <span className="ml-2 rounded-md border px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">originó la última reconstrucción</span>
                   ) : null}
                 </TableCell>
                 <TableCell className="font-medium">{run.pipelineName}</TableCell>

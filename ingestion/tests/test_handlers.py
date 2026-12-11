@@ -108,3 +108,14 @@ def test_run_is_recorded_even_if_enqueueing_fails(tmp_path):
     with pytest.raises(OSError):
         plan(Client(), store, BrokenQueue(), "queue", date(2026, 11, 22))
     assert store.list("ops/pipeline_runs/")
+
+
+def test_finalizer_records_the_build_id_and_tolerates_events_without_it(store, monkeypatch):
+    import rsd_ingestion.handlers as handlers
+
+    monkeypatch.setattr(handlers, "_aws", lambda: (store, None))
+    handlers.finalizer_handler({"built": ""}, None)  # older state machine: no buildId
+    assert store.get("serving/runs.json") is None
+
+    handlers.finalizer_handler({"built": "", "buildId": "run-1", "buildSource": "sweep"}, None)
+    assert json.loads(store.get("serving/runs.json"))["lastBuild"]["id"] == "run-1"

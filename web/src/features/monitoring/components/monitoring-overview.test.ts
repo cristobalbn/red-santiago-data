@@ -7,12 +7,13 @@ import { platformResources } from "@/server/platform";
 
 import { MonitoringOverview } from "./monitoring-overview";
 
-const { requireView, listRecentRuns, getQueueDepth, getJobRuns, serving } = vi.hoisted(() => ({
+const { requireView, listRecentRuns, getQueueDepth, getJobRuns, listProjectAlarms, serving } = vi.hoisted(() => ({
   serving: { readNetworkMeta: vi.fn(), readQualityDocuments: vi.fn(), readRunsSnapshot: vi.fn() },
   requireView: vi.fn(),
   listRecentRuns: vi.fn(),
   getQueueDepth: vi.fn(),
   getJobRuns: vi.fn(),
+  listProjectAlarms: vi.fn(),
 }));
 
 vi.mock("@/server/serving", () => serving);
@@ -20,6 +21,7 @@ vi.mock("@/server/auth/session", () => ({ requireView }));
 vi.mock("@/features/pipelines/server/queries", () => ({ listRecentRuns }));
 vi.mock("@/server/integrations/sqs", () => ({ getQueueDepth }));
 vi.mock("@/server/integrations/glue", () => ({ getJobRuns }));
+vi.mock("@/server/integrations/cloudwatch", () => ({ listProjectAlarms }));
 vi.mock("./run-duration-chart", () => ({ RunDurationChart: () => "Gráfico de duraciones" }));
 
 const finishedRun: RunRow = {
@@ -50,6 +52,7 @@ describe("Monitoring overview", () => {
       queue === platformResources.routesDlq ? { visible: 0, inFlight: 0 } : { visible: 4, inFlight: 2 }
     ));
     listRecentRuns.mockResolvedValue([finishedRun]);
+    listProjectAlarms.mockResolvedValue([]);
     getJobRuns.mockResolvedValue([{
       Id: "glue-fixture",
       JobRunState: "SUCCEEDED",
@@ -57,6 +60,18 @@ describe("Monitoring overview", () => {
       DPUSeconds: 84,
       ExecutionClass: "FLEX",
     }]);
+  });
+
+  it("keeps other monitoring data visible when CloudWatch fails", async () => {
+    const cloudWatchError = new Error("AccessDenied: arn:aws:iam::123456789012:role/rsd-web");
+    listProjectAlarms.mockRejectedValue(cloudWatchError);
+    const html = await renderOverview();
+    expect(html).toContain("Estado de las alarmas no disponible.");
+    expect(html).not.toContain("No hay alarmas del proyecto.");
+    expect(html).toContain("SUCCEEDED");
+    expect(html).toContain("4 · 2");
+    expect(html).toContain("Gráfico de duraciones");
+    expect(html).not.toMatch(/AccessDenied|arn:aws|123456789012/);
   });
 
   it("keeps the live metrics and job history when the ingestion history read fails", async () => {
@@ -112,6 +127,7 @@ describe("Monitoring overview", () => {
     expect(html).toContain(">0</dd>");
     expect(html).toContain("Aún no hay ingestas terminadas.");
     expect(html).toContain("Aún no hay ejecuciones de Glue.");
+    expect(html).toContain("No hay alarmas del proyecto.");
     expect(html).not.toContain("No se pudo leer");
   });
 
@@ -138,6 +154,7 @@ describe("Monitoring overview", () => {
     expect(requireView).toHaveBeenCalledWith(VIEW_PERMISSIONS.monitoring);
     expect(getQueueDepth).not.toHaveBeenCalled();
     expect(getJobRuns).not.toHaveBeenCalled();
+    expect(listProjectAlarms).not.toHaveBeenCalled();
     expect(listRecentRuns).not.toHaveBeenCalled();
     expect(serving.readRunsSnapshot).not.toHaveBeenCalled();
   });

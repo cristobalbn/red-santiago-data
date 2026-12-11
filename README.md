@@ -14,7 +14,7 @@ Plataforma de datos sobre la red de buses de Santiago, construida en AWS, con un
   - **Transporte:** mapa de intensidad de servicio, comparaciones, paraderos, recorridos, empresas y tiempos; fichas de cada recorrido y paradero.
   - **Datos y operación:** catálogo, explorador SQL, actividad de ingesta, pipelines (con cargas a pedido), revisión, fuentes, monitoreo y calidad.
   - **Administración:** usuarios, roles, áreas, auditoría y segundo factor.
-- **Control:** pruebas de datos en cada build, alarmas por correo y un presupuesto de USD 20 para todo el proyecto.
+- **Control:** pruebas de datos en cada build, hasta ocho alarmas por correo para la cadena diaria, la DLQ y errores de Lambda (incluida la web), y un presupuesto de USD 20 para todo el proyecto.
 
 ## Arquitectura
 

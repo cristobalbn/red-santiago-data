@@ -12,7 +12,7 @@ export default function MonitoringPage() {
     <>
       <PageHeader
         title="Monitoreo"
-        description="Señales en vivo de AWS (SQS y Glue) y comportamiento histórico de las ingestas."
+        description="Alarmas de CloudWatch, señales de SQS y Glue e historial de ingestas."
       />
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <MonitoringOverview />

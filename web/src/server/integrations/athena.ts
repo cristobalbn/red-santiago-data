@@ -10,6 +10,8 @@ import {
 
 import { env } from "@/server/env";
 
+import { redactReason } from "./redact-reason";
+
 const WORKGROUP = "rsd-dev";
 const DEFAULT_DATABASE = "rsd_dev_gold";
 const TIMEOUT_MS = 60_000;
@@ -32,11 +34,6 @@ export type QueryResult = {
 };
 
 export class AthenaQueryError extends Error {}
-
-/** Athena puts ARNs and the account id in its reasons; the reader needs neither. */
-export function redactReason(reason: string): string {
-  return reason.replace(/arn:aws[\w-]*:[^\s"',)\]]+/g, "(recurso AWS)").replace(/(?<!\d)\d{12}(?!\d)/g, "(cuenta)");
-}
 
 async function startQuery(sql: string): Promise<string> {
   const { QueryExecutionId: queryId } = await athena().send(

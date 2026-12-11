@@ -14,10 +14,14 @@ test("shows each pipeline phase with only what can be proven", async ({ page }) 
 
 test("separates application, dependencies and data freshness", async ({ page }) => {
   await page.goto("/monitoring");
-  for (const heading of ["Disponibilidad de la aplicación", "Salud de dependencias", "Frescura de datos"]) {
+  for (const heading of ["Disponibilidad de la aplicación", "Salud de dependencias", "Frescura de datos", "Alarmas"]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(page.getByRole("listitem", { name: "Glue" }).getByText("Responde")).toBeVisible();
+  const alarm = page.getByRole("row", { name: /rsd-dev-routes-dlq-not-empty/ });
+  await expect(alarm.getByText("ALARM", { exact: true })).toBeVisible();
+  await expect(alarm.getByText("La cola de mensajes fallidos supera el umbral.")).toBeVisible();
+  await expect(alarm.locator("time")).toHaveAttribute("datetime", "2026-11-22T07:30:00.000Z");
 });
 
 test("shows lineage and quality of a catalog table", async ({ page }) => {

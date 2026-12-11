@@ -159,6 +159,7 @@ data "aws_iam_policy_document" "publisher" {
       "${var.data_lake_bucket_arn}/silver/*",
       "${var.data_lake_bucket_arn}/gold/*",
       "${var.data_lake_bucket_arn}/bronze/redcl/servicios/latest.json.gz",
+      "${var.data_lake_bucket_arn}/serving/network/meta.json", # keeps builtFromRun when nothing was rebuilt
     ]
   }
   statement {
@@ -399,7 +400,7 @@ locals {
         Type           = "Task"
         Resource       = "arn:aws:states:::lambda:invoke"
         Parameters     = { FunctionName = var.finalizer_function_arn }
-        ResultSelector = { "done.$" = "$.Payload.done", "changed.$" = "$.Payload.changed", "status.$" = "$.Payload.status", "marker.$" = "$.Payload.marker" }
+        ResultSelector = { "done.$" = "$.Payload.done", "changed.$" = "$.Payload.changed", "status.$" = "$.Payload.status", "marker.$" = "$.Payload.marker", "runId.$" = "$.Payload.runId" }
         ResultPath     = "$.run"
         Retry          = local.lambda_retry
         Next           = "IsSweepDone"
@@ -412,19 +413,37 @@ locals {
       WaitForSweep = { Type = "Wait", Seconds = 300, Next = "CloseRun" }
       DidRoutesChange = {
         Type = "Choice"
-        Choices = [{
-          Or = [
-            { Variable = "$.run.changed", NumericGreaterThan = 0 },
-            { And = [{ Variable = "$.force", IsPresent = true }, { Variable = "$.force", BooleanEquals = true }] },
-          ]
-          Next = "BuildSilver"
-        }]
-        Default = "Publish"
+        Choices = [
+          { Variable = "$.run.changed", NumericGreaterThan = 0, Next = "TraceSweepBuild" },
+          { And = [{ Variable = "$.force", IsPresent = true }, { Variable = "$.force", BooleanEquals = true }], Next = "TraceExecutionBuild" },
+        ]
+        Default = "TraceNoBuild"
+      }
+      # $.build.id follows the rebuild through Glue, dbt, the build mark and the publication
+      # (decision 035): the sweep's run_id, or the execution name for a forced rebuild.
+      TraceSweepBuild = {
+        Type       = "Pass"
+        Parameters = { "id.$" = "$.run.runId", source = "sweep" }
+        ResultPath = "$.build"
+        Next       = "BuildSilver"
+      }
+      TraceExecutionBuild = {
+        Type       = "Pass"
+        Parameters = { "id.$" = "$$.Execution.Name", source = "execution" }
+        ResultPath = "$.build"
+        Next       = "BuildSilver"
+      }
+      # Nothing rebuilt: the publisher keeps the id of the previous build.
+      TraceNoBuild = {
+        Type       = "Pass"
+        Result     = { id = "", source = "" }
+        ResultPath = "$.build"
+        Next       = "Publish"
       }
       BuildSilver = {
         Type       = "Task"
         Resource   = "arn:aws:states:::glue:startJobRun.sync"
-        Parameters = { JobName = var.glue_job_name }
+        Parameters = { JobName = var.glue_job_name, Arguments = { "--built_from_run.$" = "$.build.id" } }
         ResultPath = null
         Catch      = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "PublishAfterFailure" }]
         Next       = "BuildGold"
@@ -432,7 +451,7 @@ locals {
       BuildGold = {
         Type       = "Task"
         Resource   = "arn:aws:states:::lambda:invoke"
-        Parameters = { FunctionName = aws_lambda_function.dbt[0].arn }
+        Parameters = { FunctionName = aws_lambda_function.dbt[0].arn, Payload = { "builtFromRun.$" = "$.build.id" } }
         ResultPath = null
         Retry      = local.lambda_retry
         Catch      = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "PublishAfterFailure" }]
@@ -441,7 +460,7 @@ locals {
       MarkBuilt = {
         Type       = "Task"
         Resource   = "arn:aws:states:::lambda:invoke"
-        Parameters = { FunctionName = var.finalizer_function_arn, Payload = { "built.$" = "$.run.marker" } }
+        Parameters = { FunctionName = var.finalizer_function_arn, Payload = { "built.$" = "$.run.marker", "buildId.$" = "$.build.id", "buildSource.$" = "$.build.source" } }
         ResultPath = null
         Retry      = local.lambda_retry
         Next       = "Publish"
@@ -449,7 +468,7 @@ locals {
       Publish = {
         Type       = "Task"
         Resource   = "arn:aws:states:::lambda:invoke"
-        Parameters = { FunctionName = aws_lambda_function.publisher.arn }
+        Parameters = { FunctionName = aws_lambda_function.publisher.arn, Payload = { "builtFromRun.$" = "$.build.id" } }
         ResultPath = null
         Retry      = local.lambda_retry
         Next       = "WasSweepHealthy"
@@ -555,4 +574,8 @@ output "state_machine_arn" {
 
 output "publisher_function_name" {
   value = aws_lambda_function.publisher.function_name
+}
+
+output "dbt_function_name" {
+  value = local.dbt_enabled ? aws_lambda_function.dbt[0].function_name : null
 }

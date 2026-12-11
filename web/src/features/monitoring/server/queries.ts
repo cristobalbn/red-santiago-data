@@ -3,6 +3,7 @@ import "server-only";
 import { listRecentRuns, type RunRow } from "@/features/pipelines/server/queries";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 import { requireView } from "@/server/auth/session";
+import { listProjectAlarms, type AlarmView } from "@/server/integrations/cloudwatch";
 import { getJobRuns } from "@/server/integrations/glue";
 import { getQueueDepth, type QueueDepth } from "@/server/integrations/sqs";
 import { platformResources } from "@/server/platform";
@@ -15,16 +16,18 @@ export type MonitoringSnapshot = {
   dlq: QueueDepth | null;
   glueRuns: GlueRunView[] | null;
   runs: RunRow[] | null;
+  alarms: AlarmView[] | null;
 };
 
 /** These reads are independent so a failure never hides the other results. */
 export async function getMonitoringSnapshot(): Promise<MonitoringSnapshot> {
   await requireView(VIEW_PERMISSIONS.monitoring);
-  const [queue, dlq, glue, runs] = await Promise.allSettled([
+  const [queue, dlq, glue, runs, alarms] = await Promise.allSettled([
     getQueueDepth(platformResources.routesQueue),
     getQueueDepth(platformResources.routesDlq),
     getJobRuns(platformResources.glueJob, 10),
     listRecentRuns(30, VIEW_PERMISSIONS.monitoring),
+    listProjectAlarms(),
   ]);
   const value = <T,>(result: PromiseSettledResult<T>) => (result.status === "fulfilled" ? result.value : null);
   if (runs.status === "rejected") console.error("Could not read monitoring ingestion history", runs.reason);
@@ -34,5 +37,6 @@ export async function getMonitoringSnapshot(): Promise<MonitoringSnapshot> {
     dlq: value(dlq),
     glueRuns: value(glue)?.map(toGlueRunView) ?? null,
     runs: value(runs),
+    alarms: value(alarms),
   };
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 export const dqDocumentSchema = z.object({
   invocation_id: z.string().min(1),
   generated_at: z.string(),
+  built_from_run: z.string().min(1).nullish(),
   results: z.array(
     z.object({
       test_id: z.string(),

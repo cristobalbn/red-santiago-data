@@ -2,7 +2,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { StatusPill, type StatusTone } from "@/components/dashboard/status-pill";
 import { formatDateTime } from "@/lib/format";
 
-import type { PhaseStatus } from "../phases";
+import type { Origin, PhaseStatus } from "../phases";
 import { getPipelineOperations } from "../server/operations";
 
 const STATUS: Record<PhaseStatus, { label: string; tone: StatusTone }> = {
@@ -23,14 +23,25 @@ function flowState(status: PhaseStatus, next: PhaseStatus | undefined) {
   return status === "failed" ? "failed" : "unknown";
 }
 
-export async function PipelinePhases() {
-  const { phases } = await getPipelineOperations();
+/** Discreet note on what originated the last rebuild; null when no id was recorded. */
+function originNote(origin: Origin, sweepAt: Date | undefined): string | null {
+  switch (origin.kind) {
+    case "sweep": return sweepAt ? `Última reconstrucción: originada por el barrido del ${formatDateTime(sweepAt)}.` : "Última reconstrucción: originada por un barrido.";
+    case "manual": return "Última reconstrucción: manual, sin barrido asociado.";
+    case "unknown": return "Última reconstrucción: su origen no corresponde a ningún barrido conocido.";
+    default: return null;
+  }
+}
 
+export async function PipelinePhases() {
+  const { phases, buildOrigin, runs } = await getPipelineOperations();
+  const sweepAt = buildOrigin.kind === "sweep" ? runs?.find((run) => run.id === buildOrigin.runId)?.startedAt : undefined;
+  const note = originNote(buildOrigin, sweepAt);
   return (
     <Panel
       id="pipeline-phases"
       title="Fases del último barrido"
-      description="Silver y Gold se relacionan con el barrido por horario: no comparten un identificador de ejecución."
+      description="Silver y Gold se relacionan con el barrido por su identificador cuando existe; en datos antiguos, por horario."
     >
       <ol className="grid gap-5 xl:grid-cols-4 xl:gap-3">
         {phases.map((phase, index) => (
@@ -54,6 +65,7 @@ export async function PipelinePhases() {
           </li>
         ))}
       </ol>
+      {note ? <p className="mt-4 text-xs text-muted-foreground">{note}</p> : null}
     </Panel>
   );
 }

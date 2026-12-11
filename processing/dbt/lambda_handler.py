@@ -38,7 +38,8 @@ def handler(event: dict, context: object) -> dict:
     # most), as long as dbt got far enough to write them.
     exported = False
     if (Path(os.environ["DBT_TARGET_PATH"]) / "run_results.json").exists():
-        exported = export_dq.main([]) == 0
+        built_from = event.get("builtFromRun") if isinstance(event, dict) else None
+        exported = export_dq.main(["--built-from-run", built_from] if built_from else []) == 0
     if not result.success:
         raise RuntimeError(f"dbt build failed: {result.exception or 'see test results'}")
     return {"success": True, "exported": exported}
