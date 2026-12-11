@@ -556,3 +556,7 @@ output "state_machine_arn" {
 output "publisher_function_name" {
   value = aws_lambda_function.publisher.function_name
 }
+
+output "dbt_function_name" {
+  value = local.dbt_enabled ? aws_lambda_function.dbt[0].function_name : null
+}

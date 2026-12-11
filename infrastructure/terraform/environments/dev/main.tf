@@ -86,6 +86,17 @@ module "monitoring" {
   state_machine_arn     = module.orchestration.state_machine_arn
   dlq_name              = module.ingestion.dlq_name
   planner_function_name = module.ingestion.planner_function_name
+  lambda_error_function_names = merge(
+    {
+      finalizer = module.ingestion.finalizer_function_name
+      publisher = module.orchestration.publisher_function_name
+      web       = module.web.function_name
+    },
+    module.orchestration.pipeline_enabled ? {
+      dbt-gold = module.orchestration.dbt_function_name
+      operator = module.orchestration.operator_function_name
+    } : {},
+  )
 }
 
 module "auth" {

@@ -98,7 +98,8 @@ Todo con Terraform (`infrastructure/terraform`), con las etiquetas `Project`, `E
 ## 7. Observabilidad y costos
 
 - Logs en CloudWatch (14 días).
-- Tres alarmas por correo (SNS): ejecución de la cadena fallida, mensajes en la DLQ y errores del `planner`.
+- Hasta ocho alarmas por correo (SNS): ejecución de la cadena fallida, mensajes en la DLQ y errores de las Lambdas `planner`, `finalizer`, `publisher`, `dbt-gold`, `operator` y `web`.
+- Las alarmas de Lambda suman los errores en períodos de una hora y se activan con un error. La alarma web permanece creada y trata la falta de datos como normal cuando la Lambda está apagada. Las alarmas de `dbt-gold` y `operator` se crean al habilitar la cadena.
 - Presupuesto de USD 20 con avisos al 50 % y 80 % reales y al 100 % proyectado. Mide toda la cuenta.
 - Estimación de costos: [reconstrucción en AWS, §6](../operations/reconstruccion-aws.md).
 

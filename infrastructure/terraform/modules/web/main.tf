@@ -121,6 +121,8 @@ locals {
   count      = local.enabled ? 1 : 0
   glue_arn   = "arn:aws:glue:${local.region}:${local.account_id}"
   databases  = [var.silver_database, var.gold_database]
+
+  function_name = "${var.name_prefix}-web"
 }
 
 # ================================================================ persistent
@@ -351,7 +353,7 @@ resource "aws_route" "private_default" {
 
 resource "aws_lambda_function" "web" {
   count         = local.count
-  function_name = "${var.name_prefix}-web"
+  function_name = local.function_name
   role          = aws_iam_role.web.arn
   package_type  = "Image"
   image_uri     = "${aws_ecr_repository.web.repository_url}:${var.image_tag}"
@@ -477,6 +479,11 @@ resource "aws_ssm_parameter" "app_url" {
 
 output "ecr_repository_url" {
   value = aws_ecr_repository.web.repository_url
+}
+
+output "function_name" {
+  description = "Stable Lambda name, available with the web session disabled"
+  value       = local.function_name
 }
 
 output "app_url" {
