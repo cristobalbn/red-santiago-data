@@ -13,6 +13,7 @@ const table = {
 const qualityKey = "ops/data_quality/fixture.json";
 const qualityDocument = {
   invocation_id: "fixture",
+  built_from_run: "daily-fixture",
   generated_at: "2026-11-22T07:35:00Z",
   results: [{
     test_id: "fixture.rule",

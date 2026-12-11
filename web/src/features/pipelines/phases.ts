@@ -3,8 +3,10 @@
  * serving/runs.json (ingestion), Glue job runs (Silver), dbt test documents
  * (Gold) and serving/network/meta.json (publication). Pure.
  *
- * The steps share no execution id, so Silver and Gold are matched to a sweep by
- * time window. Whatever cannot be matched is reported as unknown.
+ * Without a common id (older data), Silver and Gold are matched to a sweep by
+ * time window. When the evidence carries `built_from_run` (decision 035) the
+ * match is exact and the window is ignored. Whatever cannot be matched is
+ * reported as unknown.
  */
 
 import { isStale, runOutcome, type RunStats } from "./domain";
@@ -19,10 +21,18 @@ export type Phase = {
   at: Date | null;
 };
 
-export type PhaseRun = { status: string; startedAt: Date; finishedAt: Date | null; stats: Partial<RunStats> };
-export type SilverAttempt = { id: string; state: string; startedAt: Date | null; error: string | null };
+export type PhaseRun = { id?: string; status: string; startedAt: Date; finishedAt: Date | null; stats: Partial<RunStats> };
+export type SilverAttempt = {
+  id: string;
+  state: string;
+  startedAt: Date | null;
+  error: string | null;
+  /** Sweep (or execution) id that originated the rebuild, when recorded. */
+  builtFromRun?: string | null;
+};
 export type GoldEvaluation = {
   invocationId: string;
+  builtFromRun?: string | null;
   checkedAt: Date;
   total: number;
   failed: number;
@@ -44,6 +54,22 @@ const ACTIVE_STATES = new Set(["STARTING", "RUNNING", "STOPPING", "WAITING"]);
 export function runWindow(run: PhaseRun, nextStartedAt?: Date): Window {
   const dayLater = run.startedAt.getTime() + DAY_MS;
   return { from: run.startedAt, to: new Date(Math.min(dayLater, nextStartedAt?.getTime() ?? dayLater)) };
+}
+
+/**
+ * Evidence belonging to a sweep: with an id, only an exact match; without one,
+ * the time window (an id-less item inside the window of a sweep is still ours).
+ */
+export function evidenceOf<T extends { builtFromRun?: string | null }>(
+  items: T[],
+  at: (item: T) => Date | null,
+  run: PhaseRun,
+  window: Window,
+): T[] {
+  if (!run.id) return inWindow(items.filter((item) => !item.builtFromRun), at, window);
+  const exact = items.filter((item) => item.builtFromRun === run.id);
+  const dated = inWindow(items.filter((item) => !item.builtFromRun), at, window);
+  return [...exact, ...dated].sort((a, b) => (at(a)?.getTime() ?? 0) - (at(b)?.getTime() ?? 0));
 }
 
 /** Items inside the window, oldest first. */
@@ -92,7 +118,7 @@ function silverPhase(run: PhaseRun | null | undefined, attempts: SilverAttempt[]
   if (!run) return result("unknown", "No hay un barrido con el cual relacionarla.");
   if (run.status === "running") return result("unknown", "El barrido aún no termina.");
   if (!attempts) return result("unknown", "No se pudo leer el historial de Glue.");
-  const matched = inWindow(attempts, (attempt) => attempt.startedAt, runWindow(run));
+  const matched = evidenceOf(attempts, (attempt) => attempt.startedAt, run, runWindow(run));
   const last = matched.at(-1);
   if (!last) {
     const changes = changesOf(run);
@@ -112,7 +138,7 @@ function goldPhase(run: PhaseRun | null | undefined, silver: Result, evaluations
   if (!run) return result("unknown", "No hay un barrido con el cual relacionarla.");
   if (run.status === "running") return result("unknown", "El barrido aún no termina.");
   if (!evaluations) return result("unknown", "No se pudieron leer los resultados de dbt.");
-  const last = inWindow(evaluations, (evaluation) => evaluation.checkedAt, runWindow(run)).at(-1);
+  const last = evidenceOf(evaluations, (evaluation) => evaluation.checkedAt, run, runWindow(run)).at(-1);
   if (!last) {
     if (silver.status === "failed") return result("skipped", "No se ejecuta cuando Silver falla.");
     if (silver.status === "skipped" || changesOf(run) === 0) return result("skipped", "El barrido no detectó cambios.");
@@ -131,10 +157,18 @@ function publicationPhase(
   builtAt: Date | null | undefined,
   buildFailed: boolean,
   now: number,
+  publishedFrom: Origin,
 ): Result {
   if (builtAt === undefined) return result("unknown", "No se pudo leer la publicación de la red.");
   if (builtAt === null) return result("unknown", "No hay una publicación de la red registrada.");
   if (run?.status === "running") return result("running", "Pendiente del cierre del barrido.", builtAt);
+  if (publishedFrom.kind === "manual") return result("unknown", "Publicada por una reconstrucción manual; no corresponde a ningún barrido.", builtAt);
+  if (publishedFrom.kind === "unknown") return result("unknown", "La publicación indica un origen que no corresponde a ningún barrido conocido.", builtAt);
+  if (run && publishedFrom.kind === "sweep") {
+    if (publishedFrom.runId !== run.id) return result("stale", "La red publicada proviene de un barrido anterior.", builtAt);
+    if (buildFailed) return result("partial", "Publicada tras un fallo previo: puede contener datos anteriores.", builtAt);
+    return result("success", "Red publicada con los datos de este barrido.", builtAt);
+  }
   if (run && builtAt < (run.finishedAt ?? run.startedAt)) {
     return result("stale", "La red publicada es anterior al último barrido.", builtAt);
   }
@@ -144,12 +178,31 @@ function publicationPhase(
   return result("success", "Red publicada después del último barrido.", builtAt);
 }
 
+/** What originated a rebuild (decision 035). "none": no id recorded, so the time window applies. */
+export type Origin =
+  | { kind: "none" }
+  | { kind: "sweep"; runId: string }
+  | { kind: "manual" }
+  | { kind: "unknown" };
+
+/** The known origin of an id: a listed sweep, a forced execution, or neither. */
+export function resolveOrigin(
+  id: string | null | undefined,
+  { sweepIds, lastBuild }: { sweepIds: string[]; lastBuild?: { id: string; source: "sweep" | "execution" } | null },
+): Origin {
+  if (!id) return { kind: "none" };
+  if (lastBuild?.id === id && lastBuild.source === "execution") return { kind: "manual" };
+  if (sweepIds.includes(id)) return { kind: "sweep", runId: id };
+  return { kind: "unknown" };
+}
+
 /** `null` evidence means the read failed; the other phases are still reported. */
-export function buildPhases({ run, attempts, evaluations, builtAt, now }: {
+export function buildPhases({ run, attempts, evaluations, builtAt, publishedFrom = { kind: "none" }, now }: {
   run: PhaseRun | null | undefined;
   attempts: SilverAttempt[] | null;
   evaluations: GoldEvaluation[] | null;
   builtAt: Date | null | undefined;
+  publishedFrom?: Origin;
   now: number;
 }): Phase[] {
   const silver = silverPhase(run, attempts);
@@ -159,6 +212,6 @@ export function buildPhases({ run, attempts, evaluations, builtAt, now }: {
     { key: "ingestion", name: "Ingesta", ...ingestionPhase(run, now) },
     { key: "silver", name: "Silver", ...silver },
     { key: "gold", name: "Gold", ...gold },
-    { key: "publication", name: "Publicación", ...publicationPhase(run, builtAt, buildFailed, now) },
+    { key: "publication", name: "Publicación", ...publicationPhase(run, builtAt, buildFailed, now, publishedFrom) },
   ];
 }
