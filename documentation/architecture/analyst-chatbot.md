@@ -39,7 +39,7 @@ Navegador ──Server Action / ruta──▶ Next.js (Lambda) ──▶ Bedrock
                                       └──▶ PostgreSQL: auditoría y contadores de uso
 ```
 
-- **Sin recursos AWS nuevos de costo fijo.** Solo se agrega el permiso `bedrock:InvokeModel` (modelo concreto) al rol de la web y una acción propia (p. ej. `chat`) en `access.ts`. IAM no cuesta. Si la Lambda de la web sale a Bedrock sin NAT Gateway es algo **por verificar** antes de aprobar (depende de cómo esté desplegada); si exigiera NAT o un VPC endpoint de pago, el diseño no se aprueba sin decisión explícita.
+- **Sin recursos AWS nuevos de costo fijo.** Solo se agrega el permiso `bedrock:InvokeModel` (modelo concreto) al rol de la web y una acción propia (p. ej. `chat`) en `access.ts`. IAM no cuesta. La Lambda web corre en la VPC y sale a internet por la **instancia NAT de la sesión** (decisión 033), así que alcanzaría Bedrock durante las sesiones sin recursos de costo fijo nuevos; falta comprobarlo con una invocación real. Un VPC endpoint de interfaz para Bedrock (costo por hora) no se aprueba sin decisión explícita.
 - **Bucle de herramientas acotado:** máximo 3 llamadas al modelo y 4 herramientas por pregunta; temperatura baja; sin pensamiento extendido (en Haiku 5.5 viene activado por defecto y encarece, ver §6).
 - **Estado en el servidor, no en el cliente:** el navegador solo envía el texto de la pregunta y el historial de texto. El servidor **no confía en resultados de herramientas que vengan del cliente**: los vuelve a pedir o los descarta. Evita que alguien fabrique un «resultado» para que el modelo lo repita.
 - **Sin persistencia de conversaciones en v1** (se pierde al recargar). Reduce datos retenidos; ver pregunta abierta sobre historial.
