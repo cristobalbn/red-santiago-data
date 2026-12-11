@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { redactReason } from "./athena";
+import { redactReason } from "./redact-reason";
 
 describe("redactReason", () => {
   it("hides ARNs and account ids but keeps the explanation", () => {

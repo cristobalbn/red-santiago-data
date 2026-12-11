@@ -11,4 +11,5 @@ export const platformResources = {
   routesQueue: `${PREFIX}-redcl-routes.fifo`,
   routesDlq: `${PREFIX}-redcl-routes-dlq.fifo`,
   glueJob: `${PREFIX}-bronze-to-silver`,
+  alarmNamePrefix: `${PREFIX}-`,
 } as const;

@@ -5,6 +5,7 @@ import { StatTile } from "@/components/dashboard/stat-tile";
 import { StatusPill, type StatusTone } from "@/components/dashboard/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import type { AlarmView } from "@/server/integrations/cloudwatch";
 
 import { getPlatformHealth } from "../server/health";
 import { getMonitoringSnapshot } from "../server/queries";
@@ -29,9 +30,15 @@ const GLUE_STATE: Record<string, StatusTone> = {
   TIMEOUT: "critical",
 };
 
+const ALARM_TONE: Record<AlarmView["state"], StatusTone> = {
+  OK: "positive",
+  ALARM: "critical",
+  INSUFFICIENT_DATA: "caution",
+};
+
 export async function MonitoringOverview() {
   const [snapshot, health] = await Promise.all([getMonitoringSnapshot(), getPlatformHealth()]);
-  const { queue, dlq, glueRuns, runs } = snapshot;
+  const { queue, dlq, glueRuns, runs, alarms } = snapshot;
   const lastGlue = glueRuns?.[0];
   const glueCost = glueRuns?.reduce((total, run) => total + run.costUsd, 0) ?? null;
   const unavailable = "Lectura no disponible";
@@ -50,6 +57,39 @@ export async function MonitoringOverview() {
   return (
     <>
       <PlatformHealthPanels snapshot={snapshot} health={health} />
+
+      <Panel id="alarms" title="Alarmas" description="Estado de las alarmas de CloudWatch." flush={Boolean(alarms?.length)}>
+        {alarms?.length ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Motivo</TableHead>
+                <TableHead>Último cambio</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {alarms.map((alarm) => (
+                <TableRow key={alarm.name}>
+                  <TableCell>{alarm.name}</TableCell>
+                  <TableCell><StatusPill tone={ALARM_TONE[alarm.state]}>{alarm.state}</StatusPill></TableCell>
+                  <TableCell className="min-w-48 whitespace-normal wrap-anywhere">{alarm.reason ?? "—"}</TableCell>
+                  <TableCell>
+                    {alarm.changedAt ? (
+                      <time dateTime={alarm.changedAt.toISOString()}>{formatDateTime(alarm.changedAt)}</time>
+                    ) : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {alarms === null ? "Estado de las alarmas no disponible." : "No hay alarmas del proyecto."}
+          </p>
+        )}
+      </Panel>
 
       <dl aria-label="Señales en vivo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
@@ -130,8 +170,7 @@ export async function MonitoringOverview() {
       </Panel>
 
       <p className="text-sm text-muted-foreground">
-        Las alarmas del pipeline avisan por correo y su estado no se consulta aquí. Tampoco se miden en la aplicación el
-        gasto total ni los costos de Athena y S3: revísalos en AWS Billing.
+        El gasto total y los costos de Athena y S3 se consultan en AWS Billing.
       </p>
     </>
   );

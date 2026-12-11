@@ -251,6 +251,12 @@ data "aws_iam_policy_document" "web" {
     resources = var.monitored_queue_arns
   }
   statement {
+    sid     = "DescribeAlarms"
+    actions = ["cloudwatch:DescribeAlarms"]
+    # DescribeAlarms requires a wildcard resource to include composite alarms.
+    resources = ["*"]
+  }
+  statement {
     sid = "ManageUsers"
     actions = [
       "cognito-idp:AdminCreateUser", "cognito-idp:AdminDisableUser",
