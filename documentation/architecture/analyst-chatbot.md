@@ -1,6 +1,6 @@
 # Chatbot para analistas: propuesta de diseño
 
-> **Estado: propuesta, nada decidido ni construido.** Idea futura. Este documento existe para decidir si se hace, con qué alcance y con qué presupuesto. No hay código, infraestructura ni decisión (`documentation/decisions/`) asociados. Fecha de redacción: 2026-12-11.
+> **Estado: propuesta, nada decidido ni construido.** Idea futura. Este documento existe para decidir si se hace, con qué alcance y con qué presupuesto. No hay código, infraestructura ni decisión (`documentation/decisions/`) asociados. Fecha de redacción: 2026-12-11. Revisado el mismo día por otro proveedor de modelos (§12): el diseño requiere esos cambios antes de decidir.
 
 ## 1. Problema y alcance
 
@@ -208,6 +208,24 @@ Cada fase se puede detener sin deshacer lo anterior (el interruptor `CHAT_ENABLE
 5. **Auditoría:** ¿se guarda el texto de la pregunta (500 caracteres) y se retiene cuánto tiempo? ¿Hay conversaciones persistentes o solo en la sesión?
 6. **Plan gratuito:** la cuenta termina a los seis meses o al agotar créditos; ¿cuál es el horizonte real del proyecto para decidir si vale la pena construirlo?
 7. **Tope diario:** ¿30 preguntas por persona es razonable o se prefiere un tope por costo? ¿Se muestra el consumo restante a la persona?
+
+## 12. Revisión de seguridad (2026-12-11) y cambios de diseño
+
+Revisión de solo lectura contra el código, hecha por un modelo de otro proveedor; los hallazgos 1, 3 y 4 se reprodujeron en el código antes de aceptarlos. Cada fila es un cambio que **sustituye** lo dicho antes en este documento si lo contradice.
+
+| # | Hallazgo (severidad) | Cambio de diseño |
+|---|---|---|
+| 1 | Una herramienta que lea el JSON bruto de `serving.ts` puede filtrar diagnósticos: `pipelines:view` no incluye los mensajes de error, que piden `monitoring:view` (`redactRun`, decisión 027). Alta. | Cada herramienta devuelve **solo la proyección ya autorizada** que usa su página (reutilizar `redactRun` y equivalentes), nunca el documento crudo. La herramienta fija el permiso, el código y los campos que envía. `stop_detail` exige `routes:view` para el detalle ampliado y los enlaces. |
+| 2 | La revocación vale en la petición siguiente, no durante una en curso; el historial que reenvía el cliente puede reintroducir datos revocados o de otra identidad. Alta. | El servidor **descarta** resultados de herramientas y mensajes del asistente que envíe el cliente y rehace el contexto; o liga el historial a usuario, sesión y permisos vigentes. Revalidar el permiso justo antes de cada herramienta. |
+| 3 | El filtro de SQL es por palabras (`sql.ts`): acepta `information_schema`; la protección real es el rol IAM. Alta. | El modo SQL libre usa un **rol dedicado de mínimo privilegio** y restringe las fuentes del `SELECT` (análisis sintáctico o vistas autorizadas), no solo palabras. Verificar con pruebas contra AWS qué metadatos se pueden leer. Queda para la fase 3. |
+| 4 | `MAX_ROWS` solo limita lo que se descarga. La Lambda web dura 30 s y el Explorador espera hasta 60 s; el corte de 1 GiB es por consulta, y cancelar puede facturar. Alta. | Presupuestar el costo de Athena por pregunta (reservarlo en los topes), esperar menos que el tiempo de la Lambda y cancelar con margen. Las herramientas predefinidas no usan Athena en la fase 1. |
+| 5 | La auditoría actual solo registra tras un éxito; el proxy responde sin registrar. Alta. | Registrar el **intento antes** de invocar, con un id por herramienta, y conciliar las interrupciones. Limitar el contenido de los parámetros guardados. |
+| 6 | El texto de terceros (nombres de red.cl) llega al modelo; delimitarlo no impide pedir otras herramientas autorizadas ni exponer datos al proveedor. Alta. | Limitar los campos enviados al modelo; separar la **planificación** (con herramientas) de la **redacción** de la respuesta (sin herramientas); validar que cada cifra salga de un resultado. |
+| 7 | Haiku por perfil Geo o Global incumple la región única, y un bloqueo de la cuenta sobre un destino hace fallar el perfil. Nova Lite figura con inferencia dentro de la región en la ficha pública. Media. | Primero **Nova Lite con su identificador regional exacto**; Haiku solo si el usuario acepta procesamiento fuera de us-east-2. Comprobar con una invocación real. |
+| 8 | Aritmética mensual correcta, pero Haiku con pensamiento adaptativo pasa de USD 0,0012 a 0,0023 por pregunta, el «promedio de entradas» es ambiguo y 40 preguntas de evaluación cuestan entre USD 0,025 (Nova Lite) y USD 0,97 (Sonnet). Media. | Contar el prefijo fijo en cada llamada y corregir el intervalo de §8: la evaluación con un modelo real cuesta desde centavos hasta cerca de USD 1 según el modelo. |
+| 9 | Los topes (§7) son una hipótesis: un `UPDATE` protege una fila; con reintentos o respuesta perdida se puede pasar del máximo. Alta. | Una **transacción** con los tres topes en orden fijo, idempotencia por persona y pregunta, reserva del máximo posible y conciliación conservadora de llamadas posiblemente cobradas. Definir los períodos en hora de Santiago y probar la concurrencia y los fallos. |
+
+**Veredicto de la revisión:** requiere estos cambios antes de decidir. Las herramientas predefinidas con permiso comprobado en el servidor siguen siendo el punto de partida correcto; el SQL libre debe esperar a la fase 3.
 
 ## Fuentes (consultadas el 2026-12-11)
 
