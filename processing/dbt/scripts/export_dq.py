@@ -6,7 +6,10 @@ document per dbt invocation:
 
     s3://<lake>/ops/data_quality/run_date=<YYYY-MM-DD>/<invocation_id>.json
 
-    uv run python scripts/export_dq.py [--dry-run]
+    uv run python scripts/export_dq.py [--dry-run] [--built-from-run <id>]
+
+`built_from_run` (optional) is the id that triggered the rebuild: the sweep's run_id or,
+for a forced rebuild, the Step Functions execution name. Older documents lack the field.
 """
 
 from __future__ import annotations
@@ -60,21 +63,30 @@ def build_records(run_results: dict[str, Any], manifest: dict[str, Any]) -> list
     return records
 
 
+def build_document(
+    run_results: dict[str, Any], manifest: dict[str, Any], built_from_run: str | None = None
+) -> dict[str, Any]:
+    metadata = run_results["metadata"]
+    return {
+        "invocation_id": metadata["invocation_id"],
+        "generated_at": metadata["generated_at"],
+        "dbt_version": metadata["dbt_version"],
+        **({"built_from_run": built_from_run} if built_from_run else {}),
+        "results": build_records(run_results, manifest),
+    }
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--built-from-run")
     args = parser.parse_args(argv)
 
     run_results = json.loads((TARGET / "run_results.json").read_text(encoding="utf-8"))
     manifest = json.loads((TARGET / "manifest.json").read_text(encoding="utf-8"))
     invocation_id = run_results["metadata"]["invocation_id"]
     generated_at = run_results["metadata"]["generated_at"]
-    document = {
-        "invocation_id": invocation_id,
-        "generated_at": generated_at,
-        "dbt_version": run_results["metadata"]["dbt_version"],
-        "results": build_records(run_results, manifest),
-    }
+    document = build_document(run_results, manifest, args.built_from_run)
     key = f"ops/data_quality/run_date={generated_at[:10]}/{invocation_id}.json"
 
     if args.dry_run:

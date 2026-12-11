@@ -199,3 +199,10 @@ def test_routes_missing_from_the_listing_are_retired():
     docs = build(sample(), "2026-11-22T08:00:00+00:00", listed={"999"})
     assert docs["serving/network/routes.json"]["routes"][0]["listed"] is False
     assert docs["serving/network/meta.json"]["retired"] == ["101"]
+
+
+def test_meta_carries_built_from_run_only_when_given():
+    with_id = build(sample(), "2026-11-22T08:00:00+00:00", built_from_run="run-1")
+    assert with_id["serving/network/meta.json"]["builtFromRun"] == "run-1"
+    without = build(sample(), "2026-11-22T08:00:00+00:00")  # an old build, or nothing rebuilt
+    assert "builtFromRun" not in without["serving/network/meta.json"]

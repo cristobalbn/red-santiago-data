@@ -33,7 +33,7 @@ from . import bronze
 from .gate.gate import mark_built
 from .redcl import CircuitOpenError, RedClClient
 from .redcl.contracts import validate_route_codes
-from .runs import finalize_runs
+from .runs import finalize_runs, record_build
 from .storage import ObjectStore, S3Store
 from .sweep import (
     RUNS_PREFIX,
@@ -178,6 +178,8 @@ def finalizer_handler(event: dict, context: Any) -> dict:
     store, _ = _aws()
     if isinstance(event, dict) and "built" in event:
         mark_built(store, event["built"])
+        if event.get("buildId"):  # traceability id; absent in older state machines
+            record_build(store, event["buildId"], event.get("buildSource", "sweep"))
         return {}
     topic = os.environ.get("ALERTS_TOPIC_ARN")
     return finalize_runs(store, notify=_notifier(topic) if topic else None)

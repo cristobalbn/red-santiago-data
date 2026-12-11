@@ -72,6 +72,20 @@ En `contract` el detalle puede traer `before`/`after` en `null`.
 
 - `scope`: `"full"` o `"partial"`. La frescura de los datos solo se calcula con corridas `full`.
 - `stats.published` y `stats.held`: recorridos publicados y retenidos.
+- `lastBuild` (raíz del archivo, opcional): `{ "id", "source", "builtAt" }` de la última reconstrucción de Silver/Gold que registró su origen. `source` es `"sweep"` (`id` = `run_id` del barrido que la originó, el más reciente al cerrarse) o `"execution"` (reconstrucción forzada con `force`: `id` = nombre de la ejecución de Step Functions). Cada barrido sigue en `runs[].id`; el `id` de `lastBuild` coincide con el de un barrido cuando `source` es `"sweep"`.
+
+### Identificador de la carga (decisión 035)
+
+El mismo `id` viaja por todas las etapas; todos los campos son opcionales y las ejecuciones antiguas no los tienen:
+
+| Etapa | Dónde queda |
+|---|---|
+| Glue (Silver) | argumento `--built_from_run` de la ejecución del job (visible en `GetJobRun`) y línea `built_from_run:` en su log |
+| Lambda dbt (Gold) | campo `built_from_run` en `ops/data_quality/run_date=*/<invocation_id>.json` |
+| Marca de construcción | `lastBuild` en `serving/runs.json` |
+| Publicación | campo `builtFromRun` en `serving/network/meta.json`; si la publicación no reconstruyó nada, conserva el de la publicación anterior |
+
+Los lectores deben tratar la ausencia de estos campos como «sin identificador» (cargas anteriores) y seguir asociando por ventana horaria (027).
 
 ## Lambda operador
 

@@ -23,6 +23,7 @@ from rsd_processing.serving import build, queries
 
 TIMEOUT_S = 120
 LISTING_KEY = "bronze/redcl/servicios/latest.json.gz"
+META_KEY = "serving/network/meta.json"
 
 
 def _run_query(athena: Any, s3: Any, sql: str, workgroup: str, bucket: str) -> list[dict]:
@@ -74,6 +75,15 @@ def listed_routes(s3: Any, bucket: str) -> set[str] | None:
     return set(json.loads(gzip.decompress(body)))
 
 
+def previous_built_from_run(s3: Any, bucket: str) -> str | None:
+    """builtFromRun of the meta.json already published, or None (absent or older document)."""
+    try:
+        body = s3.get_object(Bucket=bucket, Key=META_KEY)["Body"].read()
+        return json.loads(gzip.decompress(body)).get("builtFromRun")
+    except Exception:
+        return None
+
+
 def handler(event: dict, context: Any) -> dict:
     import boto3  # provided by the Lambda runtime
 
@@ -91,7 +101,10 @@ def handler(event: dict, context: Any) -> dict:
         data = {name: future.result() for name, future in futures.items()}
 
     built_at = datetime.now(UTC).isoformat(timespec="seconds")
-    documents = build(data, built_at, listed_routes(s3, bucket))
+    # Without a rebuild (nothing changed, or Gold failed) the data still come from the
+    # previous build, so keep its id instead of dropping it.
+    built_from = (event or {}).get("builtFromRun") or previous_built_from_run(s3, bucket)
+    documents = build(data, built_at, listed_routes(s3, bucket), built_from)
 
     def upload(item: tuple[str, Any]) -> None:
         key, value = item

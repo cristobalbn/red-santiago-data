@@ -7,6 +7,9 @@ AWS Glue:
     --source_path s3://<lake>/bronze/redcl/recorrido/
     --target_path s3://<lake>/silver/
     --catalog_database rsd_dev_silver      (optional: register tables)
+    --built_from_run <id>                  (optional: id of the sweep or Step Functions
+                                            execution that triggered the rebuild; Glue keeps it
+                                            in the job run arguments and the job logs it)
 Local (plain PySpark, optional; the team validates in AWS):
     spark-submit bronze_to_silver.py --source_path data/lake/bronze/redcl/recorrido/
                                      --target_path data/lake/silver/
@@ -72,6 +75,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--source_path", required=True)
     parser.add_argument("--target_path", required=True)
     parser.add_argument("--catalog_database")
+    parser.add_argument("--built_from_run")
     # Glue injects extra arguments (--JOB_NAME, --job-bookmark-option, ...)
     args, _unknown = parser.parse_known_args(argv)
     return args
@@ -79,6 +83,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str]) -> None:
     args = parse_args(argv)
+    print(f"built_from_run: {args.built_from_run or '-'}")
     spark = SparkSession.builder.appName("rsd-bronze-to-silver").getOrCreate()
     source = args.source_path.rstrip("/") + "/" + VERSION_GLOB
 
