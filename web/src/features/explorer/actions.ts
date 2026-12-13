@@ -28,13 +28,22 @@ export async function runQueryAction(_prev: ExplorerState, formData: FormData): 
 
   try {
     const result = await runQuery(check.sql, MAX_ROWS);
-    await db().insert(auditLogs).values({
-      userId,
-      action: "explorer.query",
-      entity: "athena",
-      entityId: result.queryId,
-      metadata: { sql: check.sql.slice(0, 2000), bytesScanned: result.bytesScanned },
-    });
+    try {
+      await db().insert(auditLogs).values({
+        userId,
+        action: "explorer.query",
+        entity: "athena",
+        entityId: result.queryId,
+        metadata: { sql: check.sql.slice(0, 2000), bytesScanned: result.bytesScanned },
+      });
+    } catch (error) {
+      console.error("Explorer query audit failed", error);
+      return {
+        status: "error",
+        sql,
+        message: "La consulta se ejecutó, pero no se pudo registrar su auditoría. No la repitas sin consultar con un administrador, ya que podría generar otro cargo.",
+      };
+    }
     return {
       status: "ok",
       sql,
