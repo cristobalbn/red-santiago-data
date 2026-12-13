@@ -39,6 +39,17 @@ test("shows observed monthly trends without filling missing months", async ({ pa
   await expect(trends.getByRole("row").nth(1).getByRole("cell")).toHaveText(["noviembre de 2026", "0", "2"]);
   await expect(trends.getByRole("row").nth(2).getByRole("cell")).toHaveText(["septiembre de 2026", "1", "0"]);
   await expect(trends.getByRole("row")).toHaveCount(3);
+
+  const panel = page.getByRole("region", { name: "Cambios observados por mes" });
+  const november = panel.locator("details").filter({ hasText: "Recorridos de noviembre de 2026" });
+  await expect(november.getByRole("listitem")).toHaveText([/2026-11-05.*Cambió horarios/, /2026-11-04.*Cambió paraderos.*Cambió trazado/]);
+
+  await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Santiago");
+  await expect(panel).toContainText("No hay cambios observados para los filtros seleccionados.");
+
+  await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
+  await november.getByRole("link", { name: "101" }).first().click();
+  await expect(page).toHaveURL("/routes/101");
 });
 
 test("loads charts near the mobile viewport and preserves the summary when the map fails", async ({ page }) => {

@@ -63,8 +63,8 @@ export const servingFiles = new Map<string, unknown>([
   ["serving/network/routes.json", { builtAt, routes: published }],
   ["serving/network/changes.json", { builtAt, changes: [
     { routeCode: "101", date: "2026-09-15", type: "new" },
-    { routeCode: "101", date: "2026-11-04", type: "changed" },
-    { routeCode: "101", date: "2026-11-05", type: "changed" },
+    { routeCode: "101", date: "2026-11-04", type: "changed", stops: true, shape: true, schedule: false, operator: false },
+    { routeCode: "101", date: "2026-11-05", type: "changed", stops: false, shape: false, schedule: true, operator: false },
   ] }],
   ["serving/network/stops.json", { builtAt, stops }],
   ["serving/network/schedules.json", { builtAt, schedules: [
