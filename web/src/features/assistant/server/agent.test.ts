@@ -8,11 +8,22 @@ import { answerQuestion, BLOCKED, type Converse, NO_TOOL } from "./agent";
 import { type AssistantTool, TOOLS } from "./tools";
 
 /** Written out on purpose: a tool cannot change its permission without this table. */
-const REQUIRED: Record<string, Permission> = {
-  resumen_red: VIEW_PERMISSIONS.network,
-  detalle_recorrido: VIEW_PERMISSIONS.routes,
-  calidad_datos: VIEW_PERMISSIONS.quality,
-  ultimas_cargas: VIEW_PERMISSIONS.pipelines,
+const REQUIRED: Record<string, Permission[]> = {
+  resumen_red: [VIEW_PERMISSIONS.network],
+  detalle_recorrido: [VIEW_PERMISSIONS.routes],
+  calidad_datos: [VIEW_PERMISSIONS.quality],
+  ultimas_cargas: [VIEW_PERMISSIONS.pipelines],
+  detalle_paradero: [VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes],
+  cifras_por_operador: [VIEW_PERMISSIONS.networkOperators],
+  comparar: [VIEW_PERMISSIONS.networkCompare],
+  errores_ultima_carga: [VIEW_PERMISSIONS.monitoring],
+};
+
+/** Valid parameters of the tools that take any. */
+const INPUTS: Record<string, Record<string, string>> = {
+  detalle_recorrido: { codigo: "101" },
+  detalle_paradero: { codigo: "PA10" },
+  comparar: { tipo: "comunas", a: "Maipú", b: "Recoleta" },
 };
 
 const reply = (content: unknown[]) =>
@@ -34,22 +45,22 @@ function fakeTools(result: unknown = { paraderos: 42 }) {
 }
 
 it("declares the permission of every tool", () => {
-  expect(Object.fromEntries(TOOLS.map((tool) => [tool.name, tool.permission]))).toEqual(REQUIRED);
+  expect(Object.fromEntries(TOOLS.map((tool) => [tool.name, tool.permissions]))).toEqual(REQUIRED);
 });
 
 const profiles: Record<string, string[]> = {
   ...Object.fromEntries(DEFAULT_ROLES.map((role) => [role.name, role.permissions])),
   "no views": [],
-  ...Object.fromEntries(Object.values(REQUIRED).map((permission) => [`only ${permission}`, [permission]])),
+  ...Object.fromEntries(Object.values(REQUIRED).flat().map((permission) => [`only ${permission}`, [permission]])),
 };
 
 describe.each(Object.entries(profiles))("tools for %s", (_name, permissions) => {
-  const allowed = Object.keys(REQUIRED).filter((name) => permissions.includes(REQUIRED[name]));
+  const allowed = Object.keys(REQUIRED).filter((name) => REQUIRED[name].some((permission) => permissions.includes(permission)));
 
   it("offers only the permitted ones and runs no other, even when the model asks", async () => {
     for (const name of [...Object.keys(REQUIRED), "herramienta_inventada"]) {
       const { tools, run } = fakeTools();
-      const converse = model([use(name, name === "detalle_recorrido" ? { codigo: "101" } : {})]);
+      const converse = model([use(name, INPUTS[name])]);
       const result = await answerQuestion("pregunta", permissions, converse, tools);
       if (!allowed.length) {
         expect(converse).not.toHaveBeenCalled();
@@ -63,7 +74,7 @@ describe.each(Object.entries(profiles))("tools for %s", (_name, permissions) => 
 });
 
 describe("answers", () => {
-  const all = Object.values(REQUIRED);
+  const all = Object.values(REQUIRED).flat();
 
   it("writes from the data in a second call that has no tools", async () => {
     const { tools } = fakeTools();
@@ -92,6 +103,16 @@ describe("answers", () => {
     const sent = converse.mock.calls[1][0].messages![0].content![0].text!;
     expect(sent.match(/<\/datos>/g)).toHaveLength(1);
     expect(sent.endsWith("</datos>")).toBe(true);
+  });
+
+  it("leaves out whole a result that does not fit, never cutting the data", async () => {
+    const results: Record<string, unknown> = { resumen_red: { texto: "x".repeat(7000) }, calidad_datos: { reglas: 48 } };
+    const tools = TOOLS.map((tool) => ({ ...tool, run: async () => results[tool.name] }));
+    const converse = model([use("resumen_red"), use("calidad_datos")]);
+    const result = await answerQuestion("todo", all, converse, tools);
+    const sent = converse.mock.calls[1][0].messages![0].content![0].text!;
+    expect(JSON.parse(sent.slice(sent.indexOf("<datos>") + 7, -"</datos>".length))).toEqual([{ consulta: "calidad_datos", resultado: { reglas: 48 } }]);
+    expect(result.sources).toEqual([{ label: "Calidad", href: "/quality" }]);
   });
 
   it("runs at most three tools per question", async () => {
