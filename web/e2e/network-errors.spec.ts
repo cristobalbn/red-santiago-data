@@ -32,7 +32,14 @@ async function openStops(page: Page) {
 async function clickStop(page: Page) {
   const canvas = page.locator(".maplibregl-canvas");
   const box = (await canvas.boundingBox())!;
-  await canvas.click({ position: { x: box.width / 2 - 156, y: box.height / 2 + 105 } });
+  const position = { x: box.width / 2 - 156, y: box.height / 2 + 105 };
+  // The dots are drawn after the map reports it has loaded; an earlier click hits nothing.
+  await expect(async () => {
+    await canvas.hover({ position: { x: position.x + 40, y: position.y } });
+    await canvas.hover({ position });
+    await expect(canvas).toHaveCSS("cursor", "pointer", { timeout: 500 });
+  }).toPass();
+  await canvas.click({ position });
 }
 
 for (const [name, fail] of failures) {
