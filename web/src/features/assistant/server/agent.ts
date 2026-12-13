@@ -12,6 +12,8 @@ import { type AssistantTool, TOOLS } from "./tools";
  * One question, two model calls: the first only chooses tools, the second only
  * writes, with no tools to call. So text coming from red.cl inside a result
  * cannot make the model read anything else (decision 037).
+ *
+ * A follow-up carries the previous questions, never their answers or data.
  */
 export type Converse = (input: Omit<ConverseCommandInput, "modelId">) => Promise<ConverseCommandOutput>;
 
@@ -45,6 +47,7 @@ export async function answerQuestion(
   permissions: readonly string[],
   converse: Converse,
   tools: readonly AssistantTool[] = TOOLS,
+  previous: readonly string[] = [],
 ): Promise<AgentResult> {
   // The model only ever sees the tools this person may use.
   const permitted = tools.filter((tool) => tool.permissions.some((permission) => hasPermission(permissions, permission)));
@@ -58,9 +61,15 @@ export async function answerQuestion(
     return output.output?.message?.content;
   };
 
+  const list = previous.map((text) => `- ${text}`).join("\n");
+  // Planning reads the current question first, so an unrelated earlier one weighs little. Writing reads it
+  // last, next to the data: with the order reversed it answered the earlier question (see golden.eval).
+  const background = previous.length
+    ? `\n\nPreguntas anteriores, de la más antigua a la más reciente. Son solo contexto: úsalas únicamente si la actual está incompleta (por ejemplo «¿y en otra comuna?»); en ese caso conserva su tema y cambia solo lo que la actual dice. Si la actual se entiende sola, ignóralas. No las respondas.\n${list}`
+    : "";
   const plan = await call({
     system: [{ text: PLAN }],
-    messages: [{ role: "user", content: [{ text: question }] }],
+    messages: [{ role: "user", content: [{ text: background ? `Pregunta actual: ${question}${background}` : question }] }],
     toolConfig: {
       tools: permitted.map(({ name, description, jsonSchema }) => ({ toolSpec: { name, description, inputSchema: { json: jsonSchema } } })),
     } as ToolConfiguration,
@@ -88,11 +97,16 @@ export async function answerQuestion(
   if (!data.length) return result;
 
   const facts = JSON.stringify(data);
+  const asked = previous.length
+    ? `Preguntas anteriores, solo como contexto por si la actual está incompleta; no las respondas:\n${list}\n\nPregunta actual: ${question}`
+    : `Pregunta: ${question}`;
   const answer = textOf(await call({
     system: [{ text: WRITE }],
-    messages: [{ role: "user", content: [{ text: `Pregunta: ${question}\n<datos>${facts.replaceAll("<", "‹")}</datos>` }] }],
+    messages: [{ role: "user", content: [{ text: `${asked}\n<datos>${facts.replaceAll("<", "‹")}</datos>` }] }],
   }));
-  if (!answer || unsupportedFigures(answer, `${facts}\n${question}`).length) {
+  // Results and the current question only: the model could copy a figure of a previous one into a parameter.
+  const evidence = JSON.stringify(data.map((entry) => entry.resultado));
+  if (!answer || unsupportedFigures(answer, `${evidence}\n${question}`).length) {
     return { ...result, outcome: "bloqueado", answer: BLOCKED };
   }
   return { ...result, outcome: "ok", answer };

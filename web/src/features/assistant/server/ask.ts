@@ -13,7 +13,9 @@ import type { AssistantState } from "../state";
 import { answerQuestion } from "./agent";
 import { reserve, settle } from "./usage";
 
-const form = z.object({ question: z.string().trim().min(3).max(LIMITS.questionChars), requestId: z.uuid() });
+const text = z.string().trim().min(3).max(LIMITS.questionChars);
+/** Anything else the client sends, such as earlier answers, is dropped. */
+const form = z.object({ question: text, previous: z.array(text).max(LIMITS.previousQuestions).optional(), requestId: z.uuid() });
 
 const LIMIT_MESSAGES = {
   duplicate: "Esa pregunta ya se envió.",
@@ -28,18 +30,18 @@ export async function askAssistant(user: { id: string; permissions: string[] }, 
   if (env().CHAT_ENABLED !== "true") return fail("El asistente está apagado.");
   const parsed = form.safeParse(sent);
   if (!parsed.success) return fail(`Escribe una pregunta de hasta ${LIMITS.questionChars} caracteres.`);
-  const { requestId } = parsed.data;
+  const { requestId, previous } = parsed.data;
   const record = { userId: user.id, entity: "assistant", entityId: requestId };
 
   try {
     // The attempt is recorded before anything is spent; if it cannot be, nothing is.
-    await db().insert(auditLogs).values({ ...record, action: "chat.ask", metadata: { question: parsed.data.question } });
+    await db().insert(auditLogs).values({ ...record, action: "chat.ask", metadata: { question: parsed.data.question, followUp: Boolean(previous?.length) } });
     const reservation = await reserve(user.id, requestId);
     if (reservation !== "ok") {
       await tryAudit({ ...record, action: "chat.answer", metadata: { outcome: reservation } });
       return fail(LIMIT_MESSAGES[reservation]);
     }
-    const result = await answerQuestion(parsed.data.question, user.permissions, converse);
+    const result = await answerQuestion(parsed.data.question, user.permissions, converse, undefined, previous);
     const cost = costMicroUsd(result.inputTokens, result.outputTokens);
     await settle(requestId, cost, result.inputTokens, result.outputTokens);
     await tryAudit({
