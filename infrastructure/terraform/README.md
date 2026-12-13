@@ -29,7 +29,7 @@ make dev-up / make dev-down   # abrir y cerrar la capa web
 
 ## Habilitar el despliegue desde GitHub
 
-**Sin aplicar al 2026-12-08:** dar a GitHub acceso a la cuenta está por decidir. Si el proveedor OIDC de GitHub ya existe en la cuenta (ocurre en la actual), el `apply` fallará hasta leerlo como `data`.
+**Aplicado en la cuenta actual** (2026-12-13). El proveedor OIDC de GitHub es único por cuenta: la configuración lo lee como `data` y debe existir antes del `apply`.
 
 Con dev ya provisionado, inicia sesión local con `aws login`. Aplica la configuración de identidad y registra el ARN como variable de Actions del repositorio.
 
