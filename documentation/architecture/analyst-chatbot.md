@@ -1,6 +1,6 @@
 # Chatbot para analistas: propuesta de diseño
 
-> **Estado: fase 1 construida (decisión 037, 2026-12-13).** Se conserva la propuesta y su revisión; donde difiera de la decisión 037, manda la decisión. Las fases 2 a 4 no están decididas.
+> **Estado: fase 1 y las herramientas de la fase 2 construidas, sin Athena (decisión 037, 2026-12-13).** Se conserva la propuesta y su revisión; donde difiera de la decisión 037, manda la decisión. Las consultas Athena y las fases 3 y 4 no están decididas.
 
 ## 1. Problema y alcance
 

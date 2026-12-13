@@ -2,35 +2,51 @@ import "server-only";
 
 import { z } from "zod";
 
-import { getNetworkOverview, getRouteDetail } from "@/features/network/server/queries";
+import {
+  getNetworkComparison,
+  getNetworkOverview,
+  getNetworkPublicationMeta,
+  getRouteDetail,
+  getStopPage,
+  listOperatorsForAnalysis,
+} from "@/features/network/server/queries";
 import { listRecentRuns } from "@/features/pipelines/server/queries";
 import { getLatestQuality } from "@/features/quality/server/queries";
-import { type Permission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
+import { hasPermission, type Permission, VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
 /**
  * Read-only tools. Each one needs the permission of the page that shows the same
- * figures, reads through that page's query (which checks again) and returns a
+ * figures (any of them, when the page accepts several), reads through that page's query (which checks again) and returns a
  * projection: never a raw document, never diagnostic text (decision 027).
  */
 export type AssistantTool = {
   name: string;
   description: string;
-  permission: Permission;
+  /** Any of them, as for the page (`config/access.ts`). */
+  permissions: readonly Permission[];
   input: z.ZodType<Record<string, string>>;
-  jsonSchema: { type: "object"; properties: Record<string, { type: "string"; description: string }>; required: string[] };
-  source: (input: Record<string, string>) => { label: string; href: string };
-  run: (input: Record<string, string>) => Promise<unknown>;
+  jsonSchema: {
+    type: "object";
+    properties: Record<string, { type: "string"; description: string; enum?: string[] }>;
+    required: string[];
+  };
+  source: (input: Record<string, string>, result: unknown) => { label: string; href: string };
+  /** `granted` only narrows the projection; access itself is checked by the agent and the query. */
+  run: (input: Record<string, string>, granted: readonly string[]) => Promise<unknown>;
 };
 
 const noInput = { input: z.object({}), jsonSchema: { type: "object" as const, properties: {}, required: [] } };
 const km = (meters: number) => Math.round(meters / 100) / 10;
 const day = (date: Date) => date.toLocaleDateString("sv-SE", { timeZone: "America/Santiago" });
+const clip = (text: string | null, max: number) => (text && text.length > max ? `${text.slice(0, max)}…` : text);
+/** To find a name however it was typed: "maipu" is "Maipú". */
+const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 
 export const TOOLS: AssistantTool[] = [
   {
     name: "resumen_red",
-    description: "Cifras de la red vigente: recorridos, paraderos, comunas, operadores y recorridos más largos.",
-    permission: VIEW_PERMISSIONS.network,
+    description: "Totales de la red vigente: cuántos recorridos, paraderos y comunas hay, comunas con más paraderos y recorridos más largos.",
+    permissions: [VIEW_PERMISSIONS.network],
     ...noInput,
     source: () => ({ label: "Análisis de la red", href: "/network" }),
     async run() {
@@ -54,7 +70,7 @@ export const TOOLS: AssistantTool[] = [
   {
     name: "detalle_recorrido",
     description: "Operador, destinos, largo, paraderos y horarios de un recorrido, por su código (por ejemplo 101 o B02).",
-    permission: VIEW_PERMISSIONS.routes,
+    permissions: [VIEW_PERMISSIONS.routes],
     input: z.object({ codigo: z.string().regex(/^[A-Za-z0-9-]{1,10}$/) }),
     jsonSchema: { type: "object", properties: { codigo: { type: "string", description: "Código del recorrido" } }, required: ["codigo"] },
     source: ({ codigo }) => ({ label: `Recorrido ${codigo}`, href: `/routes/${encodeURIComponent(codigo)}` }),
@@ -75,7 +91,7 @@ export const TOOLS: AssistantTool[] = [
   {
     name: "calidad_datos",
     description: "Resultado de la última evaluación de reglas de calidad de los datos.",
-    permission: VIEW_PERMISSIONS.quality,
+    permissions: [VIEW_PERMISSIONS.quality],
     ...noInput,
     source: () => ({ label: "Calidad", href: "/quality" }),
     async run() {
@@ -91,7 +107,7 @@ export const TOOLS: AssistantTool[] = [
   {
     name: "ultimas_cargas",
     description: "Últimas ejecuciones del barrido que trae los datos: estado, recorridos procesados y cambios.",
-    permission: VIEW_PERMISSIONS.pipelines,
+    permissions: [VIEW_PERMISSIONS.pipelines],
     ...noInput,
     source: () => ({ label: "Pipelines", href: "/pipelines" }),
     async run() {
@@ -104,8 +120,128 @@ export const TOOLS: AssistantTool[] = [
         nuevos: run.stats.new ?? null,
         cambiados: run.stats.changed ?? null,
         sinCambios: run.stats.unchanged ?? null,
-        conProblemas: run.stats.failedRoutes?.map((route) => route.code) ?? null,
+        recorridosConProblemas: run.stats.failedRoutes?.length ?? null,
+        conProblemas: run.stats.failedRoutes?.slice(0, 15).map((route) => route.code) ?? null,
       }));
+    },
+  },
+  {
+    name: "detalle_paradero",
+    description: "Nombre, comuna y recorridos que pasan por un paradero, por su código (por ejemplo PA433).",
+    permissions: [VIEW_PERMISSIONS.network, VIEW_PERMISSIONS.routes],
+    input: z.object({ codigo: z.string().regex(/^[A-Za-z0-9-]{1,10}$/).transform((code) => code.toUpperCase()) }),
+    jsonSchema: { type: "object", properties: { codigo: { type: "string", description: "Código del paradero" } }, required: ["codigo"] },
+    source: ({ codigo }) => ({ label: `Paradero ${codigo}`, href: `/stops/${encodeURIComponent(codigo)}` }),
+    async run({ codigo }, granted) {
+      const stop = await getStopPage(codigo);
+      if (!stop) return { encontrado: false };
+      // Operators and destinations of each route are route detail: they need routes:view.
+      const detailed = hasPermission(granted, VIEW_PERMISSIONS.routes);
+      return {
+        paradero: stop.code,
+        nombre: stop.name,
+        comuna: stop.comuna,
+        eje: stop.axis,
+        cantidadDeRecorridos: stop.routes.length,
+        recorridos: detailed
+          ? stop.routes.slice(0, 25).map(({ code, operator, destinations }) => ({
+            recorrido: code,
+            operador: operator,
+            destinos: destinations.map((d) => `${d.direction}: ${d.destination ?? "sin destino"}`).join("; "),
+          }))
+          : stop.routes.slice(0, 60).map(({ code }) => code),
+      };
+    },
+  },
+  {
+    name: "cifras_por_operador",
+    description: "Cuántos recorridos y kilómetros tiene cada empresa operadora.",
+    permissions: [VIEW_PERMISSIONS.networkOperators],
+    ...noInput,
+    source: () => ({ label: "Empresas", href: "/network/operators" }),
+    async run() {
+      const [operators, meta] = await Promise.all([
+        listOperatorsForAnalysis(),
+        getNetworkPublicationMeta(VIEW_PERMISSIONS.networkOperators),
+      ]);
+      if (!meta || !operators.length) return { disponible: false };
+      return {
+        publicado: day(meta.publishedAt),
+        desactualizado: meta.isStale,
+        cantidadDeOperadores: operators.length,
+        // Whole kilometres, as the page shows them.
+        operadores: operators.slice(0, 20).map(({ name, routes, meters }) => ({ nombre: name, recorridos: routes, km: Math.round(meters / 1000) })),
+      };
+    },
+  },
+  {
+    name: "comparar",
+    description: "Compara dos empresas operadoras entre sí o dos comunas entre sí: recorridos, paraderos, kilómetros y horarios.",
+    permissions: [VIEW_PERMISSIONS.networkCompare],
+    input: z.object({
+      tipo: z.enum(["operadores", "comunas"]),
+      a: z.string().trim().min(1).max(60),
+      b: z.string().trim().min(1).max(60),
+    }),
+    jsonSchema: {
+      type: "object",
+      properties: {
+        tipo: { type: "string", description: "Qué se compara", enum: ["operadores", "comunas"] },
+        a: { type: "string", description: "Nombre del primer operador o comuna" },
+        b: { type: "string", description: "Nombre del segundo operador o comuna" },
+      },
+      required: ["tipo", "a", "b"],
+    },
+    source: ({ tipo }, result) => {
+      const { a, b } = result as { a?: string; b?: string };
+      const mode = tipo === "operadores" ? "operators" : "comunas";
+      return { label: "Comparación", href: `/network/compare${a && b ? `?${new URLSearchParams({ mode, a, b })}` : ""}` };
+    },
+    async run({ tipo, a, b }) {
+      const mode = tipo === "operadores" ? "operators" : "comunas";
+      const all = await getNetworkComparison({ mode });
+      if (!all) return { disponible: false };
+      const names = mode === "operators" ? all.availableOperators : all.availableComunas;
+      const find = (wanted: string) => names.find((name) => fold(name) === fold(wanted));
+      const first = find(a);
+      const second = find(b);
+      // The page falls back to other entries for an unknown name; an answer must not.
+      if (!first || !second || first === second) return { encontrado: false, disponibles: names.slice(0, 60) };
+      const data = await getNetworkComparison({ mode, a: first, b: second });
+      if (!data) return { disponible: false };
+      return {
+        publicado: day(data.publishedAt),
+        desactualizado: data.isStale,
+        a: first,
+        b: second,
+        metricas: data.rows.map(({ label, formattedA, formattedB, delta }) => ({ metrica: label, a: formattedA, b: formattedB, diferenciaAMenosB: delta })),
+        ...(mode === "comunas" && {
+          cantidadDeRecorridosCompartidos: data.sharedRoutes.length,
+          recorridosCompartidos: data.sharedRoutes.slice(0, 30).map((route) => route.code),
+        }),
+      };
+    },
+  },
+  {
+    name: "errores_ultima_carga",
+    description: "Por qué falló la última carga de datos: mensaje de error y motivo de cada recorrido con problemas.",
+    permissions: [VIEW_PERMISSIONS.monitoring],
+    ...noInput,
+    source: () => ({ label: "Monitoreo", href: "/monitoring" }),
+    async run() {
+      const [run] = await listRecentRuns(1, VIEW_PERMISSIONS.monitoring);
+      if (!run) return { disponible: false };
+      const failed = run.stats.failedRoutes ?? [];
+      return {
+        inicio: day(run.startedAt),
+        estado: run.status,
+        alcance: run.scope ?? null,
+        error: clip(run.error, 400),
+        erroresDeDescarga: run.stats.fetchErrors ?? null,
+        erroresDeContrato: run.stats.contractErrors ?? null,
+        recorridosConProblemas: failed.length,
+        detalle: failed.slice(0, 15).map(({ code, status, detail }) => ({ recorrido: code, estado: status, motivo: clip(detail, 150) })),
+      };
     },
   },
 ];
