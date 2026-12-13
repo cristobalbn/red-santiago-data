@@ -10,7 +10,7 @@ Plataforma de datos sobre la red de buses de Santiago, hecha de punta a punta: i
 
 | | |
 |---|---|
-| ![Resumen de la red con mapa](documentation/images/network.png) Resumen de la red | ![Cambios observados por mes](documentation/images/changes.png) Cambios por mes |
+| ![Resumen de la red con mapa](documentation/images/network.png) Resumen de la red | ![Ficha de un recorrido con su trazado y paraderos](documentation/images/route.png) Ficha de recorrido |
 | ![Burbuja del asistente respondiendo](documentation/images/assistant.png) Asistente | ![Fases de un pipeline](documentation/images/pipelines.png) Fases del pipeline |
 
 ## Qué hace
@@ -126,7 +126,7 @@ Iniciar sesión y ver datos requiere Cognito y el data lake ya desplegados en AW
 | Publicar solo la capa de servicio | `make pipeline-publish` |
 | Publicar la imagen de dbt y aplicar la orquestación | `make dbt-image` |
 
-Hay además dos workflows manuales con OIDC ([sesión web](.github/workflows/dev-session.yml) e [imagen de dbt](.github/workflows/publish-dbt-image.yml)), hoy [no habilitados](infrastructure/terraform/README.md#habilitar-el-despliegue-desde-github).
+Hay además dos workflows manuales con OIDC ([sesión web](.github/workflows/dev-session.yml) e [imagen de dbt](.github/workflows/publish-dbt-image.yml)), que requieren [habilitar el despliegue desde GitHub](infrastructure/terraform/README.md#habilitar-el-despliegue-desde-github).
 
 ## Lo que no hace, a propósito
 
