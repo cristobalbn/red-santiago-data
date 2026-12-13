@@ -1,3 +1,4 @@
+import { violations } from "./axe";
 import { awsUrl } from "./environment";
 import { expect, test } from "./fixtures";
 
@@ -24,4 +25,18 @@ test("revisar un caso y lanzar una carga desde los datos de prueba", async ({ pa
   await page.getByRole("button", { name: "Solicitar carga" }).click();
   await expect(page.getByText("Carga solicitada.")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Validación de la carga" })).toBeVisible();
+});
+
+test("la cola y el detalle de un caso cumplen las comprobaciones automáticas de accesibilidad", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/quarantine", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1, name: "Revisión" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Recorrido 101 con menos paraderos" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole("link", { name: "Recorrido 101 con menos paraderos" }).click();
+  await expect(page.getByLabel("Motivo de la decisión")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Acercar mapa" })).toBeVisible();
+  await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  expect(await violations(page)).toEqual([]);
 });

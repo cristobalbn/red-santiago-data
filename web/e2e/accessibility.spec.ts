@@ -1,18 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
-
+import { encryptToken } from "../src/server/auth/session-token";
+import { violations } from "./axe";
+import { appUrl, testEnv } from "./environment";
 import { expect, test } from "./fixtures";
+import { testAdmin } from "./setup";
 
 test.describe.configure({ mode: "parallel" });
-
-async function violations(page: import("@playwright/test").Page) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  return result.violations.map(({ id, nodes }) => ({
-    id,
-    elements: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-  }));
-}
 
 const pages = [
   ["/", "Análisis de la red"],
@@ -34,6 +26,7 @@ const pages = [
   ["/quality", "Calidad"],
   ["/explorer", "Explorador"],
   ["/admin", "Administración"],
+  ["/admin/security", "Segundo factor"],
   ["/no-existe", "Página no encontrada"],
 ] as const;
 
@@ -49,6 +42,21 @@ for (const [path, heading] of pages) {
     expect(await violations(page)).toEqual([]);
   });
 }
+
+// The enrollment cookie the callback sets after the second sign-in, so no Cognito call is needed.
+test("/admin/security meets automated accessibility checks once identity is verified", async ({ context, page }) => {
+  const value = await encryptToken(
+    { accessToken: "fixture", userId: testAdmin.userId, sv: testAdmin.sv },
+    testEnv.AUTH_SESSION_SECRET,
+    300,
+    "mfa",
+  );
+  await context.addCookies([{ name: "rsd_mfa", value, url: `${appUrl}/admin/security`, httpOnly: true, sameSite: "Lax" }]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/admin/security", { waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: "Generar clave" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {
   await page.goto("/overview");
