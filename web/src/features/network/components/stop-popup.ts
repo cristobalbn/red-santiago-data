@@ -26,7 +26,15 @@ export async function stopPopup(code: string, { currentRoute, linkRoutes }: { cu
 
   if (!stop) {
     add("p", "font-medium", code);
-    add("p", "text-xs opacity-70", "No se pudo cargar el detalle del paradero.");
+    add("p", "text-xs opacity-70", "No se pudo cargar el detalle del paradero.").setAttribute("role", "alert");
+    const retry = add("button", "min-h-6 w-fit rounded-md border border-white/20 px-2 text-xs font-medium hover:bg-white hover:text-black", "Reintentar") as HTMLButtonElement;
+    retry.type = "button";
+    retry.addEventListener("click", async () => {
+      retry.disabled = true;
+      const next = await stopPopup(code, { currentRoute, linkRoutes });
+      root.replaceChildren(...next.children);
+      root.querySelector<HTMLElement>("a, button")?.focus();
+    });
     return root;
   }
 

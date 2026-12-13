@@ -76,6 +76,8 @@ function lightUp(map: MapLibreMap): () => void {
 export function NetworkMap({ points, canOpenRoutes }: { points: [number, number, number, string][]; canOpenRoutes: boolean }) {
   const mapRef = useRef<MapLibreMap | null>(null);
   const endSweep = useRef<(() => void) | null>(null);
+  const loadingLines = useRef<MapLibreMap | null>(null);
+  const linesButton = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<Mode>("heat");
   const [minRoutes, setMinRoutes] = useState(1);
   const currentView = useRef<{ mode: Mode; minRoutes: number }>({ mode: "heat", minRoutes: 1 });
@@ -83,18 +85,66 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
   const visible = useMemo(() => points.filter((p) => p[2] >= minRoutes).length, [points, minRoutes]);
 
   const applyView = useCallback((map: MapLibreMap, nextMode: Mode, nextMin: number) => {
+    // Until the shapes arrive (or if they fail) the stops stay, instead of an empty map.
+    const shown = nextMode === "lines" && !map.getLayer("lines") ? "stops" : nextMode;
     const filter = [">=", ["get", "routes"], nextMin] as never;
     map.setFilter("stops-heat", filter);
     map.setFilter("stops-dots", filter);
-    map.setLayoutProperty("stops-heat", "visibility", nextMode === "heat" ? "visible" : "none");
-    map.setLayoutProperty("stops-dots", "visibility", nextMode === "lines" ? "none" : "visible");
-    if (map.getLayer("lines")) map.setLayoutProperty("lines", "visibility", nextMode === "lines" ? "visible" : "none");
-    map.setPaintProperty("stops-dots", "circle-opacity", nextMode === "heat"
+    map.setLayoutProperty("stops-heat", "visibility", shown === "heat" ? "visible" : "none");
+    map.setLayoutProperty("stops-dots", "visibility", shown === "lines" ? "none" : "visible");
+    if (map.getLayer("lines")) map.setLayoutProperty("lines", "visibility", shown === "lines" ? "visible" : "none");
+    map.setPaintProperty("stops-dots", "circle-opacity", shown === "heat"
       ? ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.9]
       : 0.85);
-    map.setPaintProperty("stops-dots", "circle-stroke-opacity", nextMode === "heat"
+    map.setPaintProperty("stops-dots", "circle-stroke-opacity", shown === "heat"
       ? ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 1]
       : 1);
+  }, []);
+
+  const [linesState, setLinesState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+
+  /** The shapes (~1 MB) are only downloaded the first time "Trazados" is chosen. */
+  const ensureLines = useCallback(async (map: MapLibreMap) => {
+    if (map.getSource("lines") || loadingLines.current === map) return;
+    loadingLines.current = map;
+    setLinesState("loading");
+    try {
+      const response = await fetch("/api/network/lines", { cache: "no-store" });
+      if (!response.ok) throw new Error(String(response.status));
+      const lines = (await response.json()) as { code: string; color: string | null; path: [number, number][] }[];
+      // Leaving the page removes the map: a late response belongs to nobody.
+      if (mapRef.current !== map) return;
+      map.addSource("lines", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: lines.map((line) => ({
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: line.path },
+            properties: { code: line.code, color: line.color ?? "#8f8f8f" },
+          })),
+        },
+      });
+      map.addLayer(
+        {
+          id: "lines",
+          type: "line",
+          source: "lines",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": ["get", "color"],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 14, 2.4],
+            "line-opacity": 0.5,
+          },
+        },
+        "stops-heat",
+      );
+      setLinesState("ready");
+    } catch {
+      if (mapRef.current === map) setLinesState("error");
+    } finally {
+      if (loadingLines.current === map) loadingLines.current = null;
+    }
   }, []);
 
   const onReady = useCallback(
@@ -147,67 +197,42 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
           "circle-stroke-width": 1,
         },
       });
-      applyView(map, "heat", 1);
-      endSweep.current = prefersReducedMotion() ? null : lightUp(map);
+      // Coming back to the page builds a new map while the chosen view is kept.
+      const { mode, minRoutes } = currentView.current;
+      applyView(map, mode, minRoutes);
+      endSweep.current = mode !== "heat" || prefersReducedMotion() ? null : lightUp(map);
+      if (mode === "lines") {
+        void ensureLines(map).then(() => {
+          if (mapRef.current === map) applyView(map, currentView.current.mode, currentView.current.minRoutes);
+        });
+      }
 
       let popup: Popup | undefined;
+      let latestClick = 0;
       const onClick = async (event: { features?: { properties: Record<string, unknown> }[]; lngLat: { lng: number; lat: number } }) => {
         const code = event.features?.[0]?.properties.code;
         if (typeof code !== "string") return;
+        const click = ++latestClick;
         popup?.remove();
+        const content = await stopPopup(code, { linkRoutes: canOpenRoutes });
+        // A newer click supersedes this response.
+        if (click !== latestClick) return;
         popup = new maplibre.Popup({ closeButton: true, maxWidth: "300px", className: "board-popup" })
           .setLngLat(event.lngLat)
-          .setDOMContent(await stopPopup(code, { linkRoutes: canOpenRoutes }))
+          .setDOMContent(content)
           .addTo(map);
       };
       map.on("click", "stops-dots", onClick);
       map.on("mouseenter", "stops-dots", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "stops-dots", () => (map.getCanvas().style.cursor = ""));
-      return () => endSweep.current?.();
+      return () => {
+        endSweep.current?.();
+        latestClick++;
+        mapRef.current = null;
+      };
     },
-    [applyView, points, canOpenRoutes],
+    [applyView, ensureLines, points, canOpenRoutes],
   );
-
-  const [linesState, setLinesState] = useState<"idle" | "loading" | "ready" | "error">("idle");
-
-  /** The shapes (~1 MB) are only downloaded the first time "Trazados" is chosen. */
-  const ensureLines = async (map: MapLibreMap) => {
-    if (map.getSource("lines") || linesState === "loading") return;
-    setLinesState("loading");
-    try {
-      const response = await fetch("/api/network/lines", { cache: "no-store" });
-      if (!response.ok) throw new Error(String(response.status));
-      const lines = (await response.json()) as { code: string; color: string | null; path: [number, number][] }[];
-      map.addSource("lines", {
-        type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: lines.map((line) => ({
-            type: "Feature",
-            geometry: { type: "LineString", coordinates: line.path },
-            properties: { code: line.code, color: line.color ?? "#8f8f8f" },
-          })),
-        },
-      });
-      map.addLayer(
-        {
-          id: "lines",
-          type: "line",
-          source: "lines",
-          layout: { "line-join": "round", "line-cap": "round" },
-          paint: {
-            "line-color": ["get", "color"],
-            "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 14, 2.4],
-            "line-opacity": 0.5,
-          },
-        },
-        "stops-heat",
-      );
-      setLinesState("ready");
-    } catch {
-      setLinesState("error");
-    }
-  };
 
   const change = async (nextMode: Mode, nextMin: number) => {
     currentView.current = { mode: nextMode, minRoutes: nextMin };
@@ -217,7 +242,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
     if (!map?.getLayer("stops-heat")) return;
     endSweep.current?.();
     if (nextMode === "lines") await ensureLines(map);
-    applyView(map, currentView.current.mode, currentView.current.minRoutes);
+    if (mapRef.current === map) applyView(map, currentView.current.mode, currentView.current.minRoutes);
   };
 
   return (
@@ -228,6 +253,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
           {MODES.map(({ id, label }) => (
             <button
               key={id}
+              ref={id === "lines" ? linesButton : undefined}
               type="button"
               aria-pressed={mode === id}
               onClick={() => change(id, minRoutes)}
@@ -271,6 +297,18 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
                 : "Trazados de todos los recorridos, en el color de su empresa"
             : `${formatNumber(visible)} paraderos visibles`}
         </p>
+        {mode === "lines" && linesState === "error" ? (
+          <button
+            type="button"
+            onClick={() => {
+              linesButton.current?.focus(); // this button goes away while loading
+              void change("lines", minRoutes);
+            }}
+            className="pointer-events-auto mt-1.5 min-h-8 rounded-md border border-board-line px-2.5 font-medium text-board-foreground hover:bg-board-line motion-safe:transition-colors"
+          >
+            Reintentar
+          </button>
+        ) : null}
       </div>
     </div>
   );

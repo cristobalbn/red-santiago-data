@@ -1,19 +1,5 @@
-import type { Locator } from "@playwright/test";
-
 import { expect, test } from "./fixtures";
-
-// Tiles and labels fade in after the map reports it has loaded: capture only once two frames in a row match.
-async function settledScreenshot(canvas: Locator) {
-  let previous = await canvas.screenshot();
-  await expect.poll(async () => {
-    await canvas.page().waitForTimeout(250);
-    const current = await canvas.screenshot();
-    const same = current.equals(previous);
-    previous = current;
-    return same;
-  }).toBe(true);
-  return previous;
-}
+import { changedPixels, settledScreenshot } from "./map-helpers";
 
 test("keeps the last map view when a delayed route request finishes", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -43,25 +29,7 @@ test("keeps the last map view when a delayed route request finishes", async ({ p
   const after = await settledScreenshot(canvas);
   // Compare rendered pixels with tolerance for GPU antialiasing. Measured: up to ~130 changed
   // pixels of noise, and over 500 when the late route shapes override the selected view.
-  const changed = await page.evaluate(async ([beforePng, afterPng]) => {
-    const pixels = async (encoded: string) => {
-      const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, image.width, image.height).data;
-    };
-    const first = await pixels(beforePng);
-    const second = await pixels(afterPng);
-    let count = 0;
-    for (let index = 0; index < first.length; index += 4) {
-      if (Math.abs(first[index] - second[index]) > 10 || Math.abs(first[index + 1] - second[index + 1]) > 10 || Math.abs(first[index + 2] - second[index + 2]) > 10) count++;
-    }
-    return count;
-  }, [original.toString("base64"), after.toString("base64")]);
+  const changed = await changedPixels(page, original, after);
   expect(changed).toBeLessThan(250);
 });
 
