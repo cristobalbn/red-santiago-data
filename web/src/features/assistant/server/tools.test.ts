@@ -82,7 +82,10 @@ describe("filtros por comuna y operador", () => {
     const result = await operators.run(input, []);
     expect(listOperatorsForAnalysis).toHaveBeenCalledWith({ comuna: "Maipú", operator: null });
     expect(result).toMatchObject({ filtro: { comuna: "Maipú", operador: null }, operadores: [{ km: 90 }] });
-    expect(operators.source(input, result).href).toBe("/network/operators?comuna=Maip%C3%BA");
+    expect(operators.source(input, result)).toEqual({
+      label: "Empresas (recorridos que pasan por Maipú, con sus km completos)",
+      href: "/network/operators?comuna=Maip%C3%BA",
+    });
   });
 
   it.each(["resumen_red", "cifras_por_operador"])("never answers with the whole network for an unknown name: %s", async (name) => {
