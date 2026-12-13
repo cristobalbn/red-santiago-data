@@ -81,7 +81,9 @@ export async function answerQuestion(
     // A result that does not fit is left out whole: the model never gets cut JSON.
     if (JSON.stringify([...data, entry]).length > LIMITS.toolResultChars) continue;
     data.push(entry);
-    result.sources.push(tool.source(input.data, output));
+    const source = tool.source(input.data, output);
+    // The same query twice must not list its page twice.
+    if (!result.sources.some(({ href }) => href === source.href)) result.sources.push(source);
   }
   if (!data.length) return result;
 
