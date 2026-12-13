@@ -53,6 +53,7 @@ output "database" {
 output "web" {
   value = {
     ecr_repository = module.web.ecr_repository_url
+    assets_bucket  = module.web.assets_bucket
     app_url        = module.web.app_url
   }
 }
