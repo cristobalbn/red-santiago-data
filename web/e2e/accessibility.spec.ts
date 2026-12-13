@@ -56,6 +56,16 @@ test("/admin/security meets automated accessibility checks once identity is veri
   await page.goto("/admin/security", { waitUntil: "networkidle" });
   await expect(page.getByRole("button", { name: "Generar clave" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Generar clave" }).press("Enter");
+  const code = page.getByLabel(/Escribe el código de 6 dígitos/);
+  await code.fill("123456");
+  // With the keyboard on the button, which is disabled while the request runs.
+  await page.getByRole("button", { name: "Activar segundo factor" }).press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("El código no coincide");
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAccessibleDescription(/El código no coincide/);
+  expect(await violations(page)).toEqual([]);
 });
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {

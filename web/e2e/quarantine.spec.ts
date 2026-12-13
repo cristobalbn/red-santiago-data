@@ -40,3 +40,21 @@ test("la cola y el detalle de un caso cumplen las comprobaciones automáticas de
   await expect(page.getByText("Cargando mapa…")).toBeHidden();
   expect(await violations(page)).toEqual([]);
 });
+
+test("un rechazo del servidor devuelve el foco al motivo y lo describe", async ({ page }) => {
+  await page.goto("/quarantine?caso=route-101");
+  const reason = page.getByLabel("Motivo de la decisión");
+  // Passes the browser's own length check and fails the server's, which trims.
+  await reason.fill("       ");
+  // With the keyboard on the button, which is disabled while the request runs.
+  await page.getByRole("button", { name: "Rechazar" }).press("Enter");
+  const error = page.getByRole("main").getByRole("alert");
+  await expect(error).toContainText("indica un motivo");
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveValue("       ");
+  await expect(reason).toHaveAccessibleDescription(/indica un motivo/);
+
+  // A second identical error moves the focus back again.
+  await page.getByRole("button", { name: "Rechazar" }).press("Enter");
+  await expect(reason).toBeFocused();
+});
