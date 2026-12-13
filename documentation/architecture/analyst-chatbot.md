@@ -227,6 +227,10 @@ Revisión de solo lectura contra el código, hecha por un modelo de otro proveed
 
 **Veredicto de la revisión:** requiere estos cambios antes de decidir. Las herramientas predefinidas con permiso comprobado en el servidor siguen siendo el punto de partida correcto; el SQL libre debe esperar a la fase 3.
 
+## 13. SQL libre descartado (2026-12-13)
+
+No se hará la fase 3. Para preguntas nuevas se amplían las consultas fijas, cada una con el permiso de su página; quien tiene `explorer:query` ya puede escribir SQL en el Explorador. Las cifras de la red y por operador aceptan los filtros de comuna y operador de las páginas de análisis.
+
 ## Fuentes (consultadas el 2026-12-11)
 
 - Lista de precios de Bedrock (us-east-2): `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-east-2/index.json` y `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-east-2/index.json`.
