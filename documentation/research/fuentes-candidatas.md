@@ -15,7 +15,7 @@ El usuario aprobó incorporar el GTFS como segunda fuente, con la condición de 
 
 | Fuente revisada | Resultado |
 |---|---|
-| [DTPM: GTFS vigente](https://www.dtpm.cl/index.php/gtfs-vigente) y [GTFS históricos](https://www.dtpm.cl/index.php/programas-de-operaciones/gtfs-historicos) | Descarga abierta, sin texto de licencia, condiciones de uso ni atribución. |
+| [DTPM: GTFS vigente](https://www.dtpm.cl/index.php/gtfs-vigente) y [GTFS históricos](https://www.dtpm.cl/index.php/programas-de-operaciones/gtfs-historicos) | Descarga abierta. La página describe el consumo interoperable de GTFS en aplicaciones, sin especificar licencia ni condiciones de redistribución, derivados o uso comercial. |
 | [DTPM: descripción del GTFS (PDF, 2026-02-10)](https://www.dtpm.cl/descargas/gtfs/Descripcion%20GTFS%20estatico%20DTPM_20260210.pdf) | Describe los 12 archivos y dice que alimenta apps como Google Maps y la App Red. No concede permisos. |
 | datos.gob.cl (búsquedas por `gtfs`, `DTPM` y `transantiago` en su API) | Sin resultados. |
 | [Mobility Database `mdb-3357`](https://mobilitydatabase.org/feeds/mdb-3357) | Su campo de licencia solo enlaza a la página «GTFS vigente». |
@@ -29,7 +29,9 @@ El usuario aprobó incorporar el GTFS como segunda fuente, con la condición de 
 
 ## La fuente actual: red.cl
 
-Las APIs de red.cl que usa la ingesta tampoco tienen una licencia ni condiciones de uso confirmadas por este proyecto. Se consultan con un ritmo bajo e identificado; para un uso distinto del portafolio hay que pedir permiso.
+Las [condiciones generales de red.cl](https://www.red.cl/condiciones-de-uso-y-privacidad/) prohíben el uso comercial o lucrativo de los contenidos y restringen su alteración para fines distintos a los del sitio sin autorización previa de la DTPM. También exigen citar la fuente de la información publicada.
+
+No se ha confirmado cómo se aplican esas condiciones a los endpoints que consulta la ingesta, la extracción automatizada, el almacenamiento y la publicación de datos derivados, ni al uso en un portafolio. La ingesta limita su ritmo y se identifica; esas medidas no sustituyen una confirmación de uso. Consultar a la DTPM antes de ampliar los usos.
 
 ## Próximo paso sugerido
 
