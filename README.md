@@ -46,6 +46,7 @@ flowchart LR
   bronze --> glue --> silver --> dbt --> gold --> publisher --> serving
   subgraph web["Web (solo durante una sesión)"]
     user(["Navegador"]) --> cf["CloudFront"] --> app["Next.js en Lambda"]
+        cf --> assets[("S3: archivos estáticos")]
   end
   serving --> app
   app --> rds[("RDS PostgreSQL<br/>usuarios y auditoría")]

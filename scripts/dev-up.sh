@@ -39,30 +39,35 @@ if [ -n "$(git -C "$ROOT" status --porcelain -- web)" ]; then
   dirty=$( (git -C "$ROOT" diff HEAD -- web; git -C "$ROOT" ls-files --others --exclude-standard -- web | xargs -r -I{} cat "$ROOT/{}") | sha1sum | cut -c1-8)
   tag="$tag-dirty-$dirty"
 fi
+# Log in even when the image is already pushed: publishing its assets pulls it.
+# Amazon ECR credential helper (official AWS tool, in ~/.local/bin): fetches a
+# token on demand instead of storing it. The Windows credential store rejects
+# ECR tokens ("The stub received bad data"), so `docker login` is not used.
+# ~/.local/bin goes first: Docker Desktop bundles an older copy of the helper
+# that does not support `aws login` credentials.
+tmp_config="$(mktemp -d)"; trap 'rm -rf "$tmp_config"' EXIT
+DOCKER_CONFIG="$(cygpath -w "$tmp_config" 2>/dev/null || echo "$tmp_config")"; export DOCKER_CONFIG
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  aws ecr get-login-password | docker login --username AWS --password-stdin "${repo%%/*}"
+else
+  PATH="$HOME/.local/bin:$PATH"
+  [ -x "$HOME/.local/bin/docker-credential-ecr-login.exe" ] || [ -x "$HOME/.local/bin/docker-credential-ecr-login" ] \
+    || { echo "Install amazon-ecr-credential-helper >= 0.13 in ~/.local/bin"; exit 1; }
+  printf '{"credHelpers":{"%s":"ecr-login"}}' "${repo%%/*}" > "$tmp_config/config.json"
+fi
 if aws ecr describe-images --repository-name "${repo##*/}" --image-ids imageTag="$tag" >/dev/null 2>&1; then
   echo "    $tag already in ECR"
 else
-  # Amazon ECR credential helper (official AWS tool, in ~/.local/bin): fetches a
-  # token on demand instead of storing it. The Windows credential store rejects
-  # ECR tokens ("The stub received bad data"), so `docker login` is not used.
-  # ~/.local/bin goes first: Docker Desktop bundles an older copy of the helper
-  # that does not support `aws login` credentials.
-  tmp_config="$(mktemp -d)"; trap 'rm -rf "$tmp_config"' EXIT
-  DOCKER_CONFIG="$(cygpath -w "$tmp_config" 2>/dev/null || echo "$tmp_config")"; export DOCKER_CONFIG
-  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
-    aws ecr get-login-password | docker login --username AWS --password-stdin "${repo%%/*}"
-  else
-    PATH="$HOME/.local/bin:$PATH"
-    [ -x "$HOME/.local/bin/docker-credential-ecr-login.exe" ] || [ -x "$HOME/.local/bin/docker-credential-ecr-login" ] \
-      || { echo "Install amazon-ecr-credential-helper >= 0.13 in ~/.local/bin"; exit 1; }
-    printf '{"credHelpers":{"%s":"ecr-login"}}' "${repo%%/*}" > "$tmp_config/config.json"
-  fi
   # Lambda needs a single-platform Docker v2 manifest: no provenance/SBOM index.
   docker build --platform linux/amd64 --provenance=false --sbom=false -t "$repo:$tag" "$ROOT/web"
   echo "    pushing $repo:$tag"
   docker push "$repo:$tag" >/dev/null
   echo "    pushed $tag"
 fi
+
+echo "==> Build assets"
+bucket=$(terraform -chdir="$TF_DIR" output -json web | python -c "import json,sys;sys.stdout.write(json.load(sys.stdin)['assets_bucket'])")
+bash "$ROOT/scripts/publish-assets.sh" "$repo:$tag" "$bucket"
 
 echo "==> Web layer (NAT instance, Lambda, CloudFront)"
 printf 'web_enabled   = true\nweb_image_tag = "%s"\n' "$tag" > "$SESSION_VARS"
@@ -73,8 +78,6 @@ else
 fi
 
 url=$(terraform -chdir="$TF_DIR" output -json web | python -c "import json,sys;sys.stdout.write(json.load(sys.stdin)['app_url'] or '')")
-# A cold deploy makes the first page wait for its JS (see the script); warm it up.
-bash "$ROOT/scripts/warm-web.sh" "$url" "$repo:$tag" || echo "    (warm-up failed; the first page load may be slow)"
 echo
 echo "Ready: $url"
 echo "When you finish: make dev-down"

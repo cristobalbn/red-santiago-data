@@ -1,6 +1,7 @@
 # Web application: Next.js container on Lambda behind CloudFront.
 #
-# Persistent (cheap, always present): ECR repository, IAM role, security group.
+# Persistent (cheap, always present): ECR repository, IAM role, security group,
+# build assets bucket and its CloudFront origin access control.
 # Session-scoped (var.enabled): NAT instance, Lambda + Function URL, CloudFront.
 # `make dev-up` / `make dev-down` toggle var.enabled, so nothing billed per
 # hour exists outside work sessions.
@@ -123,6 +124,8 @@ locals {
   databases  = [var.silver_database, var.gold_database]
 
   function_name = "${var.name_prefix}-web"
+  # Built from the name, so a session plan does not have to refresh the bucket.
+  assets_bucket = "${var.name_prefix}-web-assets-${local.account_id}"
 }
 
 # ================================================================ persistent
@@ -146,6 +149,78 @@ resource "aws_ecr_lifecycle_policy" "web" {
       action       = { type = "expire" }
     }]
   })
+}
+
+# --- Build assets ------------------------------------------------------------
+# CloudFront reads /_next/static/* from here instead of asking the web Lambda:
+# a cold page asks for more files at once than the account runs Lambdas
+# (decision 038). Each session start uploads the files of the deployed image.
+
+resource "aws_s3_bucket" "assets" {
+  bucket        = local.assets_bucket
+  force_destroy = true # only copies of what is in the web image
+}
+
+resource "aws_s3_bucket_public_access_block" "assets" {
+  bucket                  = aws_s3_bucket.assets.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "assets" {
+  bucket = aws_s3_bucket.assets.id
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "assets" {
+  bucket = aws_s3_bucket.assets.id
+  rule {
+    id     = "expire-old-builds"
+    status = "Enabled"
+    filter {}
+    expiration {
+      days = 30
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "assets" {
+  bucket = aws_s3_bucket.assets.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # ListBucket makes a missing file a 404 instead of a 403.
+        Sid       = "ReadFromCloudFront"
+        Effect    = "Allow"
+        Principal = { Service = "cloudfront.amazonaws.com" }
+        Action    = ["s3:GetObject", "s3:ListBucket"]
+        Resource  = [aws_s3_bucket.assets.arn, "${aws_s3_bucket.assets.arn}/_next/static/*"]
+        # Distributions are recreated on every session, so their id is unknown here.
+        Condition = { ArnLike = { "AWS:SourceArn" = "arn:aws:cloudfront::${local.account_id}:distribution/*" } }
+      },
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.assets.arn, "${aws_s3_bucket.assets.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+    ]
+  })
+  depends_on = [aws_s3_bucket_public_access_block.assets]
+}
+
+resource "aws_cloudfront_origin_access_control" "assets" {
+  name                              = "${var.name_prefix}-web-assets"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
 }
 
 resource "aws_security_group" "lambda" {
@@ -420,6 +495,7 @@ locals {
   caching_disabled              = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
   caching_optimized             = "658327ea-f89d-4fab-a63d-7e88639e58f6"
   all_viewer_except_host_header = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
+  security_headers              = "67f7725c-6f97-4210-82d7-5512b31e9d03" # managed SecurityHeadersPolicy
   function_url_domain           = local.enabled ? trimsuffix(trimprefix(aws_lambda_function_url.web[0].function_url, "https://"), "/") : ""
 }
 
@@ -445,6 +521,12 @@ resource "aws_cloudfront_distribution" "web" {
     }
   }
 
+  origin {
+    origin_id                = "assets"
+    domain_name              = "${local.assets_bucket}.s3.${local.region}.amazonaws.com"
+    origin_access_control_id = aws_cloudfront_origin_access_control.assets.id
+  }
+
   default_cache_behavior {
     target_origin_id         = "lambda"
     viewer_protocol_policy   = "redirect-to-https"
@@ -460,14 +542,14 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   ordered_cache_behavior {
-    path_pattern             = "/_next/static/*"
-    target_origin_id         = "lambda"
-    viewer_protocol_policy   = "redirect-to-https"
-    allowed_methods          = ["GET", "HEAD"]
-    cached_methods           = ["GET", "HEAD"]
-    cache_policy_id          = local.caching_optimized
-    origin_request_policy_id = local.all_viewer_except_host_header
-    compress                 = true
+    path_pattern               = "/_next/static/*"
+    target_origin_id           = "assets"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    cache_policy_id            = local.caching_optimized
+    response_headers_policy_id = local.security_headers
+    compress                   = true
   }
 
   restrictions {
@@ -492,6 +574,10 @@ resource "aws_ssm_parameter" "app_url" {
 
 output "ecr_repository_url" {
   value = aws_ecr_repository.web.repository_url
+}
+
+output "assets_bucket" {
+  value = local.assets_bucket
 }
 
 output "function_name" {

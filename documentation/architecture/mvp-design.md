@@ -66,7 +66,7 @@ Las reglas de calidad se aplican en dos momentos: antes de publicar (esquema y v
 
 ## 5. Aplicación web
 
-Next.js (App Router) en una Lambda con imagen de contenedor, detrás de CloudFront. La Function URL solo atiende peticiones con la cabecera secreta que añade CloudFront.
+Next.js (App Router) en una Lambda con imagen de contenedor, detrás de CloudFront. La Function URL solo atiende peticiones con la cabecera secreta que añade CloudFront. Los archivos de `/_next/static` los sirve CloudFront desde S3 (038).
 
 ```text
 web/src/
@@ -89,7 +89,7 @@ web/src/
 Todo con Terraform (`infrastructure/terraform`), con las etiquetas `Project`, `Environment` y `ManagedBy`.
 
 - **Capa persistente:** S3, Glue, Lambdas de datos, colas, Step Functions, ECR, Cognito, VPC, RDS, alarmas y presupuesto.
-- **Capa de sesión** (`make dev-up` / `make dev-down`): instancia NAT, Lambda web, Function URL y CloudFront.
+- **Capa de sesión** (`make dev-up` / `make dev-down`): instancia NAT, Lambda web, Function URL y CloudFront. Al iniciarla se publican en S3 los archivos estáticos de la imagen desplegada.
 
 **Red:** VPC propia. RDS en subredes privadas, sin acceso público. La Lambda web sale a internet por una instancia NAT `t4g.micro` que solo existe durante la sesión, y llega a S3 por un endpoint gateway sin costo. No hay NAT Gateway, balanceador ni endpoints de interfaz (decisión 033).
 

@@ -5,7 +5,8 @@ import type { NextConfig } from "next";
 // In AWS the variables come from the Lambda environment instead.
 if (process.env.NODE_ENV !== "production") config({ path: "../.env", quiet: true });
 
-// The Content-Security-Policy is set in src/proxy.ts. CloudFront adds none of these.
+// The Content-Security-Policy is set in src/proxy.ts. In AWS, CloudFront serves
+// /_next/static/* from S3 and adds its own headers there (decision 038).
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "X-Content-Type-Options", value: "nosniff" },

@@ -326,3 +326,31 @@ resource "aws_iam_role_policy" "deploy" {
   role   = aws_iam_role.deploy.id
   policy = data.aws_iam_policy_document.deploy.json
 }
+
+# Inline policies of a role share 10,240 characters and `web-session` is nearly
+# full, so later permissions go in managed policies.
+resource "aws_iam_policy" "web_assets" {
+  name = "rsd-dev-github-web-assets"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "UploadBuildAssets"
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
+        Resource = "arn:aws:s3:::rsd-dev-web-assets-${local.account_id}/_next/static/*"
+      },
+      {
+        Sid      = "ReadOriginAccessControl"
+        Effect   = "Allow"
+        Action   = "cloudfront:GetOriginAccessControl"
+        Resource = "${local.cloudfront}:origin-access-control/*"
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "web_assets" {
+  role       = aws_iam_role.deploy.name
+  policy_arn = aws_iam_policy.web_assets.arn
+}
