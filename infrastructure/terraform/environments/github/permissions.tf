@@ -213,14 +213,32 @@ data "aws_iam_policy_document" "deploy" {
         Resource = "${local.cloudfront}:function/rsd-dev-forwarded-host"
       },
       {
-        Sid    = "UseDevNetworkForNat"
-        Effect = "Allow"
-        Action = "ec2:RunInstances"
-        Resource = [
-          "${local.ec2}:subnet/${data.aws_subnet.public.id}",
-          "arn:aws:ec2:${local.region}::image/*",
-          "${local.ec2}:volume/*",
-        ]
+        Sid      = "UseDevNetworkForNat"
+        Effect   = "Allow"
+        Action   = "ec2:RunInstances"
+        Resource = "${local.ec2}:subnet/${data.aws_subnet.public.id}"
+      },
+      {
+        Sid       = "LaunchOnlyAmazonImages"
+        Effect    = "Allow"
+        Action    = "ec2:RunInstances"
+        Resource  = "arn:aws:ec2:${local.region}::image/*"
+        Condition = { StringEquals = { "ec2:Owner" = "amazon" } }
+      },
+      {
+        # IfExists: a key EC2 does not send for the AMI's own root disk cannot block the NAT.
+        Sid      = "LaunchOnlySmallGp3Volumes"
+        Effect   = "Allow"
+        Action   = "ec2:RunInstances"
+        Resource = "${local.ec2}:volume/*"
+        Condition = {
+          StringEqualsIfExists = { "ec2:VolumeType" = "gp3" }
+          NumericLessThanEqualsIfExists = {
+            "ec2:VolumeSize"       = "30"
+            "ec2:VolumeIops"       = "3000"
+            "ec2:VolumeThroughput" = "125"
+          }
+        }
       },
       {
         Sid       = "UseNatSecurityGroupForLaunch"
