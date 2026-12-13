@@ -79,7 +79,9 @@ const scopeOf = ({ comuna, operator }: NetworkFilters) =>
 
 const filteredSource = (label: string, href: string, result: unknown) => {
   const { filtro } = result as { filtro?: { comuna: string | null; operador: string | null } };
-  return { label, href: withNetworkFilters(href, filtro ? { comuna: filtro.comuna, operator: filtro.operador } : NO_FILTERS) };
+  // Added here, not left to the model: the kilometres are not those inside the comuna.
+  const note = filtro?.comuna ? ` (recorridos que pasan por ${filtro.comuna}, con sus km completos)` : "";
+  return { label: `${label}${note}`, href: withNetworkFilters(href, filtro ? { comuna: filtro.comuna, operator: filtro.operador } : NO_FILTERS) };
 };
 
 export const TOOLS: AssistantTool[] = [
