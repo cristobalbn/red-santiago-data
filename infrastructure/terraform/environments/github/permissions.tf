@@ -129,6 +129,12 @@ data "aws_iam_policy_document" "deploy" {
         Resource = ["${local.web_parameters}/BOOTSTRAP_ADMIN_EMAIL", "arn:aws:ssm:${local.region}::parameter/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"]
       },
       {
+        Sid      = "ReadDbtImageTag"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter", "ssm:ListTagsForResource"]
+        Resource = "arn:aws:ssm:${local.region}:${local.account_id}:parameter/rsd/dev/dbt/image_tag"
+      },
+      {
         Sid      = "ManageWebUrlParameter"
         Effect   = "Allow"
         Action   = ["ssm:AddTagsToResource", "ssm:RemoveTagsFromResource", "ssm:ListTagsForResource", "ssm:PutParameter", "ssm:GetParameter", "ssm:DeleteParameter"]
