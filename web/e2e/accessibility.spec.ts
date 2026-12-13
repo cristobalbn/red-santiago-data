@@ -30,7 +30,6 @@ const pages = [
   ["/catalog/rsd_dev_gold/dim_route", "dim_route"],
   ["/quality", "Calidad"],
   ["/explorer", "Explorador"],
-  ["/assistant", "Asistente"],
   ["/admin", "Administración"],
   ["/admin/security", "Segundo factor"],
   ["/no-existe", "Página no encontrada"],
@@ -48,6 +47,14 @@ for (const [path, heading] of pages) {
     expect(await violations(page)).toEqual([]);
   });
 }
+
+test("the open assistant meets automated accessibility checks", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/quality", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Abrir asistente" }).click();
+  await expect(page.getByRole("dialog", { name: "Asistente" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
 
 // The enrollment cookie the callback sets after the second sign-in, so no Cognito call is needed.
 test("/admin/security meets automated accessibility checks once identity is verified", async ({ context, page }) => {

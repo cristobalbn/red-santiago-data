@@ -16,7 +16,8 @@ const modeButton = (page: Page, name: string) =>
   page.getByRole("group", { name: "Vista del mapa" }).getByRole("button", { name });
 
 // The legend and toolbar sit over the canvas and change with the view: leave them out of the comparisons.
-const mapOnly = { style: ':has(> [aria-label="Mapa de paraderos de la red"]) ~ div { visibility: hidden !important; }' };
+// The assistant bubble floats over whatever part of the map is under the corner.
+const mapOnly = { style: ':has(> [aria-label="Mapa de paraderos de la red"]) ~ div, #assistant-panel ~ button { visibility: hidden !important; }' };
 const drawing = (canvas: Locator) => settledScreenshot(canvas, mapOnly);
 
 /** Opens the network map showing the stops, without the opening animation. */

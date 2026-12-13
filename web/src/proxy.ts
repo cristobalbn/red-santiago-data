@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { ACTION_PAGES, findRoute, isGranted, LOAD_ACTION_PAGE, type Route } from "@/config/access";
+import { ACTION_PAGES, findRoute, isGranted, LOAD_ACTION_PAGE, POST_HANDLERS, type Route } from "@/config/access";
 import { pageHasAction } from "@/server/auth/action-manifest";
 import { userFromToken } from "@/server/auth/current-user";
 import { sessionCookieOptions } from "@/server/auth/session-cookie";
@@ -76,7 +76,8 @@ function decide(request: NextRequest, route: Route | null, pathname: string, per
   if (!route || isMalformed(pathname) || !isGranted(route, permissions, searchParams)) return notFound(request);
 
   if (!isRead(request.method)) {
-    // The only writes are Server Actions, each posted by its own page.
+    if (request.method === "POST" && POST_HANDLERS.has(route.pattern)) return NextResponse.next();
+    // Every other write is a Server Action, posted by its own page.
     const action = request.headers.get("next-action");
     if (route.pattern === LOAD_ACTION_PAGE.page && !permissions.includes(LOAD_ACTION_PAGE.permission)) {
       return notFound(request);

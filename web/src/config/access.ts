@@ -16,7 +16,6 @@ export const PAGE_ACCESS: Record<string, Access> = {
   "/": "session",
   "/admin": [PERMISSIONS.manageUsers],
   "/admin/security": [PERMISSIONS.manageUsers],
-  "/assistant": [PERMISSIONS.assistant],
   "/catalog": [VIEW_PERMISSIONS.catalog],
   "/catalog/[database]/[table]": [VIEW_PERMISSIONS.catalog],
   "/explorer": [PERMISSIONS.query],
@@ -52,6 +51,7 @@ const EXPORT_PATH = "/api/network/export";
 export const DEFAULT_EXPORT_DATASET = "routes";
 
 export const HANDLER_ACCESS: Record<string, Access> = {
+  "/api/assistant": [PERMISSIONS.assistant],
   "/api/auth/callback": "public",
   "/api/auth/login": "public",
   "/api/auth/logout": "public",
@@ -60,6 +60,9 @@ export const HANDLER_ACCESS: Record<string, Access> = {
   "/api/network/lines": [VIEW_PERMISSIONS.network],
   "/api/network/stops/[code]": stopViews,
 };
+
+/** The only route handlers that take a POST; each one checks the origin itself. */
+export const POST_HANDLERS: ReadonlySet<string> = new Set(["/api/assistant"]);
 
 /** Server Actions, by file under `src`: the only page that may receive them and what they require. */
 export const SERVER_ACTIONS: Record<string, { page: string; permission: Permission; names: readonly string[] }> = {
@@ -83,7 +86,6 @@ export const SERVER_ACTIONS: Record<string, { page: string; permission: Permissi
     permission: PERMISSIONS.manageUsers,
     names: ["confirmTotpAction", "generateTotpKeyAction", "startMfaSignInAction"],
   },
-  "features/assistant/actions.ts": { page: "/assistant", permission: PERMISSIONS.assistant, names: ["askAssistantAction"] },
   "features/explorer/actions.ts": { page: "/explorer", permission: PERMISSIONS.query, names: ["runQueryAction"] },
   "features/quarantine/actions.ts": { page: "/quarantine", permission: PERMISSIONS.reviewQuarantine, names: ["decideQuarantineAction"] },
   "features/pipelines/load-actions.ts": { page: "/pipelines", permission: PERMISSIONS.runLoads, names: ["launchLoadAction"] },

@@ -1,23 +1,17 @@
-"use server";
+import "server-only";
 
 import { z } from "zod";
 
 import { tryAudit } from "@/server/audit";
-import { PERMISSIONS } from "@/server/auth/permissions";
-import { ForbiddenError, requirePermission } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { auditLogs } from "@/server/db/schema";
 import { env } from "@/server/env";
 import { converse } from "@/server/integrations/bedrock";
 
-import { costMicroUsd, LIMITS } from "./limits";
-import { answerQuestion } from "./server/agent";
-import { reserve, settle } from "./server/usage";
-
-export type AssistantState =
-  | { status: "idle" }
-  | { status: "error"; question: string; message: string }
-  | { status: "ok"; question: string; answer: string; sources: { label: string; href: string }[] };
+import { costMicroUsd, LIMITS } from "../limits";
+import type { AssistantState } from "../state";
+import { answerQuestion } from "./agent";
+import { reserve, settle } from "./usage";
 
 const form = z.object({ question: z.string().trim().min(3).max(LIMITS.questionChars), requestId: z.uuid() });
 
@@ -27,18 +21,10 @@ const LIMIT_MESSAGES = {
   budget: "El asistente está en pausa porque alcanzó su presupuesto.",
 };
 
-export async function askAssistantAction(_prev: AssistantState, formData: FormData): Promise<AssistantState> {
-  const sent = formData instanceof FormData ? Object.fromEntries(formData) : {};
-  const question = String(sent.question ?? "");
+export async function askAssistant(user: { id: string; permissions: string[] }, sent: unknown): Promise<AssistantState> {
+  const question = String((sent as { question?: unknown } | null)?.question ?? "");
   const fail = (message: string): AssistantState => ({ status: "error", question, message });
 
-  let user;
-  try {
-    user = await requirePermission(PERMISSIONS.assistant);
-  } catch (error) {
-    if (error instanceof ForbiddenError) return fail("No tienes permiso para usar el asistente.");
-    throw error;
-  }
   if (env().CHAT_ENABLED !== "true") return fail("El asistente está apagado.");
   const parsed = form.safeParse(sent);
   if (!parsed.success) return fail(`Escribe una pregunta de hasta ${LIMITS.questionChars} caracteres.`);

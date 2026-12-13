@@ -13,7 +13,7 @@ describe("navigation", () => {
   it("starts with transport analysis and retains the ingestion dashboard and tools", () => {
     expect(navigation.map(({ label, items }) => [label, items.map(({ href }) => href)])).toEqual([
       ["Transporte", [HOME_HREF, "/routes"]],
-      ["Datos", ["/catalog", "/explorer", "/assistant"]],
+      ["Datos", ["/catalog", "/explorer"]],
       ["Operación", ["/overview", "/pipelines", "/quarantine", "/sources", "/monitoring", "/quality"]],
       ["Administración", ["/admin"]],
     ]);
@@ -22,7 +22,7 @@ describe("navigation", () => {
   it("keeps the prior access for default roles without adding action permissions", () => {
     const reads = [HOME_HREF, "/routes", "/catalog", "/overview", "/pipelines", "/sources", "/monitoring", "/quality"];
     expect(visibleNavHrefs(DEFAULT_ROLES[0].permissions)).toEqual(navItems.map(({ href }) => href));
-    expect(visibleNavHrefs(DEFAULT_ROLES[1].permissions)).toEqual([...reads.slice(0, 3), "/explorer", "/assistant", ...reads.slice(3)]);
+    expect(visibleNavHrefs(DEFAULT_ROLES[1].permissions)).toEqual([...reads.slice(0, 3), "/explorer", ...reads.slice(3)]);
     expect(visibleNavHrefs(DEFAULT_ROLES[2].permissions)).toEqual(reads);
     expect(visibleNavHrefs([VIEW_PERMISSIONS.catalog])).toEqual(["/catalog"]);
     expect(visibleNavHrefs([])).toEqual([]);

@@ -25,7 +25,7 @@ const URLS: Record<string, [string, Required]> = {
   "/": ["/", "session"],
   "/admin": ["/admin", ["admin:users"]],
   "/admin/security": ["/admin/security", ["admin:users"]],
-  "/assistant": ["/assistant", ["assistant:use"]],
+  "/api/assistant": ["/api/assistant", ["assistant:use"]],
   "/catalog": ["/catalog", ["catalog:view"]],
   "/catalog/rsd_dev_gold/dim_route": ["/catalog/[database]/[table]", ["catalog:view"]],
   "/explorer": ["/explorer", ["explorer:query"]],
@@ -104,6 +104,14 @@ describe.each(Object.entries(PROFILES))("%s", (_name, permissions) => {
     }
     expect(actual).toEqual(expected);
   });
+});
+
+it("lets a POST reach the one handler that takes it, only with its permission", async () => {
+  userFromToken.mockResolvedValue({ permissions: PROFILES.admin });
+  expect(await ask("/api/assistant", "POST")).toBe("allowed");
+  expect((await ask("/api/assistant", "DELETE"))).toBe("unexpected 404");
+  userFromToken.mockResolvedValue({ permissions: PROFILES.viewer });
+  expect(await ask("/api/assistant", "POST")).toBe("unexpected 404");
 });
 
 it("sends anyone without a valid session to sign in, whether or not the URL exists", async () => {
