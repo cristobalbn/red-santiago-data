@@ -122,3 +122,37 @@ Sin sesiones web: ~3,20. Sin sesiones ni ingesta: ~2,40. SQS, Scheduler, Cognito
 - NAT + IPv4 olvidados todo un mes: ~10,40 extra. Un snapshot final conservado: hasta 1,90/mes (0,095/GB-mes [RDS]).
 
 Fuentes (AWS Price List; `<S>` en `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<S>/current/us-east-2/index.csv`): [RDS] `AmazonRDS`, [EC2] `AmazonEC2`, [VPC] `AmazonVPC`, [Glue] `AWSGlue`, [Athena] `AmazonAthena`, [S3] `AmazonS3`, [ECR] `AmazonECR`, [Lambda] `AWSLambda`, [CloudWatch] `AmazonCloudWatch`, [SFN] `AmazonStates`.
+
+## 7. Recuperación
+
+Para un daño parcial, sin destruir el resto. Revisado contra Terraform el 2026-12-13; **las restauraciones no se han ensayado**. No dar por recuperable lo que no tenga una copia comprobada.
+
+| Qué | Copia que existe | Si se pierde |
+|---|---|---|
+| Estado de Terraform | Versiones del bucket `rsd-tfstate-<account-id>` (las 10 más recientes y las de menos de 30 días) | Restaurar una versión |
+| Base de la app (usuarios, roles, auditoría, revisión) | Copias automáticas de RDS durante **1 día**; snapshot `rsd-dev-db-final` solo al destruir con Terraform | Pasado ese día, no se recupera |
+| Bronze | Ninguna (el lake no tiene versionado) | Solo vuelve la red vigente con un barrido nuevo; el historial se pierde |
+| Silver, Gold y `serving/` | Se derivan de Bronze | `make pipeline-run FORCE=1` |
+| `ops/` (ejecuciones y calidad) | Ninguna | El historial no se recupera; las ejecuciones nuevas crean registros |
+| Imágenes dbt y web | ECR guarda las 3 últimas; la fuente está en git | `make dbt-image` y `make dev-up` desde el commit deseado |
+| Parámetros de SSM | Los genera Terraform | `make tf-apply`; un secreto de sesión nuevo cierra las sesiones |
+| Cuentas de Cognito | Ninguna; contraseñas y TOTP no se exportan | Invitar de nuevo y reasignar roles |
+
+**Antes de un cambio arriesgado** (ambas copias quedan fuera de git):
+```bash
+aws s3 sync s3://rsd-dev-datalake-<account-id> data/backup/
+aws rds create-db-snapshot --db-instance-identifier rsd-dev-db --db-snapshot-identifier rsd-dev-db-manual-<fecha>   # se cobra hasta borrarlo
+```
+
+**Estado de Terraform:** sin ningún `apply` en curso, listar las versiones y copiar la elegida sobre la actual. Después, `make tf-plan` y revisar antes de aplicar.
+```bash
+aws s3api list-object-versions --bucket rsd-tfstate-<account-id>
+aws s3api copy-object --bucket rsd-tfstate-<account-id> --key <clave> --copy-source "rsd-tfstate-<account-id>/<clave>?versionId=<versión>"
+```
+
+**Base de datos:** RDS restaura siempre en una instancia nueva.
+1. Con la web apagada, restaurar con otro nombre (`aws rds restore-db-instance-to-point-in-time` o `restore-db-instance-from-db-snapshot`), indicando el mismo grupo de subredes, grupo de seguridad y grupo de parámetros.
+2. Cuando esté disponible, renombrar la dañada (`modify-db-instance --new-db-instance-identifier`) y dar a la restaurada el nombre `rsd-dev-db`.
+3. Terraform sigue apuntando a la instancia anterior: `terraform state rm module.database.aws_db_instance.this` y `terraform import module.database.aws_db_instance.this rsd-dev-db`.
+4. `make tf-plan`: debe ajustar la contraseña y la protección contra borrado sin reemplazar la instancia. Si propone reemplazarla, detenerse.
+5. Comprobada la app, borrar la instancia dañada (cobra mientras exista).
