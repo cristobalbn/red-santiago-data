@@ -22,7 +22,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined),
     set: (name: string, value: string) => jar.set(name, value),
-    delete: (name: string) => jar.delete(name),
+    delete: (cookie: string | { name: string }) => jar.delete(typeof cookie === "string" ? cookie : cookie.name),
   }),
 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));

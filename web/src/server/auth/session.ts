@@ -7,19 +7,14 @@ import { cache } from "react";
 import { env } from "@/server/env";
 
 import { userFromToken } from "./current-user";
+import { sessionCookieOptions } from "./session-cookie";
 import { hasPermission, type Permission } from "./permissions";
-import { decryptToken, encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS, type SessionData } from "./session-token";
+import { decryptToken, encryptToken, SESSION_COOKIE, SESSION_IDLE_SECONDS, type SessionData } from "./session-token";
 import { type CurrentUser, revokeSessions } from "./users";
 
 export async function createSession(data: SessionData): Promise<void> {
-  const token = await encryptToken(data, env().AUTH_SESSION_SECRET, SESSION_TTL_SECONDS);
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: env().APP_URL.startsWith("https://"),
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-  });
+  const token = await encryptToken(data, env().AUTH_SESSION_SECRET, SESSION_IDLE_SECONDS);
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_IDLE_SECONDS));
 }
 
 async function readSession(): Promise<SessionData | null> {
@@ -43,7 +38,8 @@ export async function sessionUserId(): Promise<string | null> {
 export async function destroySession(): Promise<void> {
   const session = await readSession();
   if (session) await revokeSessions(session.userId, session.sv);
-  (await cookies()).delete(SESSION_COOKIE);
+  // A `__Host-` cookie is only cleared by a response that is also Secure.
+  (await cookies()).delete({ name: SESSION_COOKIE, ...sessionCookieOptions(0) });
 }
 
 /** The signed-in user, if the session still holds (once per request). */

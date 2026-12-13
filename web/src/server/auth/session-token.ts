@@ -5,10 +5,16 @@
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { z } from "zod";
 
-export const SESSION_COOKIE = "rsd_session";
+/** Over HTTPS the `__Host-` prefix makes the browser refuse a cookie set for another host or path. */
+export const SESSION_COOKIE = process.env.APP_URL?.startsWith("https://") ? "__Host-rsd_session" : "rsd_session";
 /** Short-lived cookie holding PKCE verifier, state and return path during login. */
 export const OAUTH_COOKIE = "rsd_oauth";
+/** A sign-in never lasts longer than this, however much it is used (decision 036). */
 export const SESSION_TTL_SECONDS = 8 * 60 * 60;
+/** Without requests for this long, the session ends. */
+export const SESSION_IDLE_SECONDS = 30 * 60;
+/** The cookie is re-issued at most this often, so idle time is between 25 and 30 minutes. */
+const SESSION_REFRESH_SECONDS = 5 * 60;
 
 /**
  * What each cookie holds. All are encrypted with the same key, so the purpose
@@ -22,6 +28,8 @@ const SCHEMAS = {
     name: z.string().nullable(),
     /** `users.session_version` at sign-in. */
     sv: z.int(),
+    /** When the password was typed, kept across re-issues. Absent in a first cookie: its `iat`. */
+    loginAt: z.int().optional(),
   }),
   oauth: z.object({
     verifier: z.string(),
@@ -57,6 +65,29 @@ export async function encryptToken(
     .setIssuedAt()
     .setExpirationTime(`${ttlSeconds}s`)
     .encrypt(await keyFrom(secret));
+}
+
+/**
+ * A session cookie with a new idle window, or null when it is still fresh or has
+ * reached its absolute limit. Callers check revocation and permissions themselves.
+ */
+export async function refreshSessionToken(
+  token: string,
+  secret: string,
+): Promise<{ token: string; maxAge: number } | null> {
+  try {
+    const { payload } = await jwtDecrypt(token, await keyFrom(secret), { typ: typeOf("session") });
+    const session = SCHEMAS.session.safeParse(payload);
+    if (!session.success || payload.iat === undefined) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (now - payload.iat < SESSION_REFRESH_SECONDS) return null;
+    const loginAt = session.data.loginAt ?? payload.iat;
+    const maxAge = Math.min(SESSION_IDLE_SECONDS, loginAt + SESSION_TTL_SECONDS - now);
+    if (maxAge <= 0) return null;
+    return { token: await encryptToken({ ...session.data, loginAt }, secret, maxAge), maxAge };
+  } catch {
+    return null;
+  }
 }
 
 /** The payload, or null when the token is missing, tampered with, expired or not of this purpose. */
