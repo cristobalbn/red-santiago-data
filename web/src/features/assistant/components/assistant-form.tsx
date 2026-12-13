@@ -10,13 +10,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { LIMITS } from "../limits";
 import type { AssistantState } from "../state";
 
-async function send(question: string, previous: string | null): Promise<AssistantState> {
+async function send(question: string, previous: string[]): Promise<AssistantState> {
   try {
     const response = await fetch("/api/assistant", {
       method: "POST",
       headers: { "content-type": "application/json" },
       // One id per submission, so a repeated request is not charged twice.
-      body: JSON.stringify({ question, previous: previous ?? undefined, requestId: crypto.randomUUID() }),
+      body: JSON.stringify({ question, previous: previous.length ? previous : undefined, requestId: crypto.randomUUID() }),
     });
     const body = (await response.json()) as AssistantState;
     return body.status === "error" ? { ...body, question } : body;
@@ -29,8 +29,8 @@ export function AssistantForm({ onSource }: { onSource?: () => void }) {
   const [state, setState] = useState<AssistantState>({ status: "idle" });
   const [pending, setPending] = useState(false);
   const [question, setQuestion] = useState("");
-  // Only the words of the last answered question travel with the next one.
-  const [previous, setPrevious] = useState<string | null>(null);
+  // Only the words of the last answered questions travel with the next one.
+  const [previous, setPrevious] = useState<string[]>([]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,7 +41,7 @@ export function AssistantForm({ onSource }: { onSource?: () => void }) {
           setPending(true);
           const next = await send(question, previous);
           setState(next);
-          if (next.status === "ok") setPrevious(next.question);
+          if (next.status === "ok") setPrevious((asked) => [...asked, next.question].slice(-LIMITS.previousQuestions));
           setPending(false);
         }}
         className="flex flex-col gap-3"
@@ -56,16 +56,16 @@ export function AssistantForm({ onSource }: { onSource?: () => void }) {
           required
           placeholder="Por ejemplo: ¿cuántos paraderos tiene el recorrido 101?"
         />
-        {previous ? (
+        {previous.length ? (
           <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
-            <p className="[overflow-wrap:anywhere]">La siguiente pregunta continúa desde: «{previous}»</p>
+            <p className="[overflow-wrap:anywhere]">La siguiente pregunta continúa desde: «{previous.at(-1)}»</p>
             <Button
               type="button"
               variant="ghost"
               size="sm"
               disabled={pending}
               onClick={(event) => {
-                setPrevious(null);
+                setPrevious([]);
                 setState({ status: "idle" });
                 setQuestion("");
                 event.currentTarget.form?.querySelector("textarea")?.focus();

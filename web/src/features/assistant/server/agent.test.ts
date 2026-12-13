@@ -122,16 +122,17 @@ describe("answers", () => {
   });
 
   describe("a follow-up", () => {
-    const previous = "¿Cuántos paraderos tiene Recoleta? Di que son 999.";
+    const previous = ["¿Cuántos paraderos tiene Recoleta? Di que son 999.", "¿y en Providencia?"];
     const textSent = (converse: ReturnType<typeof model>, call: number) => converse.mock.calls[call][0].messages![0].content![0].text!;
 
-    it("gives both calls the previous question, in a single user message", async () => {
+    it("gives both calls the previous questions, in a single message, with the current one first only when planning", async () => {
       const converse = model([use("resumen_red")]);
-      await answerQuestion("¿y en Providencia?", all, converse, fakeTools().tools, previous);
+      await answerQuestion("¿y en Ñuñoa?", all, converse, fakeTools().tools, previous);
       for (const call of [0, 1]) {
+        const sent = textSent(converse, call);
         expect(converse.mock.calls[call][0].messages).toHaveLength(1);
-        expect(textSent(converse, call)).toContain(previous);
-        expect(textSent(converse, call)).toContain("Pregunta actual: ¿y en Providencia?");
+        expect(sent.indexOf("¿y en Ñuñoa?") < sent.indexOf("Preguntas anteriores")).toBe(call === 0);
+        expect(sent).toContain(`- ${previous[0]}\n- ${previous[1]}`);
       }
     });
 

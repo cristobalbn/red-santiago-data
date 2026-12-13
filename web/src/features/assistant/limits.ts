@@ -1,6 +1,7 @@
 /** Spending and size limits of the assistant (decision 037). Money in millionths of USD. */
 export const LIMITS = {
   questionChars: 500,
+  previousQuestions: 3,
   toolsPerQuestion: 3,
   toolResultChars: 6000,
   maxOutputTokens: 500,

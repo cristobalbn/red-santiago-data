@@ -31,7 +31,9 @@ test("continues from the last question until you start over", async ({ page }) =
     await input.fill(question);
     const request = page.waitForRequest("**/api/assistant");
     await panel.getByRole("button", { name: "Preguntar" }).click();
-    return (await request).postDataJSON() as Record<string, string>;
+    const body = (await request).postDataJSON() as Record<string, unknown>;
+    await expect(panel.getByRole("button", { name: "Preguntar" })).toBeEnabled();
+    return body;
   };
 
   expect(Object.keys(await ask("¿Cómo está la calidad?")).sort()).toEqual(["question", "requestId"]);
@@ -39,8 +41,11 @@ test("continues from the last question until you start over", async ({ page }) =
 
   const followUp = await ask("¿y ahora?");
   expect(Object.keys(followUp).sort()).toEqual(["previous", "question", "requestId"]);
-  expect(followUp.previous).toBe("¿Cómo está la calidad?");
+  expect(followUp.previous).toEqual(["¿Cómo está la calidad?"]);
   await expect(panel.getByRole("article")).toContainText("Sigo desde la pregunta anterior.");
+  expect((await ask("¿y antes?")).previous).toEqual(["¿Cómo está la calidad?", "¿y ahora?"]);
+  await ask("¿y después?");
+  expect((await ask("¿y hoy?")).previous).toEqual(["¿y ahora?", "¿y antes?", "¿y después?"]);
 
   await panel.getByRole("button", { name: "Empezar de nuevo" }).click();
   await expect(panel.getByRole("article")).toHaveCount(0);

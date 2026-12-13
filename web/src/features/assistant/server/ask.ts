@@ -15,7 +15,7 @@ import { reserve, settle } from "./usage";
 
 const text = z.string().trim().min(3).max(LIMITS.questionChars);
 /** Anything else the client sends, such as earlier answers, is dropped. */
-const form = z.object({ question: text, previous: text.optional(), requestId: z.uuid() });
+const form = z.object({ question: text, previous: z.array(text).max(LIMITS.previousQuestions).optional(), requestId: z.uuid() });
 
 const LIMIT_MESSAGES = {
   duplicate: "Esa pregunta ya se envió.",
@@ -35,7 +35,7 @@ export async function askAssistant(user: { id: string; permissions: string[] }, 
 
   try {
     // The attempt is recorded before anything is spent; if it cannot be, nothing is.
-    await db().insert(auditLogs).values({ ...record, action: "chat.ask", metadata: { question: parsed.data.question, followUp: Boolean(previous) } });
+    await db().insert(auditLogs).values({ ...record, action: "chat.ask", metadata: { question: parsed.data.question, followUp: Boolean(previous?.length) } });
     const reservation = await reserve(user.id, requestId);
     if (reservation !== "ok") {
       await tryAudit({ ...record, action: "chat.answer", metadata: { outcome: reservation } });
