@@ -128,16 +128,16 @@ sts = [
 
 [[package]]
 name = "botocore"
-version = "1.44.12"
+version = "1.44.23"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/c1/8a229eab793d4ad48bdc5a04d6a2e6edd861c45c22e90d45c0337fcbf83a/botocore-1.44.12.tar.gz", hash = "sha256:5806bb66bf167fa3172f4ddf78b088db9b22653702537b19969d02d2c3301ee5", size = 17227950, upload-time = "2026-11-25T20:18:12.626Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/a0/ae8430c1282830e1e8dc23f34f56b15325389fec8ee0e975b44513c1b576/botocore-1.44.23.tar.gz", hash = "sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b", size = 17889125, upload-time = "2026-12-10T20:18:18.268Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/eb/34/62d784f432cd59f23b5ee2022d371f12a1907c101998d771975f484c8d7f/botocore-1.44.12-py3-none-any.whl", hash = "sha256:d5df4cf868f2c4050999a0e6bc94e0a039017e719f4e27b2a8e87053856787b9", size = 16930223, upload-time = "2026-11-25T20:18:09.433Z" },
+    { url = "https://files.pythonhosted.org/packages/60/8a/c4f06447ec238413a350937f96ad88bd00f2b820a70a0e5a98f7a6f9f7b5/botocore-1.44.23-py3-none-any.whl", hash = "sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8", size = 17595107, upload-time = "2026-12-10T20:18:14.812Z" },
 ]
 
 [package.optional-dependencies]
@@ -251,7 +251,7 @@ wheels = [
 
 [[package]]
 name = "dbt-athena"
-version = "1.11.2"
+version = "1.11.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3" },
@@ -264,9 +264,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/3a/e261b742b6c8ece426065ee10a3a87cb51ad2fe61c8ccb800333732b63ba/dbt_athena-1.11.2.tar.gz", hash = "sha256:bfce1c786a6bd1bb88dc9d29e7bc05c1f96dbe5ade84481a644b4bf4d1ac7af0", size = 163107, upload-time = "2026-11-17T12:43:48.021Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/63/e72f92ba1924cb83451fce9ca79abcc0b0000d43f9856353a8a09d4e0418/dbt_athena-1.11.3.tar.gz", hash = "sha256:2df52e7347b81536c6476a07052eb15ef44c246b6d6a7f502d767722539c7a6f", size = 163287, upload-time = "2026-12-03T03:47:35.549Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/65/dc/d79e5dd71df11ac08aaf688d99bd999723a15b868ad231061967d53067ce/dbt_athena-1.11.2-py3-none-any.whl", hash = "sha256:ded704f11aad39f80256e883e39eaed501475e74f24f569763a38f7cb04976a9", size = 105339, upload-time = "2026-11-17T12:43:46.377Z" },
+    { url = "https://files.pythonhosted.org/packages/df/8e/45089e66b5a14dc7a77f10006f0e0e83e5f747557d18263c8521efb6f6cc/dbt_athena-1.11.3-py3-none-any.whl", hash = "sha256:21e71d3b5ac8ac331424e247a70a5cad3184fc2e7b886d62410076b7bfa0e3e7", size = 105341, upload-time = "2026-12-03T03:47:34.11Z" },
 ]
 
 [[package]]
@@ -296,7 +296,7 @@ wheels = [
 
 [[package]]
 name = "dbt-core"
-version = "1.12.7"
+version = "1.12.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agate" },
@@ -325,9 +325,9 @@ dependencies = [
     { name = "sqlparse" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/67/89/516225f6dda3dfe7e44173a7c903b3f42d59dee8f9e5ebf40c456d6e73c2/dbt_core-1.12.7.tar.gz", hash = "sha256:1467f0195b91deac5215942920fddf39b4efa9cb9e7b4be51d899d7362fb4a4d", size = 1043978, upload-time = "2026-11-12T09:53:42.753Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/9b/36152e8c3c8eabf85fd2fdd7f0e27a87443885c468da903c7eeb6904f4ac/dbt_core-1.12.8.tar.gz", hash = "sha256:4c1aa762881f44b758a55c38eb74a6080ce9e354a59f13d6358f2793bfebc108", size = 1044481, upload-time = "2026-12-02T09:31:40.143Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/5f/2ceb60ea344a8ac40e99a97fbaeac673c9c2add926a02541969bd415595a/dbt_core-1.12.7-py3-none-any.whl", hash = "sha256:9e83a113858310b09bc3af336f1cf1afe2f49c115d86a46f89473ab0e81b9c01", size = 1141444, upload-time = "2026-11-12T09:53:41.082Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/6c/208e0452b5ff1517a4af782b00b3aab34b5734ce701c2b6382aa341d80b5/dbt_core-1.12.8-py3-none-any.whl", hash = "sha256:5cd58670a722bd69a013fd11424f980c7627d97394e4255d88aa953e980061f9", size = 1142079, upload-time = "2026-12-02T09:31:38.596Z" },
 ]
 
 [[package]]
@@ -947,9 +947,9 @@ lambda = [
 [package.metadata]
 requires-dist = [
     { name = "awslambdaric", marker = "sys_platform == 'linux' and extra == 'lambda'", specifier = "==4.2.3" },
-    { name = "botocore", extras = ["crt"], specifier = ">=1.44.12" },
-    { name = "dbt-athena", specifier = ">=1.11.2" },
-    { name = "dbt-core", specifier = ">=1.12.7" },
+    { name = "botocore", extras = ["crt"], specifier = ">=1.44.22" },
+    { name = "dbt-athena", specifier = ">=1.11.3" },
+    { name = "dbt-core", specifier = ">=1.12.8" },
 ]
 provides-extras = ["lambda"]
 
