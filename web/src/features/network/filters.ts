@@ -30,6 +30,21 @@ export function parseNetworkFilters(input: SearchParamsInput): NetworkFilters {
   };
 }
 
+/** The longest search the CSV export accepts. */
+export const MAX_SEARCH_LENGTH = 120;
+
+export function parseStopSearch(input: SearchParamsInput): string {
+  return readParam(input, "q")?.slice(0, MAX_SEARCH_LENGTH) ?? "";
+}
+
+/** Ignores case and accents: "maipu" is "Maipú". */
+export const foldText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function matchesStopSearch(stop: { code: string; name: string | null }, search: string): boolean {
+  const term = foldText(search.trim());
+  return !term || foldText(`${stop.name ?? ""} ${stop.code}`).includes(term);
+}
+
 export function hasActiveFilters(filters: NetworkFilters): boolean {
   return Boolean(filters.operator || filters.comuna);
 }
@@ -79,6 +94,23 @@ export function filterStopsByNetwork<T extends { comuna: string | null; routes: 
     }
   }
   return out;
+}
+
+/**
+ * Figures cover current routes only: drops the retired ones, also from the routes of
+ * each stop and from the schedules. The route finder and the detail pages keep them.
+ */
+export function withoutRetiredRoutes<
+  R extends { code: string; listed?: boolean },
+  S extends { routes: string[] },
+  W extends { routeCode: string },
+>(network: { routes: R[]; stops: S[] | null; schedules: W[] | null }) {
+  const retired = new Set(network.routes.filter((route) => route.listed === false).map((route) => route.code));
+  return {
+    routes: network.routes.filter((route) => !retired.has(route.code)),
+    stops: network.stops?.map((stop) => ({ ...stop, routes: stop.routes.filter((code) => !retired.has(code)) })) ?? null,
+    schedules: network.schedules?.filter((schedule) => !retired.has(schedule.routeCode)) ?? null,
+  };
 }
 
 export function buildExportUrl(

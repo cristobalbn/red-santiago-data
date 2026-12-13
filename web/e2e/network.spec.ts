@@ -114,14 +114,14 @@ test("shows published departures for the selected day", async ({ page }) => {
 test("searches routes without accents and opens the selected route", async ({ page }) => {
   await page.goto("/routes");
   const search = page.getByRole("searchbox", { name: "Buscar recorrido" });
-  await expect(page.getByText("5 de 5 recorridos")).toBeVisible();
+  await expect(page.getByText("6 de 6 recorridos")).toBeVisible();
   await search.fill("maipu");
-  await expect(page.getByText("4 de 5 recorridos")).toBeVisible();
+  await expect(page.getByText("5 de 6 recorridos")).toBeVisible();
   await search.fill("recoleta");
-  await expect(page.getByText("1 de 5 recorridos")).toBeVisible();
+  await expect(page.getByText("1 de 6 recorridos")).toBeVisible();
   await page.getByRole("button", { name: "Limpiar filtros" }).click();
   await page.getByRole("combobox", { name: "Comuna", exact: true }).selectOption("Recoleta");
-  await expect(page.getByText("1 de 5 recorridos")).toBeVisible();
+  await expect(page.getByText("1 de 6 recorridos")).toBeVisible();
   await page.getByRole("button", { name: "Más largos" }).click();
   await page.locator('a[href="/routes/101"]').click();
   await expect(page).toHaveURL("/routes/101");
@@ -151,7 +151,7 @@ test("keeps the network views within the mobile viewport", async ({ page }) => {
   for (const [path, content] of [
     ["/network", "Intensidad de servicio"],
     ["/network/compare", "Tabla comparativa y definiciones"],
-    ["/routes", "5 de 5 recorridos"],
+    ["/routes", "6 de 6 recorridos"],
     ["/routes/101", "Paraderos"],
   ]) {
     await page.goto(path);
@@ -195,4 +195,50 @@ test("persists URL filters across tabs, compares comunas honestly and exposes in
   await page.getByRole("button", { name: "Limpiar filtros" }).click();
   await expect(page).toHaveURL("/network/stops");
   await expect(page.getByRole("navigation", { name: "Paginación" })).toContainText("1–12 de 14");
+});
+
+test("searches all stops on the server, keeping the filters and the CSV in step", async ({ page }) => {
+  await page.goto("/network/stops?comuna=Maip%C3%BA", { waitUntil: "networkidle" });
+  const search = page.getByRole("searchbox", { name: "Buscar paradero" });
+  const pagination = page.getByRole("navigation", { name: "Paginación" });
+  // Typed, to show that the text survives the navigation it triggers.
+  await search.pressSequentially("PLAZA de maipu", { delay: 40 });
+  await expect(page).toHaveURL(/comuna=Maip%C3%BA&q=PLAZA\+de\+maipu$/);
+  await expect(page.getByText(/1 coincide con «PLAZA de maipu»/)).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("PLAZA de maipu");
+  await expect(pagination).toContainText("1–1 de 1");
+
+  const href = await page.getByRole("link", { name: "Exportar paraderos CSV" }).getAttribute("href");
+  const csv = await (await page.request.get(href!)).text();
+  expect(csv.trim().split("\n")).toHaveLength(2);
+  expect(csv).toContain("Plaza de Maipú");
+
+  await search.fill("no existe");
+  await expect(page.getByText("Ningún paradero coincide con los filtros.")).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Secciones del análisis" }).getByRole("link", { name: "Paraderos" }).click();
+  await expect(page).toHaveURL(/\/network\/stops\?comuna=Maip%C3%BA$/);
+  await expect(search).toHaveValue("");
+  await expect(pagination).toContainText("1–1 de 1");
+});
+
+test("leaves retired routes out of the figures but still finds and opens them", async ({ page }) => {
+  await page.goto("/network/routes", { waitUntil: "networkidle" });
+  await expect(page.getByText(/Alcance: 5 recorridos en la publicación confirmada/)).toBeVisible();
+  await expect(page.locator('a[href="/routes/199"]')).toHaveCount(0);
+  const href = await page.getByRole("link", { name: "Exportar recorridos CSV" }).getAttribute("href");
+  expect(await (await page.request.get(href!)).text()).not.toContain("199");
+
+  await page.goto("/network/operators", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Redbus Urbano", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operador Antiguo" })).toHaveCount(0);
+
+  await page.goto("/routes", { waitUntil: "networkidle" });
+  await page.getByRole("searchbox", { name: "Buscar recorrido" }).fill("199");
+  const found = page.locator('a[href="/routes/199"]');
+  await expect(found).toContainText("Dado de baja");
+  await found.click();
+  await expect(page).toHaveURL("/routes/199");
+  await expect(page.getByRole("note").filter({ hasText: "red.cl ya no publica este recorrido" })).toBeVisible();
 });

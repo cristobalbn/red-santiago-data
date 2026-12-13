@@ -10,10 +10,14 @@ import {
 } from "@/features/network/compare";
 import {
   filterStopsByNetwork,
+  foldText,
   hasActiveFilters,
   matchesRouteFilters,
+  matchesStopSearch,
+  MAX_SEARCH_LENGTH,
   normalizeOperator,
   parseNetworkFilters,
+  withoutRetiredRoutes,
 } from "@/features/network/filters";
 import { readConfirmedNetworkSnapshot } from "@/features/network/server/queries";
 import { toCsv } from "@/lib/csv-export";
@@ -30,13 +34,12 @@ const NO_CACHE_HEADERS = {
 
 const querySchema = z.object({
   dataset: z.enum(["overview", "routes", "finder", "stops", "operators", "compare"]).default(DEFAULT_EXPORT_DATASET),
-  q: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
   mode: z.enum(["operators", "comunas"]).optional(),
   a: z.string().trim().max(120).optional(),
   b: z.string().trim().max(120).optional(),
 });
 
-const normalizeText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 type CsvCell = string | number | boolean | null | undefined;
@@ -70,21 +73,23 @@ export async function GET(request: Request) {
   const filters = parseNetworkFilters(url.searchParams);
   const filtering = hasActiveFilters(filters);
   const { dataset, q, mode, a, b } = parsed.data;
-  const searchTerm = q ? normalizeText(q) : "";
+  const searchTerm = q ? foldText(q) : "";
   const publishedIso = snapshot.publishedAt.toISOString();
+  const current = withoutRetiredRoutes(snapshot);
 
   let filename = `red-santiago-${dataset}.csv`;
   let header: string[];
   let rows: CsvCell[][];
 
   if (dataset === "overview" || dataset === "routes" || dataset === "finder") {
-    const filteredRoutes = snapshot.routes.filter((route) => {
+    // The finder is a search over everything published; the other two report figures.
+    const filteredRoutes = (dataset === "finder" ? snapshot.routes : current.routes).filter((route) => {
       if (filtering && !matchesRouteFilters(route, filters)) return false;
       if (!searchTerm) return true;
       return (
-        normalizeText(route.code).includes(searchTerm) ||
-        route.destinations.some((d) => normalizeText(d.destination ?? "").includes(searchTerm)) ||
-        route.comunas.some((c) => normalizeText(c).includes(searchTerm))
+        foldText(route.code).includes(searchTerm) ||
+        route.destinations.some((d) => foldText(d.destination ?? "").includes(searchTerm)) ||
+        route.comunas.some((c) => foldText(c).includes(searchTerm))
       );
     });
     filename = dataset === "overview" ? "red-santiago-resumen.csv" : "red-santiago-recorridos.csv";
@@ -101,18 +106,18 @@ export async function GET(request: Request) {
       publishedIso,
     ]);
   } else if (dataset === "stops") {
-    if (snapshot.stops === null) {
+    if (current.stops === null) {
       return Response.json({ error: "not_found" }, { status: 404, headers: NO_CACHE_HEADERS });
     }
     const allowedRouteCodes = filtering
-      ? new Set(snapshot.routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
+      ? new Set(current.routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
       : null;
     const scopedStops = filtering
-      ? filterStopsByNetwork(snapshot.stops, allowedRouteCodes, filters)
-      : snapshot.stops;
+      ? filterStopsByNetwork(current.stops, allowedRouteCodes, filters)
+      : current.stops;
     const filteredStops = scopedStops
       .filter((s) => s.routes.length > 0)
-      .filter((s) => !searchTerm || normalizeText(`${s.name ?? ""} ${s.code}`).includes(searchTerm))
+      .filter((s) => matchesStopSearch(s, q ?? ""))
       .sort((x, y) => y.routes.length - x.routes.length || x.code.localeCompare(y.code));
 
     filename = "red-santiago-paraderos.csv";
@@ -128,17 +133,16 @@ export async function GET(request: Request) {
     ]);
   } else if (dataset === "operators") {
     const filteredRoutes = filtering
-      ? snapshot.routes.filter((r) => matchesRouteFilters(r, filters))
-      : snapshot.routes;
+      ? current.routes.filter((r) => matchesRouteFilters(r, filters))
+      : current.routes;
     const names = [...new Set(filteredRoutes.map((r) => normalizeOperator(r.operator)))].sort((x, y) => x.localeCompare(y, "es"));
     const profiles = names.map((name) =>
-      buildOperatorProfile(name, filteredRoutes, snapshot.stops, snapshot.schedules),
+      buildOperatorProfile(name, filteredRoutes, current.stops, current.schedules),
     );
     filename = "red-santiago-operadores.csv";
     header = [
       "Operador",
       "Recorridos listados",
-      "Dados de baja",
       "Sentidos",
       "Trazado total (km)",
       "Largo promedio por sentido (km)",
@@ -149,7 +153,6 @@ export async function GET(request: Request) {
     rows = profiles.map((p) => [
       p.name,
       p.listedRoutes,
-      p.retiredRoutes,
       p.directions,
       round1(p.meters / 1000),
       p.avgDirectionMeters === null ? null : round1(p.avgDirectionMeters / 1000),
@@ -160,17 +163,17 @@ export async function GET(request: Request) {
   } else {
     const compareMode = mode ?? "comunas";
     const scopedRoutes = compareMode === "operators"
-      ? (filters.comuna ? snapshot.routes.filter((r) => r.comunas.includes(filters.comuna!)) : snapshot.routes)
-      : (filters.operator ? snapshot.routes.filter((r) => normalizeOperator(r.operator) === filters.operator) : snapshot.routes);
+      ? (filters.comuna ? current.routes.filter((r) => r.comunas.includes(filters.comuna!)) : current.routes)
+      : (filters.operator ? current.routes.filter((r) => normalizeOperator(r.operator) === filters.operator) : current.routes);
     const allowedRouteCodes = new Set(scopedRoutes.map((r) => r.code));
-    const scopedStops = snapshot.stops === null
+    const scopedStops = current.stops === null
       ? null
       : compareMode === "operators"
-        ? (filters.comuna ? snapshot.stops.filter((s) => s.comuna === filters.comuna) : snapshot.stops)
-        : (filters.operator ? filterStopsByNetwork(snapshot.stops, allowedRouteCodes, { operator: filters.operator, comuna: null }) : snapshot.stops);
-    const scopedSchedules = snapshot.schedules === null
+        ? (filters.comuna ? current.stops.filter((s) => s.comuna === filters.comuna) : current.stops)
+        : (filters.operator ? filterStopsByNetwork(current.stops, allowedRouteCodes, { operator: filters.operator, comuna: null }) : current.stops);
+    const scopedSchedules = current.schedules === null
       ? null
-      : snapshot.schedules.filter((s) => allowedRouteCodes.has(s.routeCode));
+      : current.schedules.filter((s) => allowedRouteCodes.has(s.routeCode));
 
     const candidates = compareMode === "operators"
       ? [...new Set(scopedRoutes.map((r) => normalizeOperator(r.operator)))].sort((x, y) => x.localeCompare(y, "es"))

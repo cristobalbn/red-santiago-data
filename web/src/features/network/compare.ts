@@ -9,7 +9,6 @@ export type OperatorComparisonProfile = {
   name: string;
   color: string | null;
   listedRoutes: number;
-  retiredRoutes: number;
   directions: number;
   meters: number;
   avgDirectionMeters: number | null;
@@ -23,7 +22,6 @@ export type OperatorComparisonProfile = {
 export type ComunaComparisonProfile = {
   name: string;
   listedRoutes: number;
-  retiredRoutes: number;
   stops: number | null;
   operators: number;
   avgRoutesPerStop: number | null;
@@ -129,7 +127,6 @@ export function buildOperatorProfile(
     name,
     color: ownRoutes.find((r) => r.color)?.color ?? null,
     listedRoutes: ownRoutes.filter((r) => r.listed !== false).length,
-    retiredRoutes: ownRoutes.filter((r) => r.listed === false).length,
     directions: directions.length,
     meters,
     avgDirectionMeters: directions.length ? meters / directions.length : null,
@@ -255,7 +252,6 @@ export function buildComunaProfile(
   return {
     name,
     listedRoutes: ownRoutes.filter((r) => r.listed !== false).length,
-    retiredRoutes: ownRoutes.filter((r) => r.listed === false).length,
     stops: ownStops === null ? null : ownStops.length,
     operators: operators.size,
     avgRoutesPerStop,

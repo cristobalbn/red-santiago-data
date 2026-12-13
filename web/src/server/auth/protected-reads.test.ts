@@ -173,6 +173,7 @@ describe("view-scoped read authorization", () => {
     expect(readNetworkLines).not.toHaveBeenCalled();
 
     readNetworkLines.mockResolvedValueOnce([{ code: "101" }]);
+    readNetworkRoutes.mockResolvedValueOnce([]);
     getCurrentUser.mockResolvedValueOnce({ permissions: [VIEW_PERMISSIONS.network] });
     const allowed = await getNetworkLines();
     expect(allowed.status).toBe(200);
