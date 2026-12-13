@@ -1,5 +1,54 @@
 import { expect, test } from "./fixtures";
 
+test("keeps the last map view when a delayed route request finishes", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let release!: () => void;
+  let requestStarted!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
+  const started = new Promise<void>((resolve) => { requestStarted = resolve; });
+  await page.route("**/api/network/lines", async (route) => {
+    requestStarted();
+    await waiting;
+    await route.continue();
+  });
+  await page.goto("/network");
+  await expect(page.getByText("Cargando mapa…")).toBeHidden();
+  const canvas = page.locator(".maplibregl-canvas");
+  const modes = page.getByRole("group", { name: "Vista del mapa" });
+  await modes.getByRole("button", { name: "Paraderos" }).click();
+  const original = await canvas.screenshot();
+  await modes.getByRole("button", { name: "Trazados" }).click();
+  await started;
+  await modes.getByRole("button", { name: "Paraderos" }).click();
+  const response = page.waitForResponse((item) => item.url().endsWith("/api/network/lines"));
+  release();
+  expect((await response).ok()).toBe(true);
+  await expect(modes.getByRole("button", { name: "Paraderos" })).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const after = await canvas.screenshot();
+  // Compare rendered pixels with tolerance for small GPU antialiasing differences.
+  const changed = await page.evaluate(async ([beforePng, afterPng]) => {
+    const pixels = async (encoded: string) => {
+      const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height).data;
+    };
+    const first = await pixels(beforePng);
+    const second = await pixels(afterPng);
+    let count = 0;
+    for (let index = 0; index < first.length; index += 4) {
+      if (Math.abs(first[index] - second[index]) > 10 || Math.abs(first[index + 1] - second[index + 1]) > 10 || Math.abs(first[index + 2] - second[index + 2]) > 10) count++;
+    }
+    return count;
+  }, [original.toString("base64"), after.toString("base64")]);
+  expect(changed).toBeLessThan(100);
+});
+
 test("shows observed monthly trends without filling missing months", async ({ page }) => {
   await page.goto("/network?comuna=Recoleta");
   const trends = page.getByRole("table", { name: "Cambios observados por mes" });

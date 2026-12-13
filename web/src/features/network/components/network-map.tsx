@@ -78,6 +78,7 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
   const endSweep = useRef<(() => void) | null>(null);
   const [mode, setMode] = useState<Mode>("heat");
   const [minRoutes, setMinRoutes] = useState(1);
+  const currentView = useRef<{ mode: Mode; minRoutes: number }>({ mode: "heat", minRoutes: 1 });
   const maxRoutes = useMemo(() => points.reduce((max, p) => Math.max(max, p[2]), 0), [points]);
   const visible = useMemo(() => points.filter((p) => p[2] >= minRoutes).length, [points, minRoutes]);
 
@@ -209,13 +210,14 @@ export function NetworkMap({ points, canOpenRoutes }: { points: [number, number,
   };
 
   const change = async (nextMode: Mode, nextMin: number) => {
+    currentView.current = { mode: nextMode, minRoutes: nextMin };
     setMode(nextMode);
     setMinRoutes(nextMin);
     const map = mapRef.current;
     if (!map?.getLayer("stops-heat")) return;
     endSweep.current?.();
     if (nextMode === "lines") await ensureLines(map);
-    applyView(map, nextMode, nextMin);
+    applyView(map, currentView.current.mode, currentView.current.minRoutes);
   };
 
   return (
