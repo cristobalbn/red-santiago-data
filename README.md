@@ -1,5 +1,7 @@
 # Red Santiago Data
 
+[![CI](https://github.com/cristobalbn/red-santiago-data/actions/workflows/ci.yml/badge.svg)](https://github.com/cristobalbn/red-santiago-data/actions/workflows/ci.yml)
+
 Plataforma de datos sobre la red de buses de Santiago, construida en AWS, con una aplicación web para explorarla y administrarla. Proyecto de portafolio y aprendizaje.
 
 > **Estado (2026-12-08):** funciona de punta a punta en AWS y está apagada: la web se levanta solo durante las sesiones de trabajo (no hay demo pública permanente) y la carga diaria está desactivada.

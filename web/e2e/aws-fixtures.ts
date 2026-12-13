@@ -39,6 +39,9 @@ const jsonResponses = new Map<string, unknown>([
   ["GetQueueAttributes", { Attributes: { ApproximateNumberOfMessages: "0" } }],
   ["StartQueryExecution", { QueryExecutionId: "fixture-query" }],
   ["GetQueryExecution", { QueryExecution: { Status: { State: "SUCCEEDED" }, Statistics: { DataScannedInBytes: 1024 } } }],
+  // TOTP enrollment: a key is issued and no code matches it.
+  ["AssociateSoftwareToken", { SecretCode: "JBSWY3DPEHPK3PXP" }],
+  ["VerifySoftwareToken", { Status: "ERROR" }],
   ["GetQueryResults", { ResultSet: {
     ResultSetMetadata: { ColumnInfo: [{ Name: "operador", Type: "varchar" }] },
     Rows: [{ Data: [{ VarCharValue: "operador" }] }, { Data: [{ VarCharValue: "Redbus Urbano" }] }],

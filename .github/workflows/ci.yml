@@ -127,3 +127,6 @@ jobs:
             terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
             terraform -chdir="$dir" validate
           done
+
+      - name: Test web session plan dependencies
+        run: python infrastructure/terraform/tests/test_session_plan.py
