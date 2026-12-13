@@ -12,6 +12,8 @@ import { type AssistantTool, TOOLS } from "./tools";
  * One question, two model calls: the first only chooses tools, the second only
  * writes, with no tools to call. So text coming from red.cl inside a result
  * cannot make the model read anything else (decision 037).
+ *
+ * A follow-up carries the previous question, never its answer or data.
  */
 export type Converse = (input: Omit<ConverseCommandInput, "modelId">) => Promise<ConverseCommandOutput>;
 
@@ -45,6 +47,7 @@ export async function answerQuestion(
   permissions: readonly string[],
   converse: Converse,
   tools: readonly AssistantTool[] = TOOLS,
+  previous?: string,
 ): Promise<AgentResult> {
   // The model only ever sees the tools this person may use.
   const permitted = tools.filter((tool) => tool.permissions.some((permission) => hasPermission(permissions, permission)));
@@ -58,9 +61,12 @@ export async function answerQuestion(
     return output.output?.message?.content;
   };
 
+  const asked = previous
+    ? `Pregunta anterior (solo para completar lo que falte en la actual; no la respondas): ${previous}\nPregunta actual: ${question}`
+    : `Pregunta: ${question}`;
   const plan = await call({
     system: [{ text: PLAN }],
-    messages: [{ role: "user", content: [{ text: question }] }],
+    messages: [{ role: "user", content: [{ text: previous ? asked : question }] }],
     toolConfig: {
       tools: permitted.map(({ name, description, jsonSchema }) => ({ toolSpec: { name, description, inputSchema: { json: jsonSchema } } })),
     } as ToolConfiguration,
@@ -90,9 +96,11 @@ export async function answerQuestion(
   const facts = JSON.stringify(data);
   const answer = textOf(await call({
     system: [{ text: WRITE }],
-    messages: [{ role: "user", content: [{ text: `Pregunta: ${question}\n<datos>${facts.replaceAll("<", "‹")}</datos>` }] }],
+    messages: [{ role: "user", content: [{ text: `${asked}\n<datos>${facts.replaceAll("<", "‹")}</datos>` }] }],
   }));
-  if (!answer || unsupportedFigures(answer, `${facts}\n${question}`).length) {
+  // Results and the current question only: the model could copy a figure of the previous one into a parameter.
+  const evidence = JSON.stringify(data.map((entry) => entry.resultado));
+  if (!answer || unsupportedFigures(answer, `${evidence}\n${question}`).length) {
     return { ...result, outcome: "bloqueado", answer: BLOCKED };
   }
   return { ...result, outcome: "ok", answer };

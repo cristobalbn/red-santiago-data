@@ -107,7 +107,9 @@ createServer(async (req, res) => {
     const request = JSON.parse(Buffer.concat(chunks).toString());
     const content = request.toolConfig
       ? [{ toolUse: { toolUseId: "fixture", name: "calidad_datos", input: {} } }]
-      : [{ text: "Hay reglas de calidad evaluadas. <img src=x>" }];
+      : [{ text: request.messages[0].content[0].text.includes("Pregunta anterior")
+        ? "Sigo desde la pregunta anterior."
+        : "Hay reglas de calidad evaluadas. <img src=x>" }];
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({
       output: { message: { role: "assistant", content } },
