@@ -4,6 +4,16 @@ updates:
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly, day: monday }
+    ignore:
+      # typescript-eslint (used by eslint-config-next) requires TypeScript < 6.1.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      # The React, import and a11y plugins of eslint-config-next do not support ESLint 10.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # Node majors move by hand, together with CI and the Dockerfile.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
     open-pull-requests-limit: 5
     groups:
       minor-and-patch:
@@ -24,3 +34,10 @@ updates:
   - package-ecosystem: docker
     directories: [/web, /processing/dbt]
     schedule: { interval: monthly }
+    ignore:
+      # Node majors move by hand. Python stays on 3.12: dbt-athena pins mmh3 < 4.2,
+      # which publishes no wheels for 3.13 or newer.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]

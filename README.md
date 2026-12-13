@@ -47,7 +47,7 @@ AWS (S3, Lambda, SQS, EventBridge, Step Functions, Glue, Athena, RDS, Cognito, C
 
 ## Desarrollo local
 
-Requisitos: Docker, GNU make, Node.js 22+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Terraform y AWS CLI v2.
+Requisitos: Docker, GNU make, Node.js 26+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Terraform y AWS CLI v2.
 
 ```bash
 make env          # crea .env desde .env.example (completar los valores)
