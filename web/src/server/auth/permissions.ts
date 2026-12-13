@@ -7,6 +7,7 @@ export const PERMISSIONS = {
   viewAudit: "admin:audit",
   reviewQuarantine: "quarantine:review",
   runLoads: "loads:run",
+  assistant: "assistant:use",
 } as const;
 
 export const VIEW_PERMISSIONS = {
@@ -39,7 +40,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: Pe
   {
     name: "analyst",
     description: "Consulta datos con el Explorador SQL.",
-    permissions: [PERMISSIONS.sync, PERMISSIONS.query, ...defaultViews],
+    permissions: [PERMISSIONS.sync, PERMISSIONS.query, PERMISSIONS.assistant, ...defaultViews],
   },
   {
     name: "viewer",

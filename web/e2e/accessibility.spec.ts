@@ -30,6 +30,7 @@ const pages = [
   ["/catalog/rsd_dev_gold/dim_route", "dim_route"],
   ["/quality", "Calidad"],
   ["/explorer", "Explorador"],
+  ["/assistant", "Asistente"],
   ["/admin", "Administración"],
   ["/admin/security", "Segundo factor"],
   ["/no-existe", "Página no encontrada"],

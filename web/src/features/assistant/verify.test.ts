@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+
+import { unsupportedFigures } from "./verify";
+
+const data = '{"paraderos":11354,"km":7.4,"evaluado":"2026-12-13","inicio":"06:00"}';
+
+describe("figures of an answer", () => {
+  it.each([
+    "Hay 11.354 paraderos.",
+    "Hay 11354 paraderos y mide 7,4 km.",
+    "Mide 7.4 km.",
+    "Se evaluó el 13 de diciembre de 2026 y parte a las 06:00.",
+    "No hay cifras que dar.",
+  ])("accepts figures present in the data: %s", (answer) => {
+    expect(unsupportedFigures(answer, data)).toEqual([]);
+  });
+
+  it.each([
+    ["Hay 11.355 paraderos.", "11.355"],
+    ["Son unos 11 mil paraderos.", "11"],
+    ["Mide 7 km.", "7"],
+    ["El 95% cumple.", "95"],
+  ])("rejects figures that are not: %s", (answer, figure) => {
+    expect(unsupportedFigures(answer, data)).toContain(figure);
+  });
+});

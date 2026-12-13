@@ -100,6 +100,22 @@ createServer(async (req, res) => {
     }
     return;
   }
+  // Bedrock Converse: the first call (with tools) picks one, the second writes the answer.
+  if (req.method === "POST" && pathname.startsWith("/model/") && pathname.endsWith("/converse")) {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const request = JSON.parse(Buffer.concat(chunks).toString());
+    const content = request.toolConfig
+      ? [{ toolUse: { toolUseId: "fixture", name: "calidad_datos", input: {} } }]
+      : [{ text: "Hay reglas de calidad evaluadas. <img src=x>" }];
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      output: { message: { role: "assistant", content } },
+      stopReason: request.toolConfig ? "tool_use" : "end_turn",
+      usage: { inputTokens: 100, outputTokens: 20, totalTokens: 120 },
+    }));
+    return;
+  }
   // Most clients name the operation in x-amz-target; Athena now names it with the method and path.
   const action = String(req.headers["x-amz-target"] ?? "").split(".").at(-1) || athenaAction(req.method, pathname);
   let response = jsonResponses.get(action);

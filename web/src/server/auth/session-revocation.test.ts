@@ -69,7 +69,7 @@ describe.skipIf(!port)("server-side session revocation with PostgreSQL", () => {
 
   beforeEach(async () => {
     jar.clear();
-    await pool.query("truncate audit_logs, invitations, user_roles, users, roles");
+    await pool.query("truncate audit_logs, chat_usage, invitations, user_roles, users, roles");
     const created = await database.insert(roles).values(DEFAULT_ROLES).returning();
     const roleId = (name: string) => created.find((role) => role.name === name)!.id;
     const [admin, user] = await database.insert(users).values([

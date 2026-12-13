@@ -82,7 +82,7 @@ describe.skipIf(!port)("admin invitations with PostgreSQL", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     remoteUsers.clear();
-    await pool.query("truncate audit_logs, invitations, user_roles, users, roles");
+    await pool.query("truncate audit_logs, chat_usage, invitations, user_roles, users, roles");
     await database.insert(roles).values(DEFAULT_ROLES);
     const [actor] = await database.insert(users).values({
       email: "operator@example.test",

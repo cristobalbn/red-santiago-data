@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   Database,
   LayoutDashboard,
+  MessageCircle,
   type LucideIcon,
   Map as MapIcon,
   Route,
@@ -79,6 +80,13 @@ export const navigation: NavGroup[] = [
         icon: Table2,
         permission: PERMISSIONS.query,
         description: "Consulta de tablas analíticas mediante Athena.",
+      },
+      {
+        title: "Asistente",
+        href: "/assistant",
+        icon: MessageCircle,
+        permission: PERMISSIONS.assistant,
+        description: "Preguntas en lenguaje natural sobre los datos que ya puedes ver.",
       },
     ],
   },
@@ -160,7 +168,7 @@ export function landingHref(item: NavItem, hrefs: readonly string[]): string | u
 
 /** Every page that can be granted, as labelled in Administration. */
 export const PAGE_OPTIONS: { code: Permission; title: string }[] = navItems
-  .filter(({ permission }) => permission !== PERMISSIONS.manageUsers && permission !== PERMISSIONS.reviewQuarantine)
+  .filter(({ permission }) => permission !== PERMISSIONS.manageUsers && permission !== PERMISSIONS.reviewQuarantine && permission !== PERMISSIONS.assistant)
   .flatMap((item): { code: Permission; title: string }[] => item.pages
     ? NETWORK_PAGES.map(({ permission, label }) => ({ code: permission, title: `${item.title} · ${label}` }))
     : [{ code: item.permission, title: item.permission === PERMISSIONS.query ? "Explorador SQL" : item.title }]);

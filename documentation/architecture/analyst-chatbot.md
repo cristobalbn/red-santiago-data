@@ -1,6 +1,6 @@
 # Chatbot para analistas: propuesta de diseño
 
-> **Estado: propuesta, nada decidido ni construido.** Idea futura. Este documento existe para decidir si se hace, con qué alcance y con qué presupuesto. No hay código, infraestructura ni decisión (`documentation/decisions/`) asociados. Fecha de redacción: 2026-12-11. Revisado el mismo día por otro proveedor de modelos (§12): el diseño requiere esos cambios antes de decidir.
+> **Estado: fase 1 construida (decisión 037, 2026-12-13).** Se conserva la propuesta y su revisión; donde difiera de la decisión 037, manda la decisión. Las fases 2 a 4 no están decididas.
 
 ## 1. Problema y alcance
 

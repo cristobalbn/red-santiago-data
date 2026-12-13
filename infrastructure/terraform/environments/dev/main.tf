@@ -162,6 +162,7 @@ module "web" {
   user_pool_arn          = module.auth.user_pool_arn
   operator_function_arn  = module.orchestration.operator_function_arn
   operator_function_name = module.orchestration.operator_function_name
+  chat_enabled           = var.chat_enabled
   athena_workgroup       = module.processing.athena_workgroup
   glue_job_name          = module.processing.glue_job_name
   silver_database        = module.processing.silver_database

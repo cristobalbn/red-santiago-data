@@ -193,6 +193,12 @@ data "aws_iam_policy_document" "web" {
       resources = [statement.value]
     }
   }
+  # The assistant: one in-region model, no inference profiles (decision 037).
+  statement {
+    sid       = "AssistantModel"
+    actions   = ["bedrock:InvokeModel"]
+    resources = ["arn:aws:bedrock:${local.region}::foundation-model/amazon.nova-lite-v1:0"]
+  }
   statement {
     sid     = "ReadLake"
     actions = ["s3:GetObject"]
@@ -380,6 +386,7 @@ resource "aws_lambda_function" "web" {
       RUN_MIGRATIONS   = "true"
       DATA_LAKE_BUCKET = var.data_lake_bucket
       DB_POOL_MAX      = "2"
+      CHAT_ENABLED     = tostring(var.chat_enabled)
     }, var.operator_function_name == null ? {} : { OPERATOR_FUNCTION_NAME = var.operator_function_name })
   }
   depends_on = [aws_route.private_default, aws_iam_role_policy_attachment.vpc_access]
@@ -494,4 +501,10 @@ output "function_name" {
 
 output "app_url" {
   value = local.enabled ? "https://${aws_cloudfront_distribution.web[0].domain_name}" : null
+}
+
+variable "chat_enabled" {
+  description = "Kill switch of the assistant (Amazon Bedrock, decision 037)."
+  type        = bool
+  default     = false
 }
