@@ -127,5 +127,5 @@ output "operator_function_arn" {
 }
 
 output "operator_function_name" {
-  value = local.dbt_enabled ? aws_lambda_function.operator[0].function_name : null
+  value = local.dbt_enabled ? local.operator_name : null
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,10 +9,10 @@ import { confirmTotpAction, generateTotpKeyAction, type MfaState, startMfaSignIn
 
 const idle: MfaState = { status: "idle" };
 
-function Message({ state }: { state: MfaState }) {
+function Message({ state, id }: { state: MfaState; id?: string }) {
   if (state.status === "idle" || state.status === "key") return null;
   return (
-    <p role={state.status === "ok" ? "status" : "alert"} className={state.status === "ok" ? "text-sm" : "text-sm text-destructive"}>
+    <p id={id} role={state.status === "ok" ? "status" : "alert"} className={state.status === "ok" ? "text-sm" : "text-sm text-destructive"}>
       {state.message}
     </p>
   );
@@ -23,6 +23,14 @@ export function TotpEnrollment({ verified }: { verified: boolean }) {
   const [signIn, startSignIn, signingIn] = useActionState(startMfaSignInAction, idle);
   const [key, generate, generating] = useActionState(generateTotpKeyAction, idle);
   const [confirmation, confirm, confirming] = useActionState(confirmTotpAction, idle);
+  const code = useRef<HTMLInputElement>(null);
+  const messageId = useId();
+  const failed = confirmation.status === "error" || confirmation.status === "partial";
+
+  // The pressed button is disabled while the request runs, which drops the keyboard focus.
+  useEffect(() => {
+    if (confirmation.status === "error" || confirmation.status === "partial") code.current?.focus();
+  }, [confirmation]);
 
   // Stays on screen after success, when the enrollment is already closed.
   if (confirmation.status === "ok" || (confirmation.status === "partial" && !verified)) return <Message state={confirmation} />;
@@ -54,6 +62,8 @@ export function TotpEnrollment({ verified }: { verified: boolean }) {
             <label htmlFor="totp-code" className="text-sm">2. Escribe el código de 6 dígitos que muestra la aplicación.</label>
             <Input
               id="totp-code"
+              ref={code}
+              aria-describedby={failed ? messageId : undefined}
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -64,7 +74,7 @@ export function TotpEnrollment({ verified }: { verified: boolean }) {
             />
             <Button type="submit" disabled={confirming}>Activar segundo factor</Button>
           </form>
-          <Message state={confirmation} />
+          <Message state={confirmation} id={messageId} />
         </>
       ) : (
         <form action={generate} className="flex flex-col items-start gap-3">

@@ -1,18 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
+import { encryptToken } from "../src/server/auth/session-token";
+import { auditLogs } from "../src/server/db/schema";
+import { violations } from "./axe";
+import { appUrl, testEnv } from "./environment";
 import { expect, test } from "./fixtures";
+import { testAdmin } from "./setup";
 
 test.describe.configure({ mode: "parallel" });
-
-async function violations(page: import("@playwright/test").Page) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  return result.violations.map(({ id, nodes }) => ({
-    id,
-    elements: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-  }));
-}
 
 const pages = [
   ["/", "Análisis de la red"],
@@ -34,6 +31,7 @@ const pages = [
   ["/quality", "Calidad"],
   ["/explorer", "Explorador"],
   ["/admin", "Administración"],
+  ["/admin/security", "Segundo factor"],
   ["/no-existe", "Página no encontrada"],
 ] as const;
 
@@ -49,6 +47,56 @@ for (const [path, heading] of pages) {
     expect(await violations(page)).toEqual([]);
   });
 }
+
+// The enrollment cookie the callback sets after the second sign-in, so no Cognito call is needed.
+test("/admin/security meets automated accessibility checks once identity is verified", async ({ context, page }) => {
+  const value = await encryptToken(
+    { accessToken: "fixture", userId: testAdmin.userId, sv: testAdmin.sv },
+    testEnv.AUTH_SESSION_SECRET,
+    300,
+    "mfa",
+  );
+  await context.addCookies([{ name: "rsd_mfa", value, url: `${appUrl}/admin/security`, httpOnly: true, sameSite: "Lax" }]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/admin/security", { waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: "Generar clave" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Generar clave" }).press("Enter");
+  const code = page.getByLabel(/Escribe el código de 6 dígitos/);
+  await code.fill("123456");
+  // With the keyboard on the button, which is disabled while the request runs.
+  await page.getByRole("button", { name: "Activar segundo factor" }).press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("El código no coincide");
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAccessibleDescription(/El código no coincide/);
+  expect(await violations(page)).toEqual([]);
+});
+
+// Without this row the table only overflows when other specs happen to leave long ones.
+test("/admin scrolls an overflowing audit table with the keyboard", async ({ page }) => {
+  const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
+  const db = drizzle(pool);
+  const action = `browser-tests.${"overflow".repeat(40)}`;
+  try {
+    await db.insert(auditLogs).values({ action, entity: "user" });
+    await page.goto("/admin", { waitUntil: "networkidle" });
+    await expect(page.getByRole("cell", { name: action })).toBeVisible();
+    const table = page.getByRole("region", { name: "Tabla de auditoría" });
+    // Reached by tabbing from the control before it, not by focusing it from the test.
+    await page.getByRole("main").locator("a[href], button, input, select, summary").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(table).toBeFocused();
+    await expect(table).toHaveCSS("outline-style", "solid");
+    expect(await table.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    expect(await violations(page)).toEqual([]);
+  } finally {
+    await db.delete(auditLogs).where(eq(auditLogs.action, action));
+    await pool.end();
+  }
+});
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {
   await page.goto("/overview");
