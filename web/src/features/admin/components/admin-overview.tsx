@@ -156,7 +156,7 @@ export async function AdminOverview() {
       </Panel>
 
       <Panel id="audit" flush title="Auditoría" description="Últimas 100 acciones registradas.">
-          <Table>
+          <Table scrollLabel="Tabla de auditoría">
             <TableHeader>
               <TableRow>
                 <TableHead>Fecha</TableHead>

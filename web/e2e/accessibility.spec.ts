@@ -1,4 +1,9 @@
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+
 import { encryptToken } from "../src/server/auth/session-token";
+import { auditLogs } from "../src/server/db/schema";
 import { violations } from "./axe";
 import { appUrl, testEnv } from "./environment";
 import { expect, test } from "./fixtures";
@@ -66,6 +71,31 @@ test("/admin/security meets automated accessibility checks once identity is veri
   await expect(code).toBeFocused();
   await expect(code).toHaveAccessibleDescription(/El código no coincide/);
   expect(await violations(page)).toEqual([]);
+});
+
+// Without this row the table only overflows when other specs happen to leave long ones.
+test("/admin scrolls an overflowing audit table with the keyboard", async ({ page }) => {
+  const pool = new Pool({ connectionString: testEnv.DATABASE_URL });
+  const db = drizzle(pool);
+  const action = `browser-tests.${"overflow".repeat(40)}`;
+  try {
+    await db.insert(auditLogs).values({ action, entity: "user" });
+    await page.goto("/admin", { waitUntil: "networkidle" });
+    await expect(page.getByRole("cell", { name: action })).toBeVisible();
+    const table = page.getByRole("region", { name: "Tabla de auditoría" });
+    // Reached by tabbing from the control before it, not by focusing it from the test.
+    await page.getByRole("main").locator("a[href], button, input, select, summary").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(table).toBeFocused();
+    await expect(table).toHaveCSS("outline-style", "solid");
+    expect(await table.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    expect(await violations(page)).toEqual([]);
+  } finally {
+    await db.delete(auditLogs).where(eq(auditLogs.action, action));
+    await pool.end();
+  }
 });
 
 test("skips navigation with the keyboard and exposes the activity data as a table", async ({ page }) => {
