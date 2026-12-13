@@ -32,7 +32,7 @@ locals {
   }
   account_id = data.aws_caller_identity.current.account_id
   issuer     = "token.actions.githubusercontent.com"
-  subject    = "repo:cristobalbn@317181307/red-santiago-data@1465992151:ref:refs/heads/main"
+  subject    = "repo:cristobalbn@317181307/red-santiago-data@1494544582:ref:refs/heads/main"
 }
 
 data "aws_caller_identity" "current" {}
@@ -72,7 +72,7 @@ resource "aws_iam_role" "deploy" {
         StringEquals = {
           "${local.issuer}:aud"           = "sts.amazonaws.com"
           "${local.issuer}:sub"           = local.subject
-          "${local.issuer}:repository_id" = "1465992151"
+          "${local.issuer}:repository_id" = "1494544582"
           "${local.issuer}:workflow"      = "Dev web session"
         }
       }

@@ -10,7 +10,7 @@ resource "aws_iam_role" "dbt_image" {
         StringEquals = {
           "${local.issuer}:aud"           = "sts.amazonaws.com"
           "${local.issuer}:sub"           = local.subject
-          "${local.issuer}:repository_id" = "1465992151"
+          "${local.issuer}:repository_id" = "1494544582"
           "${local.issuer}:workflow"      = "Publish dbt image"
         }
       }
