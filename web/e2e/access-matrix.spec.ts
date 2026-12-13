@@ -10,7 +10,7 @@ import { count, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { EXPORT_PERMISSIONS, findRoute, HANDLER_ACCESS, isGranted, PAGE_ACCESS, SERVER_ACTIONS } from "../src/config/access";
+import { EXPORT_PERMISSIONS, findRoute, HANDLER_ACCESS, isGranted, PAGE_ACCESS, POST_HANDLERS, SERVER_ACTIONS } from "../src/config/access";
 import { visibleNavHrefs } from "../src/config/navigation";
 import { AREA_PAGES, DEFAULT_ROLES, PERMISSIONS } from "../src/server/auth/permissions";
 import { encryptToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "../src/server/auth/session-token";
@@ -162,7 +162,7 @@ test("denied pages, APIs and exports answer exactly like a URL that does not exi
         const label = `${profile.name} · ${variant} · ${url}`;
         if (!may(profile, url)) expect(answer, label).toEqual(missing);
         // Positive control. The unknown dataset is a 400 for who may export; "/" redirects while streaming.
-        else if (variant === "document" && url !== "/") expect(answer.status, label).toBe(url.endsWith("dataset=nope") ? 400 : 200);
+        else if (variant === "document" && url !== "/") expect(answer.status, label).toBe(POST_HANDLERS.has(url) ? 405 : url.endsWith("dataset=nope") ? 400 : 200);
       }
     }
     for (const method of ["HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
@@ -181,7 +181,11 @@ test("a granted URL serves only reads", async () => {
   for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
     const missing = await ask(context, MISSING, { method });
     expect(missing.status).toBe(404);
-    for (const url of protectedUrls) expect(await ask(context, url, { method }), `${method} ${url}`).toEqual(missing);
+    // The handler that takes a POST refuses one without its origin; its own test covers the rest.
+    for (const url of protectedUrls) {
+      if (method === "POST" && POST_HANDLERS.has(url)) expect((await ask(context, url, { method })).status).toBe(403);
+      else expect(await ask(context, url, { method }), `${method} ${url}`).toEqual(missing);
+    }
   }
   await context.dispose();
 });

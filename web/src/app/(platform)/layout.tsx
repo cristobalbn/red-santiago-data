@@ -1,11 +1,15 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AppSidebar, CurrentSection, type NavLinkGroup, SidebarLinks } from "@/components/layout/app-sidebar";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { landingHref, navigation, visibleNavHrefs } from "@/config/navigation";
+import { AssistantBubble } from "@/features/assistant/components/assistant-bubble";
 import { getQuarantine } from "@/features/quarantine/server/queries";
+import { hasPermission, PERMISSIONS } from "@/server/auth/permissions";
 import { getCurrentUser } from "@/server/auth/session";
+import { env } from "@/server/env";
 
 async function getNavigationGroups(includePending = false): Promise<NavLinkGroup[]> {
   const user = await getCurrentUser();
@@ -28,6 +32,13 @@ async function PlatformSidebarLinks() {
 
 async function PlatformCurrentSection() {
   return <CurrentSection groups={await getNavigationGroups()} />;
+}
+
+async function Assistant() {
+  await connection();
+  const user = await getCurrentUser();
+  if (env().CHAT_ENABLED !== "true" || !hasPermission(user?.permissions ?? [], PERMISSIONS.assistant)) return null;
+  return <AssistantBubble />;
 }
 
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
@@ -60,10 +71,13 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
             <PlatformCurrentSection />
           </Suspense>
         </header>
-        <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[88rem] flex-1 flex-col px-4 pt-7 pb-14 md:px-8 md:pt-10">
+        <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[88rem] flex-1 flex-col px-4 pt-7 pb-24 md:px-8 md:pt-10">
           {children}
         </main>
       </SidebarInset>
+      <Suspense fallback={null}>
+        <Assistant />
+      </Suspense>
     </SidebarProvider>
   );
 }

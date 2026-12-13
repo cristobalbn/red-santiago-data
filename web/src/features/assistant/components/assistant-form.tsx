@@ -2,25 +2,43 @@
 
 import { CircleAlert, SendHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-import { askAssistantAction, type AssistantState } from "../actions";
 import { LIMITS } from "../limits";
+import type { AssistantState } from "../state";
 
-export function AssistantForm() {
-  const [state, action, pending] = useActionState<AssistantState, FormData>(askAssistantAction, { status: "idle" });
+async function send(question: string): Promise<AssistantState> {
+  try {
+    const response = await fetch("/api/assistant", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      // One id per submission, so a repeated request is not charged twice.
+      body: JSON.stringify({ question, requestId: crypto.randomUUID() }),
+    });
+    const body = (await response.json()) as AssistantState;
+    return body.status === "error" ? { ...body, question } : body;
+  } catch {
+    return { status: "error", question, message: "No se pudo enviar la pregunta. Revisa tu conexión y vuelve a intentarlo." };
+  }
+}
+
+export function AssistantForm({ onSource }: { onSource?: () => void }) {
+  const [state, setState] = useState<AssistantState>({ status: "idle" });
+  const [pending, setPending] = useState(false);
   const [question, setQuestion] = useState("");
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <form
-        action={(data) => {
-          // One id per submission, so a repeated request is not charged twice.
-          data.set("requestId", crypto.randomUUID());
-          action(data);
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (pending) return;
+          setPending(true);
+          setState(await send(question));
+          setPending(false);
         }}
         className="flex flex-col gap-3"
       >
@@ -56,7 +74,7 @@ export function AssistantForm() {
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {state.sources.map((source) => (
                   <li key={source.href}>
-                    <Link href={source.href} className="underline underline-offset-4">Fuente: {source.label}</Link>
+                    <Link href={source.href} onClick={onSource} className="underline underline-offset-4">Fuente: {source.label}</Link>
                   </li>
                 ))}
               </ul>

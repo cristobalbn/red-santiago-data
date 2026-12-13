@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_ACTIONS } from "@/config/access";
 import * as admin from "@/features/admin/actions";
-import * as assistant from "@/features/assistant/actions";
 import * as explorer from "@/features/explorer/actions";
 import * as mfa from "@/features/mfa/actions";
 import * as loads from "@/features/pipelines/load-actions";
@@ -45,7 +44,6 @@ const profiles: Record<string, string[] | null> = {
 
 const modules: Record<string, Record<string, unknown>> = {
   "features/admin/actions.ts": admin,
-  "features/assistant/actions.ts": assistant,
   "features/explorer/actions.ts": explorer,
   "features/mfa/actions.ts": mfa,
   "features/pipelines/load-actions.ts": loads,
