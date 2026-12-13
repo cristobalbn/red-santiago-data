@@ -32,7 +32,7 @@ import {
   type OperatorComparisonProfile,
   sharedRoutesBetweenComunas,
 } from "../compare";
-import { DAY_TYPES, type DayType, histogram, type LonLat, routesInServiceByHour, serviceWindow } from "../domain";
+import { CHANGE_LABELS, DAY_TYPES, type DayType, histogram, type LonLat, routesInServiceByHour, serviceWindow } from "../domain";
 import {
   filterStopsByNetwork,
   hasActiveFilters,
@@ -180,8 +180,23 @@ export async function getNetworkPublicationMeta(
   };
 }
 
-/** Count the published version events by observation month, without filling gaps. */
-export async function getNetworkTrends() {
+export type RouteChange = {
+  code: string;
+  color: string | null;
+  listed: boolean;
+  date: string;
+  type: "new" | "changed";
+  /** What differs from the previous version; null when the document does not say. */
+  what: string[] | null;
+};
+
+export type ChangeMonth = { month: string; first: number; changed: number; events: RouteChange[] };
+
+/**
+ * The published version events by observation month, without filling gaps. Retired
+ * routes stay: it is history. Filters match each route as currently published.
+ */
+export async function getNetworkTrends(filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.network);
   const [snapshot, history] = await Promise.all([
     readConfirmedNetworkSnapshot(),
@@ -189,16 +204,36 @@ export async function getNetworkTrends() {
   ]);
   if (!snapshot || !history || !Array.isArray(history.changes) || Date.parse(history.builtAt) !== snapshot.publishedAt.getTime()) return null;
 
-  const months = new Map<string, { month: string; first: number; changed: number }>();
-  for (const { date, type } of history.changes) {
+  const routes = new Map(snapshot.routes.map((route) => [route.code, route]));
+  const filtering = hasActiveFilters(filters);
+  const months = new Map<string, ChangeMonth>();
+  let recorded = 0;
+  for (const change of history.changes) {
+    const { routeCode: code, date, type } = change;
     if (!observationDate.safeParse(date).success || (type !== "new" && type !== "changed")) continue;
+    recorded++;
+    const route = routes.get(code);
+    if (filtering && !(route && matchesRouteFilters(route, filters))) continue;
     const month = date.slice(0, 7);
-    const counts = months.get(month) ?? { month, first: 0, changed: 0 };
-    if (type === "new") counts.first++;
-    else counts.changed++;
-    months.set(month, counts);
+    const entry = months.get(month) ?? { month, first: 0, changed: 0, events: [] };
+    if (type === "new") entry.first++;
+    else entry.changed++;
+    entry.events.push({
+      code,
+      color: route?.color ?? null,
+      listed: route?.listed !== false,
+      date,
+      type,
+      what: CHANGE_LABELS.every(([key]) => change[key] === undefined)
+        ? null
+        : CHANGE_LABELS.filter(([key]) => change[key]).map(([, label]) => label),
+    });
+    months.set(month, entry);
   }
-  return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
+  for (const { events } of months.values()) {
+    events.sort((a, b) => b.date.localeCompare(a.date) || a.code.localeCompare(b.code, "es", { numeric: true }));
+  }
+  return { recorded, months: [...months.values()].sort((a, b) => b.month.localeCompare(a.month)) };
 }
 
 export async function getNetworkOverview(filters: NetworkFilters = EMPTY_FILTERS): Promise<NetworkOverview | null> {

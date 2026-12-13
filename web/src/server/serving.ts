@@ -123,7 +123,7 @@ export const readNetworkSchedulesDocument = () => getCachedJson<{ builtAt: strin
 
 export const readNetworkChangesDocument = () => getCachedJson<{
   builtAt: string;
-  changes: { routeCode: string; date: string; type: string }[];
+  changes: { routeCode: string; date: string; type: string; stops?: boolean; shape?: boolean; schedule?: boolean; operator?: boolean }[];
 }>(`${NETWORK}/changes.json`);
 
 export async function readNetworkRoutes(): Promise<ServingRoute[]> {

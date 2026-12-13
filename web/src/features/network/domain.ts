@@ -172,3 +172,11 @@ export function routeZone(code: string): string {
   const letter = /^[A-Z]/i.exec(code)?.[0]?.toUpperCase();
   return letter ? `Zona ${letter}` : "Troncal";
 }
+
+/** The parts of a route a new version can change, as the pipeline flags them. */
+export const CHANGE_LABELS = [
+  ["stops", "Paraderos"],
+  ["shape", "Trazado"],
+  ["schedule", "Horarios"],
+  ["operator", "Operador"],
+] as const;

@@ -9,18 +9,11 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { Arrived, Carried, Shared } from "@/components/shared-element";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DAY_TYPES, DIRECTION_LABEL } from "@/features/network/domain";
+import { CHANGE_LABELS, DAY_TYPES, DIRECTION_LABEL } from "@/features/network/domain";
 import { RouteExplorer } from "@/features/network/components/route-explorer";
 import { RouteSign } from "@/features/network/components/route-sign";
 import { getRouteDetail, type RouteDetail } from "@/features/network/server/queries";
 import { safeDecode } from "@/lib/safe-decode";
-
-const CHANGE_LABELS: [keyof RouteDetail["changes"][number], string][] = [
-  ["stops", "Paraderos"],
-  ["shape", "Trazado"],
-  ["schedule", "Horarios"],
-  ["operator", "Operador"],
-];
 
 function Schedules({ route }: { route: RouteDetail }) {
   const directions = route.directions.map((d) => d.direction);

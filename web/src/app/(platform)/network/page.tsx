@@ -7,6 +7,15 @@ import { parseNetworkFilters } from "@/features/network/filters";
 
 export const metadata: Metadata = { title: "Análisis de la red" };
 
+async function FilteredNetworkTrends({
+  searchParams,
+}: {
+  searchParams: PageProps<"/network">["searchParams"];
+}) {
+  const filters = parseNetworkFilters(await searchParams);
+  return <NetworkTrends filters={filters} />;
+}
+
 async function FilteredNetworkOverview({
   searchParams,
 }: {
@@ -23,7 +32,7 @@ export default function NetworkPage(props: PageProps<"/network">) {
         <FilteredNetworkOverview searchParams={props.searchParams} />
       </Suspense>
       <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Cargando historial de recorridos…</p>}>
-        <NetworkTrends />
+        <FilteredNetworkTrends searchParams={props.searchParams} />
       </Suspense>
     </>
   );

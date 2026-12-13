@@ -6,6 +6,7 @@ import type { ServingRoute, ServingSchedule, ServingStop } from "@/server/servin
 import { NetworkOverview } from "./network-overview";
 import { NetworkTrends } from "./network-trends";
 
+const session = vi.hoisted(() => ({ requireView: vi.fn(), can: vi.fn() }));
 const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, readNetworkSchedulesDocument, readNetworkChangesDocument } = vi.hoisted(() => ({
   readNetworkMeta: vi.fn(),
   readNetworkRoutesDocument: vi.fn(),
@@ -14,7 +15,7 @@ const { readNetworkMeta, readNetworkRoutesDocument, readNetworkStopsDocument, re
   readNetworkChangesDocument: vi.fn(),
 }));
 
-vi.mock("@/server/auth/session", () => ({ requireView: async () => ({}), can: async () => true }));
+vi.mock("@/server/auth/session", () => session);
 vi.mock("@/server/serving", () => ({
   readNetworkMeta,
   readNetworkRoutesDocument,
@@ -52,6 +53,7 @@ async function renderOverview() {
 describe("network publication provenance", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    session.can.mockResolvedValue(true);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-07T09:00:00Z"));
     readNetworkMeta.mockResolvedValue({ builtAt });
@@ -129,5 +131,56 @@ describe("network publication provenance", () => {
     expect(renderToStaticMarkup(await NetworkTrends())).toContain("Historial no disponible");
     expect(renderToStaticMarkup(await NetworkTrends())).toContain("Historial no disponible");
     expect(renderToStaticMarkup(await NetworkTrends())).toContain("aún no registra versiones");
+  });
+
+  const changes = [
+    { routeCode: "101", date: "2026-10-02", type: "new" },
+    { routeCode: "101", date: "2026-12-05", type: "changed", stops: true, shape: false, schedule: true, operator: false },
+    { routeCode: "199", date: "2026-12-04", type: "changed", stops: false, shape: false, schedule: false, operator: false },
+  ];
+  const retired: ServingRoute = { ...route, code: "199", operator: "Otro", comunas: ["Maipú"], listed: false };
+
+  it("lists which routes changed and what, linking only those allowed to open them", async () => {
+    readNetworkRoutesDocument.mockResolvedValue({ builtAt, routes: [route, retired] });
+    readNetworkChangesDocument.mockResolvedValue({ builtAt, changes });
+
+    const html = renderToStaticMarkup(await NetworkTrends());
+    expect(session.requireView).toHaveBeenCalledWith("network:view");
+    expect(html).toContain("Cambió paraderos");
+    expect(html).toContain("Cambió horarios");
+    expect(html).not.toContain("Cambió trazado");
+    expect(html).toContain("Cambio menor");
+    expect(html).toContain("Dado de baja");
+    expect(html).toContain('href="/routes/101"');
+    expect(html).not.toContain("noviembre");
+
+    session.can.mockResolvedValue(false);
+    expect(renderToStaticMarkup(await NetworkTrends())).not.toContain("href=");
+  });
+
+  it("filters the history by operator and comuna", async () => {
+    readNetworkRoutesDocument.mockResolvedValue({ builtAt, routes: [route, retired] });
+    readNetworkChangesDocument.mockResolvedValue({ builtAt, changes });
+
+    const byComuna = renderToStaticMarkup(await NetworkTrends({ filters: { operator: null, comuna: "Maipú" } }));
+    expect(byComuna).toContain('href="/routes/199"');
+    expect(byComuna).not.toContain('href="/routes/101"');
+    expect(byComuna).not.toContain("octubre");
+
+    const none = renderToStaticMarkup(await NetworkTrends({ filters: { operator: "Inexistente", comuna: null } }));
+    expect(none).toContain("No hay cambios observados para los filtros");
+  });
+
+  it("does not guess what changed when an older document lacks the flags", async () => {
+    readNetworkChangesDocument.mockResolvedValue({ builtAt, changes: [{ routeCode: "101", date: "2026-12-05", type: "changed" }] });
+    const html = renderToStaticMarkup(await NetworkTrends());
+    expect(html).toContain("Detalle no disponible");
+    expect(html).not.toContain("Cambio menor");
+  });
+
+  it("reads nothing without the network permission", async () => {
+    session.requireView.mockRejectedValue(new Error("denied"));
+    await expect(NetworkTrends()).rejects.toThrow("denied");
+    expect(readNetworkChangesDocument).not.toHaveBeenCalled();
   });
 });
