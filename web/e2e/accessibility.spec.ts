@@ -132,6 +132,7 @@ test("opens the mobile navigation with the keyboard and restores focus on Escape
   await expect(trigger).toBeFocused();
   await trigger.press("Enter");
   await expect(menu).toBeVisible();
+  await expect(menu).toHaveCSS("opacity", "1");
   expect(await violations(page)).toEqual([]);
 });
 
