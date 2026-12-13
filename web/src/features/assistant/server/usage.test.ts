@@ -33,7 +33,7 @@ describe.skipIf(!port)("assistant limits with PostgreSQL", () => {
   afterAll(async () => {
     await pool.end();
     try {
-      await adminPool.query(`drop database ${databaseName} with (force)`);
+      await adminPool.query(`drop database if exists "${databaseName}"`);
     } finally {
       await adminPool.end();
     }
