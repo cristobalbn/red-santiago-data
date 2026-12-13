@@ -40,6 +40,7 @@ import {
   matchesStopSearch,
   type NetworkFilters,
   normalizeOperator,
+  withoutRetiredRoutes,
 } from "../filters";
 
 /*
@@ -135,9 +136,10 @@ export async function getNetworkFilterOptions(): Promise<{ operators: string[]; 
   await requireView(NETWORK_VIEWS);
   const snapshot = await readConfirmedNetworkSnapshot();
   if (!snapshot) return { operators: [], comunas: [] };
-  const operators = [...new Set(snapshot.routes.map((r) => normalizeOperator(r.operator)))].sort((a, b) => a.localeCompare(b, "es"));
+  const { routes } = withoutRetiredRoutes(snapshot);
+  const operators = [...new Set(routes.map((r) => normalizeOperator(r.operator)))].sort((a, b) => a.localeCompare(b, "es"));
   const comunaSet = new Set<string>();
-  for (const route of snapshot.routes) {
+  for (const route of routes) {
     for (const c of route.comunas) comunaSet.add(c);
   }
   for (const stop of snapshot.stops ?? []) {
@@ -204,7 +206,8 @@ export async function getNetworkOverview(filters: NetworkFilters = EMPTY_FILTERS
   const snapshot = await readConfirmedNetworkSnapshot();
   if (!snapshot) return null;
 
-  const { publishedAt, isStale, routes: allRoutes, stops: allStops, schedules: allSchedules } = snapshot;
+  const { publishedAt, isStale } = snapshot;
+  const { routes: allRoutes, stops: allStops, schedules: allSchedules } = withoutRetiredRoutes(snapshot);
   const filtering = hasActiveFilters(filters);
   const routes = filtering ? allRoutes.filter((r) => matchesRouteFilters(r, filters)) : allRoutes;
   const allowedRouteCodes = filtering ? new Set(routes.map((r) => r.code)) : null;
@@ -255,15 +258,15 @@ export async function getNetworkOverview(filters: NetworkFilters = EMPTY_FILTERS
     isStale,
     filters,
     scope: {
-      totalListedRoutes: allRoutes.filter((r) => r.listed !== false).length,
+      totalListedRoutes: allRoutes.length,
       totalStops: allStops?.length ?? null,
       totalComunas: allStops ? allComunas.size : null,
       hasStopsData: allStops !== null,
       hasSchedulesData: allSchedules !== null,
     },
     totals: {
-      routes: routes.filter((r) => r.listed !== false).length,
-      retired: routes.filter((r) => r.listed === false).length,
+      routes: routes.length,
+      retired: snapshot.routes.filter((r) => r.listed === false && matchesRouteFilters(r, filters)).length,
       stops: stops?.length ?? null,
       comunas: stops ? comunas.length : null,
       operators: operators.length,
@@ -324,7 +327,8 @@ export async function getNetworkComparison(options: {
   if (!snapshot) return null;
 
   const filters = options.filters ?? EMPTY_FILTERS;
-  const { publishedAt, isStale, routes: allRoutes, stops: allStops, schedules: allSchedules } = snapshot;
+  const { publishedAt, isStale } = snapshot;
+  const { routes: allRoutes, stops: allStops, schedules: allSchedules } = withoutRetiredRoutes(snapshot);
 
   // Scope the comparison by the complementary global filter:
   // - comparing operators can be scoped to a comuna
@@ -555,13 +559,12 @@ const MAX_STOP_ROWS = 600;
 /** The most served stops that match, with how many routes pass through each. */
 export async function listStopsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS, search = "", limit = MAX_STOP_ROWS) {
   await requireView(VIEW_PERMISSIONS.networkStops);
-  const [stops, routes] = hasActiveFilters(filters)
-    ? await Promise.all([readNetworkStops(), readNetworkRoutes()])
-    : [await readNetworkStops(), null];
-  const allowedRouteCodes = routes
+  const [allStops, allRoutes] = await Promise.all([readNetworkStops(), readNetworkRoutes()]);
+  const { routes, stops } = withoutRetiredRoutes({ routes: allRoutes, stops: allStops, schedules: null });
+  const allowedRouteCodes = hasActiveFilters(filters)
     ? new Set(routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
     : null;
-  const scoped = hasActiveFilters(filters) ? filterStopsByNetwork(stops, allowedRouteCodes, filters) : stops;
+  const scoped = hasActiveFilters(filters) ? filterStopsByNetwork(stops!, allowedRouteCodes, filters) : stops!;
   const served = (s: ServingStop) => s.routes.length;
   const inScope = scoped.filter((s) => s.routes.length > 0);
   const matches = inScope.filter((s) => matchesStopSearch(s, search));
@@ -577,20 +580,19 @@ export async function listStopsForAnalysis(filters: NetworkFilters = EMPTY_FILTE
 
 export async function listOperatorsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.networkOperators);
-  const all = await readNetworkRoutes();
-  const scoped = hasActiveFilters(filters) ? all.filter((r) => matchesRouteFilters(r, filters)) : all;
+  const { routes } = withoutRetiredRoutes({ routes: await readNetworkRoutes(), stops: null, schedules: null });
+  const scoped = hasActiveFilters(filters) ? routes.filter((r) => matchesRouteFilters(r, filters)) : routes;
   return operatorsOf(scoped);
 }
 
 export async function listScheduleWindows(filters: NetworkFilters = EMPTY_FILTERS) {
   await requireView(VIEW_PERMISSIONS.networkTimes);
-  const [schedules, routes] = hasActiveFilters(filters)
-    ? await Promise.all([readNetworkSchedules(), readNetworkRoutes()])
-    : [await readNetworkSchedules(), null];
-  const allowedRouteCodes = routes
+  const [allSchedules, allRoutes] = await Promise.all([readNetworkSchedules(), readNetworkRoutes()]);
+  const { routes, schedules } = withoutRetiredRoutes({ routes: allRoutes, stops: null, schedules: allSchedules });
+  const allowedRouteCodes = hasActiveFilters(filters)
     ? new Set(routes.filter((r) => matchesRouteFilters(r, filters)).map((r) => r.code))
     : null;
-  const scoped = allowedRouteCodes ? schedules.filter((s) => allowedRouteCodes.has(s.routeCode)) : schedules;
+  const scoped = allowedRouteCodes ? schedules!.filter((s) => allowedRouteCodes.has(s.routeCode)) : schedules!;
   return scoped.map((s) => ({
     routeCode: s.routeCode,
     direction: s.direction,

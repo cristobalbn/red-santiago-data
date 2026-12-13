@@ -23,11 +23,11 @@ import { TimesAnalysis } from "./times-analysis";
 
 const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
 
-const RETIRED = "Incluye los que red.cl dejó de publicar, que el resumen excluye.";
+const RETIRED = "Solo los vigentes: excluye los que red.cl dejó de publicar, igual que el resumen.";
 
 const STOP_DEFINITIONS: readonly IndicatorDefinition[] = [
   { term: "Paraderos", description: "Paraderos de la publicación por los que pasa al menos un recorrido." },
-  { term: "Recorridos", description: "Cantidad de recorridos que pasan por el paradero, según red.cl." },
+  { term: "Recorridos", description: "Cantidad de recorridos vigentes que pasan por el paradero, según red.cl." },
   { term: "Comuna", description: "La que publica red.cl; muestra «—» cuando falta." },
 ];
 
@@ -116,10 +116,11 @@ export async function StopsTab({ filters = EMPTY_FILTERS, search = "" }: { filte
 }
 
 export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
-  const [routes, meta] = await Promise.all([
+  const [allRoutes, meta] = await Promise.all([
     listNetworkRoutes(VIEW_PERMISSIONS.networkRoutes, filters),
     getNetworkPublicationMeta(VIEW_PERMISSIONS.networkRoutes),
   ]);
+  const routes = allRoutes.filter((route) => route.listed);
   if (routes.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/routes" />;
   return (
     <>

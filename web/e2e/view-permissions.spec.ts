@@ -69,7 +69,7 @@ test("scopes menu, home redirect, HTML/RSC streams and APIs to granted view perm
     await page.goto("/");
     await expect(page).toHaveURL("/routes");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Recorridos");
-    await expect(page.getByText("5 de 5 recorridos")).toBeVisible();
+    await expect(page.getByText("6 de 6 recorridos")).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
     await expect(nav.getByRole("link")).toHaveText(["Recorridos", "Catálogo"]);

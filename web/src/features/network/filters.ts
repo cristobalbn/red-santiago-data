@@ -96,6 +96,23 @@ export function filterStopsByNetwork<T extends { comuna: string | null; routes: 
   return out;
 }
 
+/**
+ * Figures cover current routes only: drops the retired ones, also from the routes of
+ * each stop and from the schedules. The route finder and the detail pages keep them.
+ */
+export function withoutRetiredRoutes<
+  R extends { code: string; listed?: boolean },
+  S extends { routes: string[] },
+  W extends { routeCode: string },
+>(network: { routes: R[]; stops: S[] | null; schedules: W[] | null }) {
+  const retired = new Set(network.routes.filter((route) => route.listed === false).map((route) => route.code));
+  return {
+    routes: network.routes.filter((route) => !retired.has(route.code)),
+    stops: network.stops?.map((stop) => ({ ...stop, routes: stop.routes.filter((code) => !retired.has(code)) })) ?? null,
+    schedules: network.schedules?.filter((schedule) => !retired.has(schedule.routeCode)) ?? null,
+  };
+}
+
 export function buildExportUrl(
   dataset: "overview" | "routes" | "finder" | "stops" | "operators" | "compare",
   filters: NetworkFilters,

@@ -35,3 +35,33 @@ describe("CSV export authorization, without the proxy", () => {
     expect(db).not.toHaveBeenCalled();
   });
 });
+
+describe("retired routes in the CSV", () => {
+  const route = (code: string, listed: boolean) => ({
+    code, operator: "Metbus", color: null, stops: 1, meters: 1000, comunas: ["Santiago"], listed,
+    destinations: [{ direction: "ida", destination: "Terminal", meters: 1000 }],
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getCurrentUser.mockResolvedValue({ id: "user", permissions: Object.values(VIEW_PERMISSIONS) });
+    db.mockReturnValue({ insert: () => ({ values: vi.fn() }) });
+    readSnapshot.mockResolvedValue({
+      publishedAt: new Date("2026-11-22T07:35:00Z"),
+      routes: [route("101", true), route("199", false)],
+      stops: [{ code: "PA1", name: "Alameda", comuna: "Santiago", axis: null, lon: 0, lat: 0, routes: ["101", "199"] }],
+      schedules: [],
+    });
+  });
+
+  it.each(["overview", "routes", "stops", "operators"])("leaves them out of %s", async (dataset) => {
+    const csv = await (await call(`?dataset=${dataset}`)).text();
+    expect(csv).toContain(dataset === "operators" ? "Metbus" : "101");
+    expect(csv).not.toContain("199");
+    if (dataset === "operators") expect(csv).not.toContain("Dados de baja");
+  });
+
+  it("keeps them in the route finder export, marked as retired", async () => {
+    expect(await (await call("?dataset=finder")).text()).toMatch(/199.*Dado de baja/);
+  });
+});

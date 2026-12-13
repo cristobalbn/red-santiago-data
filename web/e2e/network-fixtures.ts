@@ -34,6 +34,13 @@ const routes = routeStops[0].routes.map((code): ServingRoute => ({
   versionCount: 1,
 }));
 
+// Retired: red.cl stopped publishing it. Only the finder and the detail pages still show it.
+const retired: ServingRoute = {
+  ...routes[1], code: "199", operator: "Operador Antiguo", comunas: ["Maipú"], listed: false,
+};
+for (const stop of routeStops) stop.routes.push(retired.code);
+const published = [...routes, retired];
+
 const directions = routes[0].destinations.map((destination, index) => {
   const ordered = index === 0 ? routeStops : routeStops.toReversed();
   return {
@@ -53,7 +60,7 @@ const lines: ServingLine[] = directions.map(({ direction, path }) => ({
 
 export const servingFiles = new Map<string, unknown>([
   ["serving/network/meta.json", { builtAt, builtFromRun: "daily-fixture", routes: routes.length, stops: stops.length, meters: 36_000 }],
-  ["serving/network/routes.json", { builtAt, routes }],
+  ["serving/network/routes.json", { builtAt, routes: published }],
   ["serving/network/changes.json", { builtAt, changes: [
     { routeCode: "101", date: "2026-09-15", type: "new" },
     { routeCode: "101", date: "2026-11-04", type: "changed" },
@@ -64,6 +71,7 @@ export const servingFiles = new Map<string, unknown>([
     { routeCode: "101", direction: "ida", dayType: "saturday", dayTypeRaw: "Sábado", start: "06:00", end: "23:30" },
   ] }],
   ["serving/network/route/101.json", detail],
+  ["serving/network/route/199.json", { ...retired, directions: [], schedules: [], changes: [] } satisfies ServingRouteDetail],
   ["serving/network/lines.json", { builtAt, lines }],
   ["serving/runs.json", { generatedAt: builtAt, lastBuild: { id: "daily-fixture", source: "sweep", builtAt }, runs: [{
     id: "daily-fixture",
