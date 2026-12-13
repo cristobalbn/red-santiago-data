@@ -24,3 +24,15 @@ describe("figures of an answer", () => {
     expect(unsupportedFigures(answer, data)).toContain(figure);
   });
 });
+
+describe("codes of an answer", () => {
+  const data = '{"paradero":"PA433","recorridos":["B02","101c"],"inicio":"2026-12-25"}';
+
+  it("accepts codes present in the data", () => {
+    expect(unsupportedFigures("El paradero pa433 tiene el B02 y el 101c.", data)).toEqual([]);
+  });
+
+  it("rejects an invented id even when its digits appear in the data", () => {
+    expect(unsupportedFigures("El id de la carga fue F25.", data)).toEqual(["F25"]);
+  });
+});

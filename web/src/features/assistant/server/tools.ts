@@ -106,7 +106,7 @@ export const TOOLS: AssistantTool[] = [
   },
   {
     name: "ultimas_cargas",
-    description: "Últimas ejecuciones del barrido que trae los datos: estado, recorridos procesados y cambios.",
+    description: "Últimas ejecuciones del barrido que trae los datos: estado, recorridos procesados y cambios. No incluye identificadores de carga ni la fecha de publicación.",
     permissions: [VIEW_PERMISSIONS.pipelines],
     ...noInput,
     source: () => ({ label: "Pipelines", href: "/pipelines" }),
