@@ -1,9 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { ACTION_PAGES, findRoute, isGranted, LOAD_ACTION_PAGE } from "@/config/access";
+import { ACTION_PAGES, findRoute, isGranted, LOAD_ACTION_PAGE, type Route } from "@/config/access";
 import { pageHasAction } from "@/server/auth/action-manifest";
 import { userFromToken } from "@/server/auth/current-user";
-import { SESSION_COOKIE } from "@/server/auth/session-token";
+import { sessionCookieOptions } from "@/server/auth/session-cookie";
+import { refreshSessionToken, SESSION_COOKIE } from "@/server/auth/session-token";
 import { contentSecurityPolicy } from "@/server/security-headers";
 
 /** No page lives here, so rewriting to it renders the application's 404. */
@@ -45,7 +46,6 @@ function redirectToLogin(request: NextRequest) {
 
 /** Decided before anything streams: with `cacheComponents` the status is sent before a page guard runs. */
 async function authorize(request: NextRequest): Promise<NextResponse> {
-  const { searchParams } = request.nextUrl;
   // A trailing slash is checked like the page itself: Next no longer redirects it before the proxy.
   const pathname = request.nextUrl.pathname.replace(/(.)\/+$/, "$1");
   const route = findRoute(pathname);
@@ -64,12 +64,21 @@ async function authorize(request: NextRequest): Promise<NextResponse> {
   // Without a valid session every URL, existing or not, goes to sign in.
   if (!user) return redirectToLogin(request);
 
-  if (!route || isMalformed(pathname) || !isGranted(route, user.permissions, searchParams)) return notFound(request);
+  const response = decide(request, route, pathname, user.permissions);
+  // Any request from a valid session counts as activity (decision 036).
+  const renewed = await refreshSessionToken(token!, process.env.AUTH_SESSION_SECRET ?? "");
+  if (renewed) response.cookies.set(SESSION_COOKIE, renewed.token, sessionCookieOptions(renewed.maxAge));
+  return response;
+}
+
+function decide(request: NextRequest, route: Route | null, pathname: string, permissions: string[]): NextResponse {
+  const { searchParams } = request.nextUrl;
+  if (!route || isMalformed(pathname) || !isGranted(route, permissions, searchParams)) return notFound(request);
 
   if (!isRead(request.method)) {
     // The only writes are Server Actions, each posted by its own page.
     const action = request.headers.get("next-action");
-    if (route.pattern === LOAD_ACTION_PAGE.page && !user.permissions.includes(LOAD_ACTION_PAGE.permission)) {
+    if (route.pattern === LOAD_ACTION_PAGE.page && !permissions.includes(LOAD_ACTION_PAGE.permission)) {
       return notFound(request);
     }
     const accepted = request.method === "POST" && ACTION_PAGES.has(route.pattern) && action !== null && pageHasAction(route.pattern, action);
