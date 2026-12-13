@@ -2,8 +2,10 @@ import "server-only";
 
 import { z } from "zod";
 
+import { type NetworkFilters, withNetworkFilters } from "@/features/network/filters";
 import {
   getNetworkComparison,
+  getNetworkFilterOptions,
   getNetworkOverview,
   getNetworkPublicationMeta,
   getRouteDetail,
@@ -42,17 +44,59 @@ const clip = (text: string | null, max: number) => (text && text.length > max ? 
 /** To find a name however it was typed: "maipu" is "Maipú". */
 const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 
+const NO_FILTERS: NetworkFilters = { operator: null, comuna: null };
+
+/** The same two filters the analysis pages have; the model often sends the unused one empty. */
+const filterFields = {
+  input: z.object({ comuna: z.string().trim().max(60).optional(), operador: z.string().trim().max(60).optional() })
+    .transform((input) => Object.fromEntries(Object.entries(input).filter(([, value]) => value)) as Record<string, string>),
+  jsonSchema: {
+    type: "object" as const,
+    properties: {
+      comuna: { type: "string" as const, description: "Solo si la pregunta nombra una comuna" },
+      operador: { type: "string" as const, description: "Solo si la pregunta nombra una empresa operadora" },
+    },
+    required: [],
+  },
+};
+
+/** Published names only: an unknown one must never fall back to the whole network. */
+async function resolveFilters({ comuna, operador }: Record<string, string>) {
+  if (!comuna && !operador) return { filters: NO_FILTERS };
+  const options = await getNetworkFilterOptions();
+  const match = (names: string[], wanted?: string) => (wanted ? names.find((name) => fold(name) === fold(wanted)) : null);
+  const filters = { comuna: match(options.comunas, comuna), operator: match(options.operators, operador) };
+  if (filters.comuna === undefined) return { unknown: { encontrado: false, comunasDisponibles: options.comunas.slice(0, 60) } };
+  if (filters.operator === undefined) return { unknown: { encontrado: false, operadoresDisponibles: options.operators.slice(0, 60) } };
+  return { filters: filters as NetworkFilters };
+}
+
+/** Says what a filtered figure covers, so the answer does not read it as the whole network. */
+const scopeOf = ({ comuna, operator }: NetworkFilters) =>
+  comuna || operator
+    ? { filtro: { comuna, operador: operator }, ...(comuna && { alcance: "Recorridos que pasan por la comuna; sus kilómetros son del recorrido completo." }) }
+    : {};
+
+const filteredSource = (label: string, href: string, result: unknown) => {
+  const { filtro } = result as { filtro?: { comuna: string | null; operador: string | null } };
+  return { label, href: withNetworkFilters(href, filtro ? { comuna: filtro.comuna, operator: filtro.operador } : NO_FILTERS) };
+};
+
 export const TOOLS: AssistantTool[] = [
   {
     name: "resumen_red",
-    description: "Totales de la red vigente: cuántos recorridos, paraderos y comunas hay, comunas con más paraderos y recorridos más largos.",
+    description: "Totales de la red vigente, o de una comuna o empresa operadora: cuántos recorridos, paraderos, comunas y kilómetros hay, comunas con más paraderos y recorridos más largos.",
     permissions: [VIEW_PERMISSIONS.network],
-    ...noInput,
-    source: () => ({ label: "Análisis de la red", href: "/network" }),
-    async run() {
-      const data = await getNetworkOverview();
+    ...filterFields,
+    source: (_input, result) => filteredSource("Análisis de la red", "/network", result),
+    async run(input) {
+      const { filters, unknown } = await resolveFilters(input);
+      if (!filters) return unknown;
+      const data = await getNetworkOverview(filters);
       if (!data) return { disponible: false };
       return {
+        ...scopeOf(filters),
+        kilometrosDeTrazado: km(data.totals.meters),
         publicado: day(data.publishedAt),
         desactualizado: data.isStale,
         recorridosVigentes: data.totals.routes,
@@ -155,17 +199,21 @@ export const TOOLS: AssistantTool[] = [
   },
   {
     name: "cifras_por_operador",
-    description: "Cuántos recorridos y kilómetros tiene cada empresa operadora.",
+    description: "Cuántos recorridos y kilómetros tiene cada empresa operadora, en toda la red o en una comuna.",
     permissions: [VIEW_PERMISSIONS.networkOperators],
-    ...noInput,
-    source: () => ({ label: "Empresas", href: "/network/operators" }),
-    async run() {
+    ...filterFields,
+    source: (_input, result) => filteredSource("Empresas", "/network/operators", result),
+    async run(input) {
+      const { filters, unknown } = await resolveFilters(input);
+      if (!filters) return unknown;
       const [operators, meta] = await Promise.all([
-        listOperatorsForAnalysis(),
+        listOperatorsForAnalysis(filters),
         getNetworkPublicationMeta(VIEW_PERMISSIONS.networkOperators),
       ]);
-      if (!meta || !operators.length) return { disponible: false };
+      // No operator under a filter is an answer; none at all means there is no data.
+      if (!meta || (!operators.length && !filters.comuna && !filters.operator)) return { disponible: false };
       return {
+        ...scopeOf(filters),
         publicado: day(meta.publishedAt),
         desactualizado: meta.isStale,
         cantidadDeOperadores: operators.length,

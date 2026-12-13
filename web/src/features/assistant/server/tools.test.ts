@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getNetworkComparison, getNetworkPublicationMeta, getStopPage, listOperatorsForAnalysis } from "@/features/network/server/queries";
+import { getNetworkComparison, getNetworkFilterOptions, getNetworkOverview, getNetworkPublicationMeta, getStopPage, listOperatorsForAnalysis } from "@/features/network/server/queries";
 import { listRecentRuns } from "@/features/pipelines/server/queries";
 import { VIEW_PERMISSIONS } from "@/server/auth/permissions";
 
@@ -9,6 +9,7 @@ import { TOOLS } from "./tools";
 
 vi.mock("@/features/network/server/queries", () => ({
   getNetworkComparison: vi.fn(),
+  getNetworkFilterOptions: vi.fn(),
   getNetworkOverview: vi.fn(),
   getNetworkPublicationMeta: vi.fn(),
   getRouteDetail: vi.fn(),
@@ -66,6 +67,31 @@ it("gives the operator figures in the page's units", async () => {
     operadores: [{ nombre: "Metbus", recorridos: 98, km: 4121 }],
   });
   expect(getNetworkPublicationMeta).toHaveBeenCalledWith(VIEW_PERMISSIONS.networkOperators);
+});
+
+describe("filtros por comuna y operador", () => {
+  beforeEach(() => {
+    vi.mocked(getNetworkFilterOptions).mockResolvedValue({ comunas: ["Maipú"], operators: ["Metbus"] });
+    vi.mocked(getNetworkPublicationMeta).mockResolvedValue({ publishedAt, isStale: false } as never);
+    vi.mocked(listOperatorsForAnalysis).mockResolvedValue([{ name: "Metbus", color: "#000", routes: 7, meters: 90_000 }]);
+  });
+
+  it("reads and links the page with the published name", async () => {
+    const operators = tool("cifras_por_operador");
+    const input = operators.input.parse({ comuna: "maipu", operador: "" });
+    const result = await operators.run(input, []);
+    expect(listOperatorsForAnalysis).toHaveBeenCalledWith({ comuna: "Maipú", operator: null });
+    expect(result).toMatchObject({ filtro: { comuna: "Maipú", operador: null }, operadores: [{ km: 90 }] });
+    expect(operators.source(input, result).href).toBe("/network/operators?comuna=Maip%C3%BA");
+  });
+
+  it.each(["resumen_red", "cifras_por_operador"])("never answers with the whole network for an unknown name: %s", async (name) => {
+    const result = await tool(name).run({ comuna: "Narnia" }, []);
+    expect(result).toEqual({ encontrado: false, comunasDisponibles: ["Maipú"] });
+    expect(listOperatorsForAnalysis).not.toHaveBeenCalled();
+    expect(getNetworkOverview).not.toHaveBeenCalled();
+    expect(tool(name).source({ comuna: "Narnia" }, result).href).not.toContain("?");
+  });
 });
 
 describe("comparar", () => {
