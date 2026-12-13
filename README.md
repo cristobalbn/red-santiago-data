@@ -83,4 +83,8 @@ Estimado en cerca de USD 4,65 al mes con 48 horas de web e ingesta diaria, y USD
 
 ## Datos
 
-La fuente son APIs públicas de red.cl que no son de este proyecto. No hay una licencia ni condiciones de uso confirmadas para reutilizarlos ([detalle](documentation/research/fuentes-candidatas.md)).
+La fuente son APIs públicas de red.cl que no son de este proyecto. Los archivos de `ingestion/tests/fixtures/` son una muestra pequeña de esas respuestas, incluida solo para las pruebas. Este proyecto no está afiliado a Red Metropolitana de Movilidad ni al DTPM. No hay una licencia ni condiciones de uso confirmadas para reutilizarlos ([detalle](documentation/research/fuentes-candidatas.md)).
+
+## Licencia
+
+El código se distribuye bajo la licencia [MIT](LICENSE). La licencia no cubre los datos obtenidos de red.cl.

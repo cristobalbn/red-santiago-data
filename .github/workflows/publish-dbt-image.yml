@@ -38,7 +38,8 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: us-east-2
-          role-to-assume: ${{ vars.DEV_DBT_IMAGE_ROLE_ARN }}
+          role-to-assume: ${{ secrets.DEV_DBT_IMAGE_ROLE_ARN }}
+          mask-aws-account-id: true
           role-session-name: github-${{ github.run_id }}
           role-duration-seconds: 900
 

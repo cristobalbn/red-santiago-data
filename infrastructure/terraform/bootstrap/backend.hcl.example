@@ -1,0 +1,2 @@
+# Copiar a backend.hcl (ignorado por git) y poner el ID de la cuenta.
+bucket = "rsd-tfstate-<account-id>"

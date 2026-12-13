@@ -2,10 +2,10 @@
 
 **Hoy (2026-12-08) no hace falta reconstruir:** la infraestructura existe y está apagada. Basta `make dev-up` y, al terminar, `make dev-down`.
 
-Esta guía sirve si se destruye o se cambia de cuenta. Se ejecutó el 2026-12-08 sobre una cuenta sin recursos del proyecto ([resultados](../plan-panel-corporativo.md)). Observado: Docker Desktop debe estar abierto antes de `make dbt-image`; el proveedor OIDC de GitHub ya existe en la cuenta. Operar solo sobre recursos de este proyecto; no importar, modificar ni borrar nada más. Destruir el data lake es irreversible: red.cl solo entrega la red vigente.
+Esta guía sirve si se destruye o se cambia de cuenta. Se ejecutó el 2026-12-08 sobre una cuenta sin recursos del proyecto. Observado: Docker Desktop debe estar abierto antes de `make dbt-image`; el proveedor OIDC de GitHub ya existe en la cuenta. Operar solo sobre recursos de este proyecto; no importar, modificar ni borrar nada más. Destruir el data lake es irreversible: red.cl solo entrega la red vigente.
 
 ## 0. Antes de crear nada
-1. **Gasto (usuario):** en Billing / Cost Explorer, revisar cuánto del tope de USD 20 ya está usado y que queden créditos (el Free plan vence el 2027-05-21). Fijar fecha de destrucción según §6.
+1. **Gasto (usuario):** en Billing / Cost Explorer, revisar cuánto del tope de USD 20 ya está usado y que queden créditos. Fijar fecha de destrucción según §6.
 2. **Dónde:** el checkout principal, en `main`, con Git Bash. Tiene `terraform.tfvars` (en un worktree hay que crearlo desde el `.example`).
 3. **Herramientas:** AWS CLI v2, Terraform 1.17.2, Docker encendido, `uv`, `make`, `python` y `docker-credential-ecr-login` en `~/.local/bin`.
 4. **`terraform.tfvars` (usuario):** `admin_email` real y, para el primer despliegue, `ingestion_schedule_enabled = false` (por defecto es `true` y el barrido de las 04:00 queda activo).
@@ -20,13 +20,13 @@ docker volume ls | grep pgdata                # base de DESARROLLO, no es copia 
 6. **Sesión (usuario) y colisiones:**
 ```bash
 aws login && export AWS_REGION=us-east-2 AWS_PAGER=""
-aws sts get-caller-identity --query Account --output text     # esperado: 000000000000
+aws sts get-caller-identity --query Account --output text     # esperado: <account-id>
 aws iam list-open-id-connect-providers                        # ¿ya existe token.actions.githubusercontent.com?
 aws logs describe-log-groups --log-group-name-prefix /aws-glue/jobs --query 'logGroups[].logGroupName'
-aws budgets describe-budgets --account-id 000000000000 --query "Budgets[?starts_with(BudgetName,'rsd-')].BudgetName"
+aws budgets describe-budgets --account-id <account-id> --query "Budgets[?starts_with(BudgetName,'rsd-')].BudgetName"
 aws iam list-roles --query "Roles[?starts_with(RoleName,'rsd-')].RoleName"
 ```
-   Con otra cuenta, cambiar el ID en `bootstrap/backend.hcl`, `environments/dev/backend.hcl` y `processing/dbt/profiles.yml`.
+   Los `backend.hcl` no están en git: crearlos desde `backend.hcl.example` con el ID de la cuenta.
 
 ## 1. Qué puede fallar
 | Paso | Problema | Qué hacer |
@@ -88,10 +88,10 @@ Al validar, activar los horarios (`ingestion_schedule_enabled = true`, `make tf-
 `make dev-down` destruye la NAT instance, la Lambda web y CloudFront, y detiene RDS. Confirmar `EC2 instances running: 0` y RDS `stopped`. Ojo: aplica todo cambio pendiente de dev sin preguntar. Si se omite, RDS se detiene a las 02:00, pero **la NAT instance sigue cobrando**. Para pausar la ingesta: `ingestion_schedule_enabled = false` y `make tf-apply`.
 
 ## 5. Destrucción (irreversible)
-1. Respaldar: `aws s3 sync s3://rsd-dev-datalake-000000000000 data/backup/` (ignorado por git).
+1. Respaldar: `aws s3 sync s3://rsd-dev-datalake-<account-id> data/backup/` (ignorado por git).
 2. `make dev-down`; luego, si se aplicó: `terraform -chdir=infrastructure/terraform/environments/github destroy` (antes que dev).
 3. Quitar protecciones: iniciar RDS y esperar `available` (sin eso no hay snapshot final); `aws rds modify-db-instance --db-instance-identifier rsd-dev-db --no-deletion-protection --apply-immediately`; `aws cognito-idp update-user-pool --user-pool-id <id> --deletion-protection INACTIVE`.
-4. Vaciar el lake (`force_destroy = false`): `aws s3 rm s3://rsd-dev-datalake-000000000000 --recursive`.
+4. Vaciar el lake (`force_destroy = false`): `aws s3 rm s3://rsd-dev-datalake-<account-id> --recursive`.
 5. `make ingest-build && terraform -chdir=$TF_DEV destroy`.
 6. Borrar lo que queda fuera: snapshot `rsd-dev-db-final` (cobra almacenamiento y su nombre bloquea otra destrucción) y la base Glue `rsd_dev_silver_stg`, creada por dbt.
 7. Opcional: vaciar (todas las versiones) y borrar el bucket de estado desde la consola; Terraform lo impide con `prevent_destroy`.

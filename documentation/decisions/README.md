@@ -5,7 +5,7 @@ Formato corto: decisión, alternativas descartadas y motivo. Las decisiones nuev
 | # | Fecha | Decisión | Descartado | Motivo |
 |---|---|---|---|---|
 | 001 | 2026-11-21 | Región `us-east-2` | us-east-1 | Es la *home region* de la cuenta; las demás devuelven AccessDenied. |
-| 002 | 2026-11-21 | Cuenta en Free plan (USD 100 en créditos, vence 2027-05-21), límite duro de USD 20 | Paid plan | Riesgo de cobro nulo. La cuenta es desechable: el entregable es el repositorio. |
+| 002 | 2026-11-21 | Cuenta en Free plan con créditos, límite duro de USD 20 | Paid plan | Riesgo de cobro nulo. La cuenta es desechable: el entregable es el repositorio. |
 | 003 | 2026-11-21 | Barrido diario de red.cl a las 04:00 CLT, 1 request cada 3 s, guardando solo lo que cambia (hash) | Rotación de 28 días; señales cada hora | Detecta cualquier cambio en ≤ 1 día con una carga baja y en horario valle. La API no expone ETag, Last-Modified ni webhooks. |
 | 004 | 2026-11-21 | SQS FIFO con un solo `MessageGroupId` para serializar el fetcher | Reserved concurrency = 1; una sola Lambda | Un barrido toma ~21 min (> 15 min, el máximo de Lambda) y las cuentas nuevas suelen no permitir reserved concurrency. |
 | 005 | 2026-11-21 | RDS PostgreSQL db.t4g.micro privado, con start/stop por sesión | Aurora Serverless v2 + Data API | Elección del equipo. |

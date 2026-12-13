@@ -45,7 +45,7 @@ silver-aws: ## Lanza el job de Glue bronze->silver en AWS (~USD 0,02)
 	aws glue start-job-run --job-name rsd-dev-bronze-to-silver --query JobRunId --output text
 
 gold-build: ## Construye y testea Gold con dbt sobre Athena y publica los resultados de calidad (requiere aws login)
-	cd processing/dbt && (uv run dbt build --profiles-dir . ; status=$$? ; uv run python scripts/export_dq.py ; exit $$status)
+	cd processing/dbt && export AWS_ACCOUNT_ID=$$(aws sts get-caller-identity --query Account --output text) && (uv run dbt build --profiles-dir . ; status=$$? ; uv run python scripts/export_dq.py ; exit $$status)
 
 dbt-image: ingest-build ## Construye y publica la imagen de dbt (Gold) y aplica la orquestación diaria
 	bash scripts/dbt-image.sh

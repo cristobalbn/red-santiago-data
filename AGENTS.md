@@ -27,7 +27,7 @@ Diseño vigente: `documentation/architecture/mvp-design.md`. Decisiones: `docume
 - Cada decisión de arquitectura relevante se registra en `documentation/decisions/`.
 
 ## Skills
-Las skills están en `.agents/skills/` (y en `.claude/skills/` las que Claude no tiene como plugin):
+Las skills son de terceros y no se versionan; se instalan en `.agents/skills/` (y en `.claude/skills/` las que Claude no tiene como plugin):
 - AWS: skills oficiales de `aws/agent-toolkit-for-aws`.
 - Frontend: `vercel-react-best-practices`, `vercel-composition-patterns` y `web-design-guidelines` (Vercel), `shadcn` (shadcn/ui) y `frontend-design` (Anthropic).
 

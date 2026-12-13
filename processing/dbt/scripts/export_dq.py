@@ -23,7 +23,7 @@ from typing import Any
 
 # dbt writes here; the Lambda image points DBT_TARGET_PATH at /tmp (read-only code dir).
 TARGET = Path(os.environ.get("DBT_TARGET_PATH") or Path(__file__).resolve().parents[1] / "target")
-DEFAULT_BUCKET = "rsd-dev-datalake-000000000000"
+DEFAULT_BUCKET = f"rsd-dev-datalake-{os.environ.get('AWS_ACCOUNT_ID', '000000000000')}"
 
 
 def dataset_of(node: dict[str, Any], nodes: dict[str, Any], sources: dict[str, Any]) -> str:

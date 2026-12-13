@@ -36,9 +36,9 @@ Con dev ya provisionado, inicia sesión local con `aws login`. Aplica la configu
 ```bash
 terraform -chdir=infrastructure/terraform/environments/github init -backend-config=../dev/backend.hcl
 terraform -chdir=infrastructure/terraform/environments/github apply
-gh variable set DEV_WEB_DEPLOY_ROLE_ARN --repo cristobalbn/red-santiago-data \
+gh secret set DEV_WEB_DEPLOY_ROLE_ARN --repo cristobalbn/red-santiago-data \
   --body "$(terraform -chdir=infrastructure/terraform/environments/github output -raw deploy_role_arn)"
-gh variable set DEV_DBT_IMAGE_ROLE_ARN --repo cristobalbn/red-santiago-data \
+gh secret set DEV_DBT_IMAGE_ROLE_ARN --repo cristobalbn/red-santiago-data \
   --body "$(terraform -chdir=infrastructure/terraform/environments/github output -raw dbt_image_role_arn)"
 ```
 

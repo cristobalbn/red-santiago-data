@@ -57,7 +57,8 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: us-east-2
-          role-to-assume: ${{ vars.DEV_WEB_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.DEV_WEB_DEPLOY_ROLE_ARN }}
+          mask-aws-account-id: true
           role-session-name: github-${{ github.run_id }}
           role-duration-seconds: 2700
 
@@ -68,7 +69,8 @@ jobs:
           echo "::add-mask::$admin_email"
           printf 'TF_VAR_admin_email=%s\n' "$admin_email" >> "$GITHUB_ENV"
           terraform -chdir=infrastructure/terraform/environments/dev init \
-            -backend-config=backend.hcl -input=false -lockfile=readonly
+            -backend-config="bucket=rsd-tfstate-$(aws sts get-caller-identity --query Account --output text)" \
+            -input=false -lockfile=readonly
 
       - name: Check the database state
         if: inputs.operation == 'start'

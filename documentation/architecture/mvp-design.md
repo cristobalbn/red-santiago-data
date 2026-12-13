@@ -8,7 +8,7 @@
 | Tema | Valor |
 |---|---|
 | Objetivo | Portafolio y aprendizaje. La web solo está arriba durante sesiones de trabajo. |
-| Cuenta AWS | Free plan con créditos, vence 2027-05-21. Es desechable: el entregable es el repositorio. |
+| Cuenta AWS | Free plan con créditos. Es desechable: el entregable es el repositorio. |
 | Presupuesto | Límite duro de USD 20 en total. |
 | Fuente | `red.cl`: `getservicios/all` (lista, 418 recorridos) y `conocerecorrido?codsint=X` (uno por recorrido). |
 | Cortesía con la fuente | 1 request cada 3 s, sin paralelismo, User-Agent identificable, backoff ante 429/5xx y corte tras 5 fallos seguidos. |
@@ -114,4 +114,3 @@ Todo con Terraform (`infrastructure/terraform`), con las etiquetas `Project`, `E
 | Abuso de la web | Sin WAF ni límite de peticiones |
 | Disponibilidad | Sin redundancia; no es un servicio de producción |
 
-Pendientes de producto y seguridad: [plan del panel](../plan-panel-corporativo.md).
