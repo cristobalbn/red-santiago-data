@@ -15,13 +15,42 @@ import {
   listScheduleWindows,
   listStopsForAnalysis,
 } from "../../server/queries";
-import { PublicationMetaBar } from "../publication-meta";
+import { type IndicatorDefinition, PublicationMetaBar } from "../publication-meta";
 import { OperatorsAnalysis } from "./operators-analysis";
 import { RoutesAnalysis } from "./routes-analysis";
 import { StopsAnalysis } from "./stops-analysis";
 import { TimesAnalysis } from "./times-analysis";
 
 const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
+
+/** The table and its search are sent to the browser, so they are capped. */
+const MAX_STOPS = 600;
+
+const RETIRED = "Incluye los que red.cl dejó de publicar, que el resumen excluye.";
+
+const STOP_DEFINITIONS: readonly IndicatorDefinition[] = [
+  { term: "Paraderos", description: "Paraderos de la publicación por los que pasa al menos un recorrido." },
+  { term: "Recorridos", description: "Cantidad de recorridos que pasan por el paradero, según red.cl." },
+  { term: "Comuna", description: "La que publica red.cl; muestra «—» cuando falta." },
+];
+
+const ROUTE_DEFINITIONS: readonly IndicatorDefinition[] = [
+  { term: "Recorridos", description: RETIRED },
+  { term: "Largo", description: "Kilómetros del trazado del sentido más largo (ida o regreso); no suma ambos." },
+  { term: "Paraderos", description: "Paraderos de ida y regreso sumados." },
+  { term: "Zona", description: "Letra inicial del código del recorrido; sin letra, Troncal." },
+];
+
+const OPERATOR_DEFINITIONS: readonly IndicatorDefinition[] = [
+  { term: "Recorridos", description: RETIRED },
+  { term: "Kilómetros", description: "Suma del trazado de todos los sentidos de sus recorridos." },
+];
+
+const TIME_DEFINITIONS: readonly IndicatorDefinition[] = [
+  { term: "Ventana horaria", description: "Horario publicado por red.cl para un sentido y tipo de día; no son salidas observadas." },
+  { term: "Primera y última salida", description: "La más temprana y la más tardía de las ventanas, con el día de servicio desde las 04:00." },
+  { term: "Horas de servicio", description: "Duración promedio de las ventanas por sentido." },
+];
 
 function describeTabScope(filters: NetworkFilters, label: string, count: number): string {
   const parts: string[] = [];
@@ -56,7 +85,7 @@ function NoData({ filtered, clearHref }: { filtered?: boolean; clearHref?: strin
 
 export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
   const [stops, meta] = await Promise.all([
-    listStopsForAnalysis(600, filters),
+    listStopsForAnalysis(Number.POSITIVE_INFINITY, filters),
     getNetworkPublicationMeta(VIEW_PERMISSIONS.networkStops),
   ]);
   if (stops.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/stops" />;
@@ -66,12 +95,17 @@ export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
         <PublicationMetaBar
           publishedAt={meta.publishedAt}
           isStale={meta.isStale}
-          scope={describeTabScope(filters, "paraderos", stops.length)}
+          scope={
+            stops.length > MAX_STOPS
+              ? `${describeTabScope(filters, "paraderos", stops.length)} La tabla y su búsqueda muestran los ${MAX_STOPS} con más recorridos; el CSV los incluye todos.`
+              : describeTabScope(filters, "paraderos", stops.length)
+          }
+          definitions={STOP_DEFINITIONS}
           exportHref={buildExportUrl("stops", filters)}
           exportLabel="Exportar paraderos CSV"
         />
       ) : null}
-      <StopsAnalysis stops={stops} filters={filters} />
+      <StopsAnalysis stops={stops.slice(0, MAX_STOPS)} filters={filters} />
     </>
   );
 }
@@ -89,6 +123,7 @@ export async function RoutesTab({ filters = EMPTY_FILTERS }: { filters?: Network
           publishedAt={meta.publishedAt}
           isStale={meta.isStale}
           scope={describeTabScope(filters, "recorridos", routes.length)}
+          definitions={ROUTE_DEFINITIONS}
           exportHref={buildExportUrl("routes", filters)}
           exportLabel="Exportar recorridos CSV"
         />
@@ -111,6 +146,7 @@ export async function OperatorsTab({ filters = EMPTY_FILTERS }: { filters?: Netw
           publishedAt={meta.publishedAt}
           isStale={meta.isStale}
           scope={describeTabScope(filters, "operadores", operators.length)}
+          definitions={OPERATOR_DEFINITIONS}
           exportHref={buildExportUrl("operators", filters)}
           exportLabel="Exportar operadores CSV"
         />
@@ -133,6 +169,7 @@ export async function TimesTab({ filters = EMPTY_FILTERS }: { filters?: NetworkF
           publishedAt={meta.publishedAt}
           isStale={meta.isStale}
           scope={describeTabScope(filters, "ventanas horarias", schedules.length)}
+          definitions={TIME_DEFINITIONS}
         />
       ) : null}
       <TimesAnalysis schedules={schedules} />
