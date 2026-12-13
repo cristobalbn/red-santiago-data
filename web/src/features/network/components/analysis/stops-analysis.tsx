@@ -1,7 +1,8 @@
 "use client";
 
 import { Download, Search } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 
 import { Pagination } from "@/components/dashboard/pagination";
 import { Panel } from "@/components/dashboard/panel";
@@ -9,33 +10,63 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-import { buildExportUrl, type NetworkFilters } from "../../filters";
+import { buildExportUrl, MAX_SEARCH_LENGTH, type NetworkFilters } from "../../filters";
 import type { listStopsForAnalysis } from "../../server/queries";
 
 const PAGE_SIZE = 12;
+const SEARCH_DELAY_MS = 300;
 
 export function StopsAnalysis({
   stops,
+  search = "",
   filters = { operator: null, comuna: null },
 }: {
-  stops: Awaited<ReturnType<typeof listStopsForAnalysis>>;
+  stops: Awaited<ReturnType<typeof listStopsForAnalysis>>["stops"];
+  /** The search the server applied to `stops`. */
+  search?: string;
   filters?: NetworkFilters;
 }) {
-  const [query, setQuery] = useState("");
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useState(search);
+  const [sent, setSent] = useState(search);
+  const [seen, setSeen] = useState(search);
   const [page, setPage] = useState(0);
-  const deferred = useDeferredValue(query);
 
-  const q = deferred.trim().toLowerCase();
-  const filtered = stops.filter((s) => `${s.name ?? ""} ${s.code}`.toLowerCase().includes(q));
-  const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
-  const rows = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  // A search that did not come from typing here (a tab link, the back button) replaces the text.
+  if (!pending && search !== seen) {
+    setSeen(search);
+    if (search !== sent) {
+      setSent(search);
+      setQuery(search);
+      setPage(0);
+    }
+  }
+
+  useEffect(() => {
+    const next = query.trim();
+    if (next === sent) return;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next) params.set("q", next);
+      else params.delete("q");
+      setSent(next);
+      startTransition(() => router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false }));
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query, sent, pathname, router, searchParams]);
+
+  const current = Math.min(page, Math.max(0, Math.ceil(stops.length / PAGE_SIZE) - 1));
+  const rows = stops.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
   return (
     <Panel
       id="stops-table"
       flush
       title="Detalle por paradero"
       actions={
-        <a href={buildExportUrl("stops", filters, { q: deferred.trim() || null })} download className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <a href={buildExportUrl("stops", filters, { q: search })} download className={buttonVariants({ variant: "outline", size: "sm" })}>
           <Download aria-hidden /> CSV
         </a>
       }
@@ -44,10 +75,10 @@ export function StopsAnalysis({
         <label className="relative block">
           <span className="sr-only">Buscar paradero</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Nombre o código" className="pl-9" />
+          <Input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Nombre o código" maxLength={MAX_SEARCH_LENGTH} autoComplete="off" className="pl-9" />
         </label>
       </div>
-      <Table>
+      <Table aria-busy={pending}>
         <TableHeader>
           <TableRow>
             <TableHead>Paradero</TableHead>
@@ -75,7 +106,7 @@ export function StopsAnalysis({
           ) : null}
         </TableBody>
       </Table>
-      <Pagination page={current} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} className="border-t" />
+      <Pagination page={current} pageSize={PAGE_SIZE} total={stops.length} onPageChange={setPage} className="border-t" />
     </Panel>
   );
 }

@@ -6,7 +6,9 @@ import {
   filterStopsByNetwork,
   hasActiveFilters,
   matchesRouteFilters,
+  matchesStopSearch,
   parseNetworkFilters,
+  parseStopSearch,
   UNASSIGNED_OPERATOR,
   withNetworkFilters,
 } from "./filters";
@@ -71,5 +73,21 @@ describe("network URL filters", () => {
     expect(
       buildExportUrl("compare", { operator: "Redbus Urbano", comuna: null }, { mode: "comunas", a: "Maipú", b: "Recoleta" }),
     ).toBe("/api/network/export?operator=Redbus+Urbano&dataset=compare&mode=comunas&a=Maip%C3%BA&b=Recoleta");
+  });
+});
+
+describe("stop search", () => {
+  const stop = { code: "PA10", name: "Plaza de Maipú" };
+
+  it("matches name or code, ignoring case and accents", () => {
+    for (const search of ["maipu", "  MAIPÚ ", "pa10", ""]) expect(matchesStopSearch(stop, search)).toBe(true);
+    expect(matchesStopSearch(stop, "recoleta")).toBe(false);
+    expect(matchesStopSearch({ code: "PB20", name: null }, "pb2")).toBe(true);
+  });
+
+  it("reads a trimmed search from the URL, no longer than the export accepts", () => {
+    expect(parseStopSearch({ q: "  plaza " })).toBe("plaza");
+    expect(parseStopSearch({})).toBe("");
+    expect(parseStopSearch({ q: "a".repeat(200) })).toHaveLength(120);
   });
 });

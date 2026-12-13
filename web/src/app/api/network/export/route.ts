@@ -10,8 +10,11 @@ import {
 } from "@/features/network/compare";
 import {
   filterStopsByNetwork,
+  foldText,
   hasActiveFilters,
   matchesRouteFilters,
+  matchesStopSearch,
+  MAX_SEARCH_LENGTH,
   normalizeOperator,
   parseNetworkFilters,
 } from "@/features/network/filters";
@@ -30,13 +33,12 @@ const NO_CACHE_HEADERS = {
 
 const querySchema = z.object({
   dataset: z.enum(["overview", "routes", "finder", "stops", "operators", "compare"]).default(DEFAULT_EXPORT_DATASET),
-  q: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
   mode: z.enum(["operators", "comunas"]).optional(),
   a: z.string().trim().max(120).optional(),
   b: z.string().trim().max(120).optional(),
 });
 
-const normalizeText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 type CsvCell = string | number | boolean | null | undefined;
@@ -70,7 +72,7 @@ export async function GET(request: Request) {
   const filters = parseNetworkFilters(url.searchParams);
   const filtering = hasActiveFilters(filters);
   const { dataset, q, mode, a, b } = parsed.data;
-  const searchTerm = q ? normalizeText(q) : "";
+  const searchTerm = q ? foldText(q) : "";
   const publishedIso = snapshot.publishedAt.toISOString();
 
   let filename = `red-santiago-${dataset}.csv`;
@@ -82,9 +84,9 @@ export async function GET(request: Request) {
       if (filtering && !matchesRouteFilters(route, filters)) return false;
       if (!searchTerm) return true;
       return (
-        normalizeText(route.code).includes(searchTerm) ||
-        route.destinations.some((d) => normalizeText(d.destination ?? "").includes(searchTerm)) ||
-        route.comunas.some((c) => normalizeText(c).includes(searchTerm))
+        foldText(route.code).includes(searchTerm) ||
+        route.destinations.some((d) => foldText(d.destination ?? "").includes(searchTerm)) ||
+        route.comunas.some((c) => foldText(c).includes(searchTerm))
       );
     });
     filename = dataset === "overview" ? "red-santiago-resumen.csv" : "red-santiago-recorridos.csv";
@@ -112,7 +114,7 @@ export async function GET(request: Request) {
       : snapshot.stops;
     const filteredStops = scopedStops
       .filter((s) => s.routes.length > 0)
-      .filter((s) => !searchTerm || normalizeText(`${s.name ?? ""} ${s.code}`).includes(searchTerm))
+      .filter((s) => matchesStopSearch(s, q ?? ""))
       .sort((x, y) => y.routes.length - x.routes.length || x.code.localeCompare(y.code));
 
     filename = "red-santiago-paraderos.csv";

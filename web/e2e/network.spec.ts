@@ -196,3 +196,29 @@ test("persists URL filters across tabs, compares comunas honestly and exposes in
   await expect(page).toHaveURL("/network/stops");
   await expect(page.getByRole("navigation", { name: "Paginación" })).toContainText("1–12 de 14");
 });
+
+test("searches all stops on the server, keeping the filters and the CSV in step", async ({ page }) => {
+  await page.goto("/network/stops?comuna=Maip%C3%BA", { waitUntil: "networkidle" });
+  const search = page.getByRole("searchbox", { name: "Buscar paradero" });
+  const pagination = page.getByRole("navigation", { name: "Paginación" });
+  // Typed, to show that the text survives the navigation it triggers.
+  await search.pressSequentially("PLAZA de maipu", { delay: 40 });
+  await expect(page).toHaveURL(/comuna=Maip%C3%BA&q=PLAZA\+de\+maipu$/);
+  await expect(page.getByText(/1 coincide con «PLAZA de maipu»/)).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("PLAZA de maipu");
+  await expect(pagination).toContainText("1–1 de 1");
+
+  const href = await page.getByRole("link", { name: "Exportar paraderos CSV" }).getAttribute("href");
+  const csv = await (await page.request.get(href!)).text();
+  expect(csv.trim().split("\n")).toHaveLength(2);
+  expect(csv).toContain("Plaza de Maipú");
+
+  await search.fill("no existe");
+  await expect(page.getByText("Ningún paradero coincide con los filtros.")).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Secciones del análisis" }).getByRole("link", { name: "Paraderos" }).click();
+  await expect(page).toHaveURL(/\/network\/stops\?comuna=Maip%C3%BA$/);
+  await expect(search).toHaveValue("");
+  await expect(pagination).toContainText("1–1 de 1");
+});

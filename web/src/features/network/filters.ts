@@ -30,6 +30,21 @@ export function parseNetworkFilters(input: SearchParamsInput): NetworkFilters {
   };
 }
 
+/** The longest search the CSV export accepts. */
+export const MAX_SEARCH_LENGTH = 120;
+
+export function parseStopSearch(input: SearchParamsInput): string {
+  return readParam(input, "q")?.slice(0, MAX_SEARCH_LENGTH) ?? "";
+}
+
+/** Ignores case and accents: "maipu" is "Maipú". */
+export const foldText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function matchesStopSearch(stop: { code: string; name: string | null }, search: string): boolean {
+  const term = foldText(search.trim());
+  return !term || foldText(`${stop.name ?? ""} ${stop.code}`).includes(term);
+}
+
 export function hasActiveFilters(filters: NetworkFilters): boolean {
   return Boolean(filters.operator || filters.comuna);
 }

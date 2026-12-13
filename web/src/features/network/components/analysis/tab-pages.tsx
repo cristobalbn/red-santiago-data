@@ -23,9 +23,6 @@ import { TimesAnalysis } from "./times-analysis";
 
 const EMPTY_FILTERS: NetworkFilters = { operator: null, comuna: null };
 
-/** The table and its search are sent to the browser, so they are capped. */
-const MAX_STOPS = 600;
-
 const RETIRED = "Incluye los que red.cl dejó de publicar, que el resumen excluye.";
 
 const STOP_DEFINITIONS: readonly IndicatorDefinition[] = [
@@ -83,29 +80,37 @@ function NoData({ filtered, clearHref }: { filtered?: boolean; clearHref?: strin
   );
 }
 
-export async function StopsTab({ filters = EMPTY_FILTERS }: { filters?: NetworkFilters } = {}) {
-  const [stops, meta] = await Promise.all([
-    listStopsForAnalysis(Number.POSITIVE_INFINITY, filters),
+function describeStopScope(filters: NetworkFilters, search: string, total: number, matched: number, shown: number): string {
+  const parts = [describeTabScope(filters, "paraderos", total)];
+  const count = matched.toLocaleString("es-CL");
+  if (search) parts.push(`${count} ${matched === 1 ? "coincide" : "coinciden"} con «${search}».`);
+  if (matched > shown) {
+    parts.push(search
+      ? `La tabla muestra las ${shown} coincidencias con más recorridos; el CSV las incluye todas.`
+      : `La tabla muestra los ${shown} con más recorridos; la búsqueda los revisa todos y el CSV los incluye todos.`);
+  }
+  return parts.join(" ");
+}
+
+export async function StopsTab({ filters = EMPTY_FILTERS, search = "" }: { filters?: NetworkFilters; search?: string } = {}) {
+  const [{ total, matched, stops }, meta] = await Promise.all([
+    listStopsForAnalysis(filters, search),
     getNetworkPublicationMeta(VIEW_PERMISSIONS.networkStops),
   ]);
-  if (stops.length === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/stops" />;
+  if (total === 0) return <NoData filtered={hasActiveFilters(filters)} clearHref="/network/stops" />;
   return (
     <>
       {meta ? (
         <PublicationMetaBar
           publishedAt={meta.publishedAt}
           isStale={meta.isStale}
-          scope={
-            stops.length > MAX_STOPS
-              ? `${describeTabScope(filters, "paraderos", stops.length)} La tabla y su búsqueda muestran los ${MAX_STOPS} con más recorridos; el CSV los incluye todos.`
-              : describeTabScope(filters, "paraderos", stops.length)
-          }
+          scope={describeStopScope(filters, search, total, matched, stops.length)}
           definitions={STOP_DEFINITIONS}
-          exportHref={buildExportUrl("stops", filters)}
+          exportHref={buildExportUrl("stops", filters, { q: search })}
           exportLabel="Exportar paraderos CSV"
         />
       ) : null}
-      <StopsAnalysis stops={stops.slice(0, MAX_STOPS)} filters={filters} />
+      <StopsAnalysis stops={stops} search={search} filters={filters} />
     </>
   );
 }

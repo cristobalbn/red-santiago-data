@@ -37,6 +37,7 @@ import {
   filterStopsByNetwork,
   hasActiveFilters,
   matchesRouteFilters,
+  matchesStopSearch,
   type NetworkFilters,
   normalizeOperator,
 } from "../filters";
@@ -548,8 +549,11 @@ export async function getStopDetail(code: string): Promise<StopDetail | null> {
 
 // ------------------------------------------------------------------ inputs for the analysis tabs (real entities)
 
-/** The most served stops, with how many routes pass through each. */
-export async function listStopsForAnalysis(limit = 600, filters: NetworkFilters = EMPTY_FILTERS) {
+/** Rows of the stops table that are sent to the browser. */
+const MAX_STOP_ROWS = 600;
+
+/** The most served stops that match, with how many routes pass through each. */
+export async function listStopsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS, search = "", limit = MAX_STOP_ROWS) {
   await requireView(VIEW_PERMISSIONS.networkStops);
   const [stops, routes] = hasActiveFilters(filters)
     ? await Promise.all([readNetworkStops(), readNetworkRoutes()])
@@ -559,11 +563,16 @@ export async function listStopsForAnalysis(limit = 600, filters: NetworkFilters 
     : null;
   const scoped = hasActiveFilters(filters) ? filterStopsByNetwork(stops, allowedRouteCodes, filters) : stops;
   const served = (s: ServingStop) => s.routes.length;
-  return scoped
-    .filter((s) => s.routes.length > 0)
-    .sort((a, b) => served(b) - served(a) || a.code.localeCompare(b.code))
-    .slice(0, limit)
-    .map((s) => ({ code: s.code, name: s.name, comuna: s.comuna, routes: served(s) }));
+  const inScope = scoped.filter((s) => s.routes.length > 0);
+  const matches = inScope.filter((s) => matchesStopSearch(s, search));
+  return {
+    total: inScope.length,
+    matched: matches.length,
+    stops: matches
+      .sort((a, b) => served(b) - served(a) || a.code.localeCompare(b.code))
+      .slice(0, limit)
+      .map((s) => ({ code: s.code, name: s.name, comuna: s.comuna, routes: served(s) })),
+  };
 }
 
 export async function listOperatorsForAnalysis(filters: NetworkFilters = EMPTY_FILTERS) {
