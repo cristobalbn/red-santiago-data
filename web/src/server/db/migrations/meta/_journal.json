@@ -71,6 +71,13 @@
       "when": 1796680097104,
       "tag": "0009_operator_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797173569476,
+      "tag": "0010_assistant",
+      "breakpoints": true
     }
   ]
 }

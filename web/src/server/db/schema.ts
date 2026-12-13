@@ -9,6 +9,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -104,6 +105,24 @@ export const invitations = pgTable(
     uniqueIndex("invitations_open_email_uq").on(t.email).where(sql`${t.status} = 'open'`),
     check("invitations_open_role_ck", sql`${t.status} <> 'open' or ${t.roleId} is not null`),
   ],
+);
+
+// ------------------------------------------------------------------ assistant
+
+/** One row per question: what was booked before calling the model and what it cost (decision 037). */
+export const chatUsage = pgTable(
+  "chat_usage",
+  {
+    requestId: uuid("request_id").primaryKey(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    day: date("day").notNull(),
+    reservedMicroUsd: integer("reserved_micro_usd").notNull(),
+    costMicroUsd: integer("cost_micro_usd"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_usage_day_idx").on(t.day)],
 );
 
 // ------------------------------------------------------------------ audit

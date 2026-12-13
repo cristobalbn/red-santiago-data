@@ -22,6 +22,8 @@ export const testEnv = {
   AUTH_CLIENT_SECRET: "fixture",
   AUTH_SESSION_SECRET: "local-browser-tests-only-not-a-secret",
   DATA_LAKE_BUCKET: "browser-fixtures",
+  CHAT_ENABLED: "true",
+  AWS_ENDPOINT_URL_BEDROCK_RUNTIME: awsUrl,
   AWS_REGION: "us-east-2",
   AWS_ENDPOINT_URL: awsUrl,
   AWS_ENDPOINT_URL_S3: awsUrl,

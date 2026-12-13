@@ -25,6 +25,7 @@ const URLS: Record<string, [string, Required]> = {
   "/": ["/", "session"],
   "/admin": ["/admin", ["admin:users"]],
   "/admin/security": ["/admin/security", ["admin:users"]],
+  "/assistant": ["/assistant", ["assistant:use"]],
   "/catalog": ["/catalog", ["catalog:view"]],
   "/catalog/rsd_dev_gold/dim_route": ["/catalog/[database]/[table]", ["catalog:view"]],
   "/explorer": ["/explorer", ["explorer:query"]],

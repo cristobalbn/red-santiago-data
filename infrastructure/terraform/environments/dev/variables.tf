@@ -37,3 +37,9 @@ variable "web_image_tag" {
   type        = string
   default     = ""
 }
+
+variable "chat_enabled" {
+  description = "Whether the web app offers the assistant. It has its own budget of USD 1 a month (decision 037)."
+  type        = bool
+  default     = true
+}

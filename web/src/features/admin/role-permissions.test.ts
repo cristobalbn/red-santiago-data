@@ -53,7 +53,7 @@ describe.skipIf(!port)("role view permissions with PostgreSQL", () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    await pool.query("truncate audit_logs, invitations, user_roles, users, roles");
+    await pool.query("truncate audit_logs, chat_usage, invitations, user_roles, users, roles");
     await database.insert(roles).values(DEFAULT_ROLES);
     const [actor] = await database.insert(users).values({ email: "operator@example.test", cognitoSub: "operator" })
       .returning({ id: users.id });
@@ -77,7 +77,7 @@ describe.skipIf(!port)("role view permissions with PostgreSQL", () => {
 
     expect((await save("analyst", [VIEW_PERMISSIONS.catalog])).status).toBe("ok");
 
-    const expected = [PERMISSIONS.query, PERMISSIONS.sync, VIEW_PERMISSIONS.catalog].sort();
+    const expected = [PERMISSIONS.assistant, PERMISSIONS.query, PERMISSIONS.sync, VIEW_PERMISSIONS.catalog].sort();
     expect((await loadUser(user.id))!.permissions).toEqual(expected);
     expect(await database.select().from(auditLogs)).toMatchObject([{
       userId: actorId,
