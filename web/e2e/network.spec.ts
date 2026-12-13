@@ -1,4 +1,19 @@
+import type { Locator } from "@playwright/test";
+
 import { expect, test } from "./fixtures";
+
+// Tiles and labels fade in after the map reports it has loaded: capture only once two frames in a row match.
+async function settledScreenshot(canvas: Locator) {
+  let previous = await canvas.screenshot();
+  await expect.poll(async () => {
+    await canvas.page().waitForTimeout(250);
+    const current = await canvas.screenshot();
+    const same = current.equals(previous);
+    previous = current;
+    return same;
+  }).toBe(true);
+  return previous;
+}
 
 test("keeps the last map view when a delayed route request finishes", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -16,7 +31,7 @@ test("keeps the last map view when a delayed route request finishes", async ({ p
   const canvas = page.locator(".maplibregl-canvas");
   const modes = page.getByRole("group", { name: "Vista del mapa" });
   await modes.getByRole("button", { name: "Paraderos" }).click();
-  const original = await canvas.screenshot();
+  const original = await settledScreenshot(canvas);
   await modes.getByRole("button", { name: "Trazados" }).click();
   await started;
   await modes.getByRole("button", { name: "Paraderos" }).click();
@@ -25,8 +40,9 @@ test("keeps the last map view when a delayed route request finishes", async ({ p
   expect((await response).ok()).toBe(true);
   await expect(modes.getByRole("button", { name: "Paraderos" })).toHaveAttribute("aria-pressed", "true");
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  const after = await canvas.screenshot();
-  // Compare rendered pixels with tolerance for small GPU antialiasing differences.
+  const after = await settledScreenshot(canvas);
+  // Compare rendered pixels with tolerance for GPU antialiasing. Measured: up to ~130 changed
+  // pixels of noise, and over 500 when the late route shapes override the selected view.
   const changed = await page.evaluate(async ([beforePng, afterPng]) => {
     const pixels = async (encoded: string) => {
       const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
@@ -46,7 +62,7 @@ test("keeps the last map view when a delayed route request finishes", async ({ p
     }
     return count;
   }, [original.toString("base64"), after.toString("base64")]);
-  expect(changed).toBeLessThan(100);
+  expect(changed).toBeLessThan(250);
 });
 
 test("shows observed monthly trends without filling missing months", async ({ page }) => {
