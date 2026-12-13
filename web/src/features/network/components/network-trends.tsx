@@ -105,7 +105,7 @@ export async function NetworkTrends({ filters = { operator: null, comuna: null }
           </Table>
           <div className="flex flex-col gap-2">
             {months.map(({ month, events }, index) => (
-              <details key={month} open={index === 0} className="rounded-xl border px-4 py-2.5">
+              <details key={month} open={index === 0 && events.length <= 50} className="rounded-xl border px-4 py-2.5">
                 <summary className="cursor-pointer text-sm font-medium">Recorridos de {formatMonth(month)}</summary>
                 <MonthRoutes events={events} canOpenRoutes={canOpenRoutes} />
               </details>
