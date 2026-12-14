@@ -947,7 +947,7 @@ lambda = [
 [package.metadata]
 requires-dist = [
     { name = "awslambdaric", marker = "sys_platform == 'linux' and extra == 'lambda'", specifier = "==4.2.3" },
-    { name = "botocore", extras = ["crt"], specifier = ">=1.44.22" },
+    { name = "botocore", extras = ["crt"], specifier = ">=1.44.23" },
     { name = "dbt-athena", specifier = ">=1.11.3" },
     { name = "dbt-core", specifier = ">=1.12.8" },
 ]
